@@ -35,7 +35,7 @@ The script installs four packages in the user data directory and enables
 `panelscope.service`. It leaves existing panel layouts and KDE widgets alone.
 Log out and back in if Plasma still shows cached packages. Run the script again
 to update. To uninstall, remove the widgets from the panel and run
-`./uninstall.sh`. Saved traffic totals are retained.
+`./uninstall.sh`. Saved traffic totals are retained. Use the original XDG directories for updates and removal. The installer checks its file inventory and stops on conflicts to preserve local edits.
 
 ## Native widget settings
 
