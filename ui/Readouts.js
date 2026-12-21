@@ -76,11 +76,17 @@ function gpuText(metric, data) {
     }
     function capacity(bytes) {
         if (!Number.isFinite(bytes) || bytes < 0) return "—"
-        const gib = bytes/1073741824
-        return gib.toFixed(gib < 100 ? 1 : 0)+"G"
+        if (bytes === 0) return "0.0G"
+        let unit = 0
+        while (bytes >= 1024 && unit < 3) {
+            bytes /= 1024
+            ++unit
+        }
+        const precision = unit === 3 ? bytes < 100 : unit > 0 && bytes < 10
+        return bytes.toFixed(precision ? 1 : 0)+"BKMG"[unit]
     }
     switch (metric) {
-    case 0: return number(data.usage, "%")
+    case 0: return (data.estimated && Number.isFinite(data.usage) ? "≈" : "")+number(data.usage, "%")
     case 1: return number(vramPercent(data), "%")
     case 2: return capacity(data.used)
     case 3: return vramPercent(data) === null ? "—" : Tr.i18n("F")+capacity(Math.max(0, data.total-data.used))

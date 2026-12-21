@@ -17,6 +17,9 @@ GpuTrend {
         usage: 0, used: 0,
         history: Array.from({length:25}, (_,i) => [i===12 ? 100 : 0, 70])
     })
+    function sharedSample() {
+        sample={usage:100,estimated:true,shared:true,used:1023*1024*1024,history:[[100]]}
+    }
     function advance() {
         sample={usage:100,used:15.6*1073741824,history:history.slice(1).concat([[100,97.5]])}
     }

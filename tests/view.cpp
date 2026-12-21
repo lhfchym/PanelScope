@@ -255,6 +255,10 @@ int main(int argc,char **argv) {
             checkText("extraReading","15.6G");
             int end=peak(view.grabWindow());
             if (end>=start || start-end>3) qFatal("wrong scrolling direction or stride");
+            QMetaObject::invokeMethod(root,"sharedSample");
+            QTest::qWait(50);
+            checkText("mainReading","≈100%");
+            checkText("extraReading","1023M");
             qInfo("GPU chart, 88x30 layout, 0-100%% readouts, scrolling and clicks passed");
         });
     }
