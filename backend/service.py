@@ -8,6 +8,8 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib, GLibUnix
 
+from .profiles import transfer
+
 BUS = "org.panelscope.Monitor"
 
 
@@ -18,6 +20,10 @@ class Monitor(dbus.service.Object):
         self.fast_until = 0
         self.intermediate = False
         self.replies = {}
+
+    @dbus.service.method(BUS, in_signature="ssss", out_signature="s")
+    def SettingsFile(self, action, widget, url, payload):
+        return json.dumps(transfer(str(action), str(widget), str(url), str(payload)))
 
     def tick(self):
         if not self.intermediate:

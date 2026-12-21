@@ -610,3 +610,60 @@ msgstr "无法读取频率"
 
 msgid "Check network helper permissions"
 msgstr "流量工具异常退出，请检查采集权限"
+
+msgid "Settings management"
+msgstr "配置管理"
+
+msgid "Export settings…"
+msgstr "导出配置…"
+
+msgid "Import settings…"
+msgstr "导入配置…"
+
+msgid "Restore all defaults"
+msgstr "恢复全部默认值"
+
+msgid "Only this widget is affected. Files include device selection, display and general settings."
+msgstr "仅操作当前组件。配置文件包含设备选择、显示和常规设置。"
+
+msgid "Traffic history and process information are excluded."
+msgstr "不包含流量历史和进程信息。"
+
+msgid "Choose a new file name. Existing files are preserved."
+msgstr "请选择新文件名，已有文件不会被覆盖。"
+
+msgid "PanelScope settings (*.panelscope.json)"
+msgstr "PanelScope 配置 (*.panelscope.json)"
+
+msgid "Settings exported."
+msgstr "配置已导出。"
+
+msgid "Settings imported. Click Apply to save."
+msgstr "配置已导入，点击“应用”保存。"
+
+msgid "Defaults restored. Click Apply to save."
+msgstr "已恢复默认值，点击“应用”保存。"
+
+msgid "Choose a settings file for this widget type."
+msgstr "请选择同类型组件的配置文件。"
+
+msgid "Invalid settings or unsupported file version."
+msgstr "配置无效或文件版本不受支持。"
+
+msgid "Choose a local .panelscope.json file you own."
+msgstr "请选择当前用户拥有的本地 .panelscope.json 文件。"
+
+msgid "Could not access the settings file."
+msgstr "无法访问配置文件。"
+
+msgid "The service could not handle the request."
+msgstr "采集服务未响应，请检查服务版本和运行状态。"
+
+msgid "Reading or writing settings…"
+msgstr "正在读写配置…"
+
+msgid "Export the current settings to a file or import a previous backup."
+msgstr "可将当前配置导出为文件，或导入以前的备份。"
+
+msgid "Use a new file ending in .panelscope.json."
+msgstr "导出时请使用以 .panelscope.json 结尾的新文件名。"

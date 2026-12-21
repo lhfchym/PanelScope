@@ -7,6 +7,8 @@ import subprocess
 import sys
 from xml.etree import ElementTree as ET
 
+from backend.profiles import COMMON, OPTIONS, defaults
+
 ROOT = Path(__file__).resolve().parent
 DEST = ROOT / "build/stage/plasma/plasmoids"
 APPLETS = {
@@ -17,21 +19,6 @@ APPLETS = {
 }
 
 
-COMMON = dict(refreshChoice=1, historyChoice=2, rankChoice=0,
-              mergeProcesses=True, freezeRanking=True, middleClick=0)
-DISPLAY = dict(systemStyle=2, readoutLayout=2, primaryReading=0, secondaryReading=1,
-               alertColors=False, warningLevel=80, criticalLevel=95)
-OPTIONS = {
-    "cpu": dict(DISPLAY, showTemperature=False, cpuBasis=0),
-    "memory": dict(DISPLAY, memoryUnit=0),
-    "network": dict(interfaceName="", includeVirtual=False, rateUnit=0, digits=1,
-                    uploadFirst=False, twoRows=False, defaultPeriod=0),
-    "gpu": dict(gpuDevice="", gpuStyle=0, gpuReadout=True, gpuPercent=False,
-                coreColor="#4464ac", vramColor="#89501d", showEngines=True,
-                readoutLayout=3, primaryReading=0, secondaryReading=2,
-                coreAlerts=False, coreWarningLevel=80, coreCriticalLevel=95,
-                vramAlerts=False, vramWarningLevel=80, vramCriticalLevel=95),
-}
 PAGES = {
     "cpu": ("CPU", "utilities-system-monitor", "ConfigCpu"),
     "memory": ("Memory", "memory", "ConfigMemory"),
@@ -71,12 +58,16 @@ def write_config(folder, key, legacy=False):
     pages = [("General", "preferences-system", "ConfigGeneral")]
     if key in PAGES:
         pages.append(PAGES[key])
+    pages.append(("Settings management", "document-import", "ConfigTransfer"))
     model = ["import QtQuick", "import org.kde.plasma.configuration", "", "ConfigModel {"]
     for title, icon, file in pages:
         # Plasma supplies every setting and its default to each category.
         # Keep the editable aliases in QML and supply passthrough keys here.
         own = COMMON if file == "ConfigGeneral" else OPTIONS[key]
         wrapper = [f"{file} {{"]
+        if file == "ConfigTransfer":
+            own = {}
+            wrapper += [f'    widget: "{key}"', '    defaults: (' + json.dumps(defaults(key)) + ')']
         for field in options:
             wrapper.append(f"    property var cfg_{field}Default")
             if field not in own:

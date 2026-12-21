@@ -55,6 +55,16 @@ the initial totals period. Process rankings always cover the whole machine
 and use KiB/s in automatic mode. Existing aggregate counters are preserved.
 Per-interface daily and monthly counters start when first recorded.
 
+### Settings management
+
+Use **Configure → Settings management** to export the current widget to a new
+local `.panelscope.json` file. It includes device selection, general and display
+settings. It excludes usage history and process data. Existing files are
+preserved. The collector checks ownership, format, version, widget type,
+field types, ranges and alert thresholds before importing. Import and Restore
+all defaults take effect on **Apply** and only affect the current instance.
+Use `python3 tests/transfer_smoke.py` to exercise the native page in isolation.
+
 ### CPU, memory and GPU readouts
 
 Vertical panels place the readings below their graphs. The two network directions
