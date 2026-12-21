@@ -9,9 +9,17 @@ PlasmoidItem {
     readonly property string metric: Plasmoid.pluginName.split(".").pop()
     readonly property string mode: ({cpu:"cpu", memory:"ram", network:"net", gpu:"gpu"})[metric] || "cpu"
     readonly property var info: summary.failed ? ({}) : summary.snapshot
+    readonly property var prefs: Plasmoid.configuration
+    readonly property int refreshMs: [500, 1000, 2000, 5000][prefs.refreshChoice] ?? 1000
     property bool sortUpload: false
+
+    function middleClick() {
+        if (prefs.middleClick === 0) launch.connectSource("plasma-systemmonitor")
+        else if (prefs.middleClick === 1) expanded = !expanded
+    }
     Feed {
         id: summary
+        refreshMs: root.refreshMs
         mode: root.mode === "gpu" ? "gpuSummary" : "compact"
         running: true
     }
@@ -35,7 +43,7 @@ PlasmoidItem {
             sample: root.info
             expanded: root.expanded
             onToggleRequested: open => root.expanded = open
-            onMonitorRequested: launch.connectSource("plasma-systemmonitor")
+            onMonitorRequested: root.middleClick()
         }
     }
     Component {
@@ -44,7 +52,7 @@ PlasmoidItem {
             value: root.info[root.mode] ?? -1
             expanded: root.expanded
             onToggleRequested: open => root.expanded = open
-            onMonitorRequested: launch.connectSource("plasma-systemmonitor")
+            onMonitorRequested: root.middleClick()
         }
     }
     Component {
@@ -52,7 +60,7 @@ PlasmoidItem {
         NetworkSpeed {
             sample: root.info
             expanded: root.expanded
-            onMonitorRequested: launch.connectSource("plasma-systemmonitor")
+            onMonitorRequested: root.middleClick()
             onDirectionRequested: (up, wasOpen) => {
                 if (wasOpen && root.sortUpload === up) {
                     root.expanded = false
@@ -65,6 +73,11 @@ PlasmoidItem {
         }
     }
     fullRepresentation: ResourcePopup {
+        refreshMs: root.refreshMs
+        historySeconds: [15, 30, 60][root.prefs.historyChoice] ?? 60
+        limit: [5, 10, 15][root.prefs.rankChoice] ?? 5
+        merge: root.prefs.mergeProcesses
+        freeze: root.prefs.freezeRanking
         mode: root.mode
         opened: root.expanded && visible
         onOpenedChanged: if (opened && net) sortBy(root.sortUpload)

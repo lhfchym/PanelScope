@@ -8,26 +8,27 @@ function bytes(n) {
     return n.toFixed(u ? 1 : 0) + " " + ["B","KiB","MiB","GiB","TiB"][u]
 }
 
-function group(rows, up, locked, expanded, gpu=false) {
+function group(rows, up, locked, expanded, gpu=false, limit=5, merge=true) {
     const map = new Map()
     for (let r of rows) {
-        let g = map.get(r[0])
+        const key = merge ? r[0] : r[0]+"  ["+r[1]+"]"
+        let g = map.get(key)
         if (!g) {
-            g = {name:r[0],a:0,b:0,children:[]}
-            map.set(g.name,g)
+            g = {key, name:r[0], processId:merge ? 0 : r[1], a:0,b:0,children:[]}
+            map.set(key,g)
         }
         g.children.push({name:"PID "+r[1],pid:r[1],a:r[2],b:r[3]})
         g.a=gpu ? Math.min(100,g.a+r[2]) : g.a+r[2]
         g.b+=r[3]
     }
     const compare = (x,y) => up ? y.b-x.b || y.a-x.a : y.a-x.a || y.b-x.b
-    let groups = Array.from(map.values()).sort(compare).slice(0,5)
+    let groups = Array.from(map.values()).sort(compare).slice(0,limit)
     if (locked.length)
-        groups = locked.map(name => map.get(name) || {name:name,a:0,b:0,children:[]})
+        groups = locked.slice(0,limit).map(key => map.get(key) || {key,name:key,a:0,b:0,children:[]})
     let list = []
     for (let g of groups) {
         list.push(g)
-        if (g.name===expanded)
+        if (merge && g.name===expanded)
             list.push(...g.children.sort(compare))
     }
     return list

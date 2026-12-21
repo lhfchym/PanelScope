@@ -62,7 +62,7 @@ class Processes:
     def sample(self, mode, cpus):
         now = time.monotonic()
         dt = now-self.last
-        if dt > .6:
+        if dt > .4:
             self.last = now
             ticks,rows = {},[]
             for pid in os.listdir("/proc"):

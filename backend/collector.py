@@ -15,7 +15,10 @@ class Collector:
         self.history = deque(maxlen=60)
         self.last = time.monotonic() - 1
 
-    def tick(self):
+    def subtick(self):
+        self.tick(intermediate=True)
+
+    def tick(self, intermediate=False):
         now = time.monotonic()
         elapsed = max(.1, now - self.last)
         self.last = now
@@ -23,8 +26,10 @@ class Collector:
             self.history.clear()
         self.system.tick()
         self.network.tick(now, elapsed)
-        self.gpu.tick(reset=elapsed > 3)
-        self.history.append([self.system.cores[0], self.system.memory["percent"], *self.network.rates])
+        self.gpu.tick(reset=elapsed > 3, intermediate=intermediate)
+        self.current = [self.system.cores[0], self.system.memory["percent"], *self.network.rates]
+        if not intermediate or not self.history:
+            self.history.append(self.current)
 
     def snapshot(self, mode):
         if mode == "gpuSummary":
@@ -32,7 +37,7 @@ class Collector:
         if mode == "gpu":
             return self.gpu.snapshot(process_name)
         if mode == "compact":
-            return dict(zip(("cpu", "ram", "down", "up"), self.history[-1]))
+            return dict(zip(("cpu", "ram", "down", "up"), self.current))
         if mode not in ("cpu", "ram", "net"):
             return {}
         if mode == "net":

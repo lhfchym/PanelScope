@@ -3,7 +3,7 @@
 [简体中文](README.zh-CN.md)
 
 Four panel widgets for KDE Plasma 6 on Linux. Add CPU, memory, network and GPU
-individually. Each opens a 60-second chart with a sortable or expandable process
+individually. Each opens a history chart with a sortable or expandable process
 list. All four use one local Python service.
 
 This development snapshot targets horizontal panels. The widget UI is currently
@@ -24,6 +24,16 @@ The script installs four packages in the user data directory and enables
 Log out and back in if Plasma still shows cached packages. Run the script again
 to update. To uninstall, remove the widgets from the panel and run
 `./uninstall.sh`. Saved traffic totals are retained.
+
+## Native widget settings
+
+Right-click a widget and open Configure. Each instance has its own settings.
+The General page offers 0.5, 1, 2 or 5 second refresh, 15, 30 or 60 seconds
+of popup history, 5, 10 or 15 entries, process grouping, hover ordering and a
+middle-click action. Resetting a page takes effect on Apply. History uses
+one-second samples. The five-second view keeps sampling process deltas
+between repaints. Test the actual Plasma dialog with `python3 tests/config_smoke.py`
+in a disposable test desktop.
 
 ## Controls and data
 

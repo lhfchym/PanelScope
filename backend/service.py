@@ -2,6 +2,7 @@
 import json
 import os
 import signal
+import time
 
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
@@ -14,13 +15,22 @@ class Monitor(dbus.service.Object):
     def __init__(self, bus, collector):
         super().__init__(bus, "/Panel")
         self.collector = collector
+        self.fast_until = 0
+        self.intermediate = False
 
     def tick(self):
-        self.collector.tick()
+        if not self.intermediate:
+            self.collector.tick()
+        elif time.monotonic() < self.fast_until and hasattr(self.collector, "subtick"):
+            self.collector.subtick()
+        self.intermediate = not self.intermediate
         return GLib.SOURCE_CONTINUE
 
     @dbus.service.method(BUS, in_signature="s", out_signature="s")
     def Snapshot(self, mode):
+        if mode.startswith("fast:"):
+            self.fast_until = time.monotonic() + 1.5
+            mode = mode[5:]
         return json.dumps(self.collector.snapshot(mode), separators=(",", ":"))
 
 
@@ -32,7 +42,7 @@ def serve(collector):
     loop = GLib.MainLoop()
     try:
         monitor.tick()
-        GLib.timeout_add(1000, monitor.tick)
+        GLib.timeout_add(500, monitor.tick)
         GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
         loop.run()
     finally:

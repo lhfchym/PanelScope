@@ -8,6 +8,14 @@ Rectangle {
     id: panel
     required property string mode
     property bool opened: visible
+    property int refreshMs: 1000
+    property int historySeconds: 60
+    property int limit: 5
+    property bool merge: true
+    property bool freeze: true
+    onMergeChanged: { hold = []; expandedName = "" }
+    onFreezeChanged: hold = []
+    onLimitChanged: hold = []
     property bool upload: false
     property bool extra: false
     property int period: 0
@@ -18,7 +26,7 @@ Rectangle {
     readonly property bool gpu: mode === "gpu"
     readonly property bool sortable: net || gpu
     readonly property var d: feed.snapshot
-    readonly property var rows: Rank.group(d.rows || [], sortable && upload, hold, expandedName,gpu)
+    readonly property var rows: Rank.group(d.rows || [], sortable && upload, hold, expandedName, gpu, limit, merge)
     readonly property var totals: [d.totals,d.today,d.month][period] || [0,0]
     readonly property var cores: d.cores || []
     readonly property int busiest: cores.length ? cores.indexOf(Math.max(...cores)) : -1
@@ -38,7 +46,7 @@ Rectangle {
     Layout.preferredHeight: targetHeight
     Layout.maximumHeight: targetHeight
     FontMetrics { id: metrics; font: Kirigami.Theme.defaultFont }
-    Feed { id: feed; mode: panel.mode; running: panel.opened }
+    Feed { id: feed; mode: panel.mode; running: panel.opened; refreshMs: panel.refreshMs; detail: true }
     onOpenedChanged: {
         if (opened && list) list.positionViewAtBeginning()
         hold = []
@@ -170,10 +178,10 @@ Rectangle {
                 }
             }
         }
-        Trend { width:parent.width; history:d.history || []; network:panel.net; cpu:panel.cpu }
+        Trend { width:parent.width; history:(d.history || []).slice(-panel.historySeconds); span:panel.historySeconds; network:panel.net; cpu:panel.cpu }
         Item {
             height:panel.rh-2; width:parent.width
-            Label { text:"60 秒前"; font.pixelSize:panel.px-2 }
+            Label { text:panel.historySeconds+" 秒前"; font.pixelSize:panel.px-2 }
             Label { text:"现在"; font.pixelSize:panel.px-2; anchors.right:parent.right }
         }
         Rectangle {
@@ -197,7 +205,7 @@ Rectangle {
                 model:panel.rows.length
                 Controls.ScrollBar.vertical: Controls.ScrollBar { width:6; policy: list.contentHeight>list.height ? Controls.ScrollBar.AsNeeded : Controls.ScrollBar.AlwaysOff }
                 HoverHandler {
-                    onHoveredChanged: panel.hold = hovered && (!panel.gpu || d.ready) ? panel.rows.filter(r=>!r.pid).map(r=>r.name) : []
+                    onHoveredChanged: panel.hold = hovered && panel.freeze && (!panel.gpu || d.ready) ? panel.rows.filter(r=>!r.pid).map(r=>r.key) : []
                 }
                 Label {
                     anchors.centerIn:parent
@@ -225,7 +233,7 @@ Rectangle {
                         height:parent.height; x:row.r.pid ? 34 : 22
                         width:panel.first-x-2
                         color:row.hot ? "white" : "#111"
-                        text:row.r.name+(row.count>1 ? "  ×"+row.count : "")
+                        text:row.r.name+(row.r.processId ? "  ["+row.r.processId+"]" : "")+(row.count>1 ? "  ×"+row.count : "")
                     }
                     Label {
                         height:parent.height; x:panel.first; width:panel.col-8

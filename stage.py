@@ -3,6 +3,7 @@
 from pathlib import Path
 import json
 import shutil
+from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
 DEST = ROOT / "build/stage/plasma/plasmoids"
@@ -14,6 +15,49 @@ APPLETS = {
 }
 
 
+COMMON = dict(refreshChoice=1, historyChoice=2, rankChoice=0,
+              mergeProcesses=True, freezeRanking=True, middleClick=0)
+OPTIONS = {}
+PAGES = {}
+
+
+def write_config(folder, key):
+    """Build one native KConfig schema per applet from its own settings."""
+    dest = folder / "contents/config"
+    dest.mkdir()
+    root = ET.Element("kcfg", xmlns="http://www.kde.org/standards/kcfg/1.0")
+    ET.SubElement(root, "kcfgfile", name="")
+    group = ET.SubElement(root, "group", name="General")
+    types = {bool: "Bool", int: "Int", str: "String"}
+    options = {**COMMON, **OPTIONS.get(key, {})}
+    for name, default in options.items():
+        entry = ET.SubElement(group, "entry", name=name, type=types[type(default)])
+        ET.SubElement(entry, "default").text = str(default).lower() if type(default) is bool else str(default)
+    ET.indent(root)
+    ET.ElementTree(root).write(dest / "main.xml", encoding="utf-8", xml_declaration=True)
+    pages = [("常规", "preferences-system", "ConfigGeneral")]
+    if key in PAGES:
+        pages.append(PAGES[key])
+    model = ["import QtQuick", "import org.kde.plasma.configuration", "", "ConfigModel {"]
+    for title, icon, file in pages:
+        # Plasma supplies every setting and its default to each category.
+        # Keep the editable aliases in QML and supply passthrough keys here.
+        own = COMMON if file == "ConfigGeneral" else OPTIONS[key]
+        wrapper = [f"{file} {{"]
+        for field in options:
+            wrapper.append(f"    property var cfg_{field}Default")
+            if field not in own:
+                wrapper.append(f"    property var cfg_{field}")
+        wrapper.append("    function restoreDefaults() {")
+        for field in own:
+            wrapper.append(f"        cfg_{field} = cfg_{field}Default")
+        wrapper.extend(["    }", "}", ""])
+        page = folder / "contents/ui/config" / f"{file}Page.qml"
+        page.write_text("\n".join(wrapper), encoding="utf-8")
+        model.append(f'    ConfigCategory {{ name: "{title}"; icon: "{icon}"; source: "config/{page.name}" }}')
+    (dest / "config.qml").write_text("\n".join(model + ["}", ""]), encoding="utf-8")
+
+
 def prepare(dest=DEST):
     for key, (name, local_name, icon) in APPLETS.items():
         plugin = "org.panelscope." + key
@@ -21,6 +65,7 @@ def prepare(dest=DEST):
         if folder.exists():
             shutil.rmtree(folder)
         shutil.copytree(ROOT / "ui", folder / "contents/ui")
+        write_config(folder, key)
         metadata = {
             "KPackageStructure": "Plasma/Applet",
             "KPlugin": {

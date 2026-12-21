@@ -3,6 +3,8 @@ import QtQuick
 Rectangle {
     id: plot
     property var history: []
+    property int span: 60
+    onSpanChanged: drawing.requestPaint()
     property bool network: false
     property bool cpu: false
     height: 46
@@ -39,9 +41,9 @@ Rectangle {
                 top = Math.max(top, ...r)
             for (let j=0; j<h[0].length; j++) {
                 ctx.beginPath()
-                const first = width*(60-h.length)/59
+                const first = width*(plot.span-h.length)/(plot.span-1)
                 for (let i=0; i<h.length; ++i) {
-                    const x = first + width*i/59
+                    const x = first + width*i/(plot.span-1)
                     const y = height-1-(height-3)*h[i][j]/top
                     if (!i) ctx.moveTo(x,y)
                     else ctx.lineTo(x,y)

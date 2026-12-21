@@ -28,5 +28,9 @@ class Snapshots(unittest.TestCase):
                     expected = [123, 456] if mode == "net" else [compact[mode]]
                     self.assertEqual(data["history"][-1], expected)
                 self.assertEqual(source.snapshot("unknown"), {})
+                source.network.rates = [1, 2]
+                source.subtick()
+                self.assertEqual(source.snapshot("compact")["down"], 1)
+                self.assertEqual(len(source.history), 2)
                 source.close()
                 source.network.close.assert_called_once()

@@ -35,7 +35,7 @@ class GPUManager:
         if self.backend is not None:
             self.backend.reset()
 
-    def tick(self, reset=False):
+    def tick(self, reset=False, intermediate=False):
         if self.backend is None:
             return
         if reset:
@@ -54,7 +54,8 @@ class GPUManager:
         if self.history and len(point) != len(self.history[-1]):
             self.history.clear()
         self.current = reading
-        self.history.append(point)
+        if not intermediate or not self.history:
+            self.history.append(point)
 
     def _data(self, length):
         sample = self.current
