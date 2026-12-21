@@ -3,7 +3,7 @@ from pathlib import Path
 import time
 
 from ..system import read
-from .api import Details, PanelSensors, Sample
+from .api import Details, Discovery, PanelSensors, Sample
 from .amd_clients import calculate, collect_clients, find_handles
 
 DRM = Path("/sys/class/drm")
@@ -59,10 +59,21 @@ def discover(root=DRM, ids=IDS):
                 continue
 
 
+def detect(root=DRM, ids=IDS):
+    cards = list(discover(root, ids))
+    return Discovery(cards, "" if cards else unavailable_reason(root))
+
+
 class AMDGPU:
+    driver = "amdgpu"
+
     def __init__(self, device, ids=IDS):
         self.device = device
         self.name = model_name(device, ids)
+        # On devices without a local heap only report GTT allocation, never
+        # equate the system RAM size with a dedicated VRAM budget.
+        self.shared = (number(device/"mem_info_vram_total") == 0 and
+                       (device/"mem_info_gtt_used").is_file())
         self.pci = device.resolve().name
         self.devices = {"/dev/dri/" + p.name for p in (device / "drm").glob("*")}
         self.hw = next((device / "hwmon").glob("hwmon*"), device)
@@ -91,8 +102,9 @@ class AMDGPU:
         if busy is None:
             return None
         return Sample(name=self.name, usage=busy,
-                      used=number(self.device / "mem_info_vram_used"),
-                      total=number(self.device / "mem_info_vram_total"),
+                      used=number(self.device / ("mem_info_gtt_used" if self.shared else "mem_info_vram_used")),
+                      total=None if self.shared else number(self.device / "mem_info_vram_total") or None,
+                      shared=self.shared,
                       temp=self.temperature("edge"),
                       watts=number(self.hw / "power1_average", 1_000_000))
 
@@ -125,7 +137,7 @@ class AMDGPU:
         if self.scan_time is None or now - self.scan_time >= SCAN_NS:
             self.handles = find_handles(self.devices)
             self.scan_time = now
-        current = collect_clients(self.pci, self.handles)
+        current = collect_clients(self.pci, self.handles, "gtt" if self.shared else "vram")
         now = time.monotonic_ns()
         elapsed = now - self.last if self.last is not None else 0
         previous = self.past if 0 < elapsed < SCAN_NS else {}

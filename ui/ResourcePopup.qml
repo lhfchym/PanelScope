@@ -174,7 +174,7 @@ Rectangle {
                         height:panel.rh; font.bold:true
                         color:panel.sortable ? (panel.dark ? panel.lineOne : Qt.darker(panel.firstColor, 1.16)) : panel.textInk
                         text:feed.failed ? Tr.i18n("Monitoring service unavailable") : !d.history ? Tr.i18n("Loading…") :
-                            panel.gpu ? (d.unavailable ? Tr.i18n("GPU data unavailable") : Tr.i18n("Core ")+d.usage+"%") :
+                            panel.gpu ? (d.unavailable ? Tr.i18n("GPU data unavailable") : Tr.i18n("Core ")+(Number.isFinite(d.usage) ? (d.estimated ? "≈" : "")+d.usage+"%" : "—")) :
                             panel.net ? (d.unavailable ? Tr.i18n("Selected interface unavailable") : "↓ "+Rank.rate(d.rates[0], rateUnit, digits)) :
                             panel.cpu ? d.usage.toFixed(1)+"%" : Tr.i18n("%1 used", Rank.bytes(d.used))
                     }
@@ -183,7 +183,7 @@ Rectangle {
                         color:panel.sortable ? (panel.dark ? panel.lineTwo : Qt.darker(panel.secondColor, 1.12)) : panel.textInk
                         font.bold:panel.sortable
                         text:!d.history || feed.failed || d.unavailable ? "" :
-                            panel.gpu ? (d.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(d.used)+" / "+Rank.bytes(d.total || undefined) :
+                            panel.gpu ? (d.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(d.used)+(d.total ? " / "+Rank.bytes(d.total) : "") :
                             panel.net ? "↑ "+Rank.rate(d.rates[1], rateUnit, digits)
                             : panel.cpu ? (d.ghz ? d.ghz.toFixed(2)+" GHz" : "")+(d.temp ? "   "+d.temp+" °C" : "")
                             : Tr.i18n("%1 available", Rank.bytes(d.available))

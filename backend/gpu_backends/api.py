@@ -7,12 +7,13 @@ from typing import Callable, Optional, Protocol
 class Sample:
     """One device reading. Missing sensors are None, never a fabricated zero."""
     name: str
-    usage: float
+    usage: Optional[float]
     used: Optional[int] = None
     total: Optional[int] = None
     temp: Optional[float] = None
     watts: Optional[float] = None
     shared: bool = False
+    estimated: bool = False
 
 
 @dataclass(frozen=True)
@@ -27,7 +28,7 @@ class PanelSensors:
 class Details:
     """Only requested while a detail view is open."""
     # Per process: executable name, PID, busiest engine %, resident bytes.
-    rows: list[tuple[str, int, float, int]] = field(default_factory=list)
+    rows: list[tuple[str, int, Optional[float], Optional[int]]] = field(default_factory=list)
     engines: list[tuple[str, Optional[float]]] = field(default_factory=list)
     ready: bool = False
     hot: Optional[float] = None
@@ -57,3 +58,11 @@ class Backend(Protocol):
 
 
 Probe = Callable[[], Optional[Backend]]
+
+
+@dataclass
+class Discovery:
+    """A driver may own a shared session for all the cards it returned."""
+    cards: list = field(default_factory=list)
+    issue: str = ""
+    release: Optional[Callable[[], None]] = None

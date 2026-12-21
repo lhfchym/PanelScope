@@ -94,6 +94,17 @@ class Device(unittest.TestCase):
         self.assertTrue(gpu.snapshot(str)["unavailable"])
         self.assertIsNone(amdgpu.probe(self.root, self.ids))
 
+    def test_no_local_heap(self):
+        (self.device/"mem_info_vram_total").write_text("0")
+        (self.device/"mem_info_gtt_used").write_text("8192")
+        source = GPUManager(amdgpu.detect(self.root, self.ids).cards[0])
+        source.tick()
+        data = source.summary()
+        self.assertEqual(data["history"], [[48]])
+        self.assertTrue(data["shared"])
+        self.assertIsNone(data["total"])
+        self.assertEqual(data["used"], 8192)
+
     def test_other_driver(self):
         (self.device / "driver").unlink()
         (self.device / "driver").symlink_to(self.root / "other")

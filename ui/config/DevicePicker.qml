@@ -15,7 +15,8 @@ Controls.ComboBox {
     valueRole: "key"
     model: {
         const choices = [{key: "", label: automatic}, ...(catalog.snapshot.devices || []).map(o =>
-            o.virtual ? {key: o.key, label: Tr.i18n("%1 (virtual)", o.label)} : o)]
+            o.virtual ? {key: o.key, label: Tr.i18n("%1 (virtual)", o.label)}
+                : o.experimental ? {key: o.key, label: Tr.i18n("%1 (experimental)", o.label)} : o)]
         if (selected && !choices.some(o => o.key === selected))
             choices.push({key: selected, label: Tr.i18n("%1 (unavailable)", selected)})
         return choices

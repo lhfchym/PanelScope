@@ -260,3 +260,8 @@ second on a private D-Bus session with temporary traffic state. Use
 The JSON includes collector CPU as a percentage of one logical processor, RSS
 samples in MiB, and client-side mean and p95 D-Bus latency. It excludes Plasma
 rendering and network process capture. Compare multiple runs on the same host.
+
+The inventory uses PCI addresses and independent sample windows for each card.
+With a zero-sized local heap and a readable GTT counter, AMDGPU shows GTT
+allocation as shared memory. No memory percentage or alert is calculated
+without a budget. Missing per-process values show a dash.

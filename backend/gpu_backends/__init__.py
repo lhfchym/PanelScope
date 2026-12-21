@@ -3,7 +3,7 @@ from collections import deque
 from math import isfinite
 from typing import Iterable, Optional
 
-from .api import Backend, Details, PanelSensors, Probe, Sample
+from .api import Backend, Details, Discovery, PanelSensors, Probe, Sample
 
 
 class GPUManager:
@@ -46,23 +46,28 @@ class GPUManager:
             reading = self.backend.sample()
         except OSError:
             reading = None
-        if reading is None or not isfinite(reading.usage) or not 0 <= reading.usage <= 100:
+        if reading is None or (reading.usage is not None and
+                               (not isfinite(reading.usage) or not 0 <= reading.usage <= 100)):
             if self.current is not None:
                 self.reset()
+            return
+        self._sensors = None
+        self.current = reading
+        if reading.usage is None:
+            self.history.clear()
             return
         point = [reading.usage]
         if reading.total and reading.total > 0 and reading.used is not None:
             point.append(round(min(100, max(0, reading.used * 100 / reading.total)), 2))
         if self.history and len(point) != len(self.history[-1]):
             self.history.clear()
-        self._sensors = None
-        self.current = reading
         if not intermediate or not self.history:
             self.history.append(point)
 
     def _data(self, length):
         sample = self.current
-        return dict(name=sample.name, usage=sample.usage, used=sample.used, total=sample.total,
+        return dict(driver=getattr(self.backend, "driver", ""), estimated=sample.estimated,
+                    name=sample.name, usage=sample.usage, used=sample.used, total=sample.total,
                     temp=sample.temp, watts=sample.watts, shared=sample.shared,
                     history=list(self.history)[-length:])
 
@@ -95,6 +100,8 @@ class GPUDevices:
     """Independent histories per device. Never substitute another card for a saved ID."""
 
     def __init__(self, cards, default=None, reason="gpu-absent"):
+        self.releases = []
+        self.status = {}
         self.reason = reason
         self.cards = cards
         self.default = default or next(iter(cards), "")
@@ -103,8 +110,30 @@ class GPUDevices:
     @classmethod
     def system(cls):
         from . import amdgpu
-        cards = {card.pci: GPUManager(card) for card in amdgpu.discover()}
-        return cls(cards, reason="" if cards else amdgpu.unavailable_reason())
+        return cls.discover([("amdgpu", amdgpu.detect)])
+
+    @classmethod
+    def discover(cls, drivers):
+        result = cls({})
+        for driver, probe in drivers:
+            try:
+                found = probe()
+            except (ImportError, OSError):
+                found = Discovery(issue="gpu-counters")
+            if found.release:
+                result.releases.append(found.release)
+            result.status[driver] = found.issue or "ok"
+            if found.issue and found.issue != "gpu-absent":
+                result.reason = found.issue
+            for card in found.cards:
+                if card.pci not in result.cards:
+                    result.cards[card.pci] = GPUManager(card)
+        result.default = next(iter(result.cards), "")
+        return result
+
+    def close(self):
+        while self.releases:
+            self.releases.pop()()
 
     def tick(self, **kwargs):
         for card in self.cards.values():
@@ -113,7 +142,9 @@ class GPUDevices:
     def snapshot(self, mode, process_name):
         if mode == "gpuDevices":
             return {"devices": [
-                {"key": key, "label": (card.current.name if card.current else "GPU")+" · "+key}
+                {"key": key, "driver": getattr(card.backend, "driver", ""),
+                 "experimental": getattr(card.backend, "experimental", False),
+                 "label": (card.current.name if card.current else getattr(card.backend, "name", "GPU"))+" · "+key}
                 for key, card in self.cards.items() if card.backend is not None
             ]}
         command, _, key = mode.partition(":")

@@ -61,4 +61,5 @@ class Collector:
         return data
 
     def close(self):
+        self.gpu.close()
         self.network.close()

@@ -5,7 +5,7 @@ import os
 from ..system import read
 
 
-def parse_client(raw, pci):
+def parse_client(raw, pci, region="vram"):
     values = {}
     for line in raw.splitlines():
         key, _, value = line.partition(":")
@@ -14,7 +14,7 @@ def parse_client(raw, pci):
     if (values.get("driver") != "amdgpu" or values.get("pdev") != pci
             or not values.get("client-id")):
         return None
-    resident = values.get("resident-vram", values.get("memory-vram", "0")).split()
+    resident = values.get("resident-"+region, values.get("memory-"+region, "0")).split()
     try:
         vram = int(resident[0]) * {"KiB": 1024, "MiB": 1048576}.get(resident[-1], 1)
         counters = {k[7:]: int(v.split()[0]) for k, v in values.items()
@@ -43,11 +43,11 @@ def find_handles(devices):
     return handles
 
 
-def collect_clients(pci, handles):
+def collect_clients(pci, handles, region="vram"):
     # Duplicate FDs and inherited descriptors can refer to the same DRM client.
     clients = {}
     for pid, fd in handles:
-        item = parse_client(read(f"/proc/{pid}/fdinfo/{fd}"), pci)
+        item = parse_client(read(f"/proc/{pid}/fdinfo/{fd}"), pci, region)
         if item:
             cid, vram, counters = item
             clients.setdefault(cid, (pid, vram, counters))

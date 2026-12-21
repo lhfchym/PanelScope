@@ -12,7 +12,7 @@ KLocalizedQmlContext {
         case "helper-failed": return i18n("Network helper failed. Retrying…")
         case "gpu-selected": return i18n("Selected GPU missing. Check device settings.")
         case "gpu-absent": return i18n("No GPU detected")
-        case "gpu-unsupported": return i18n("This driver is not supported. AMDGPU required.")
+        case "gpu-unsupported": return i18n("No supported graphics driver detected.")
         case "gpu-permission": return i18n("GPU counter permission denied")
         case "gpu-counters": return i18n("GPU usage counter unavailable")
         case "gpu-offline": return i18n("GPU offline. Waiting for new data…")

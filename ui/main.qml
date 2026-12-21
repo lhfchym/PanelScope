@@ -71,11 +71,12 @@ PlasmoidItem {
             const ids = prefs.gpuStyle === 2 || !prefs.readoutLayout ? [] : [prefs.primaryReading]
             if (ids.length && prefs.readoutLayout === 3) ids.push(prefs.secondaryReading)
             const missing = ids.filter(id => Readouts.gpuText(id, info) === "—")
-            return !Number.isFinite(info.usage) ? Tr.i18n("Waiting for GPU data") :
-                Tr.i18n("Core ")+info.usage+"%　"+(info.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(info.used)+" / "+Rank.bytes(info.total)
+            return !info.name ? Tr.i18n("Waiting for GPU data") :
+                Tr.i18n("Core ")+Readouts.gpuText(0, info)+"　"+(info.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(info.used)+(info.total ? " / "+Rank.bytes(info.total) : "")
                 +(info.total && Number.isFinite(info.used) ? " ("+Math.round(info.used*100/info.total)+"%)" : "")
                 +(Number.isFinite(info.temp) ? "　"+info.temp+" °C" : "")
                 +(Number.isFinite(info.watts) ? "　"+info.watts+" W" : "")
+                +(info.estimated ? "\n"+Tr.i18n("Estimate from visible GPU clients") : "")
                 +(missing.length ? "\n"+Tr.i18n("Unavailable readings: %1",
                     missing.map(id => Readouts.gpuChoices()[id]).join(", ")) : "")
         }

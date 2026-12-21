@@ -46,10 +46,17 @@ function group(rows, up, locked, expanded, gpu=false, limit=5, merge=true) {
             map.set(key,g)
         }
         g.children.push({name:"PID "+r[1],pid:r[1],a:r[2],b:r[3]})
-        g.a=gpu ? Math.min(100,g.a+r[2]) : g.a+r[2]
-        g.b+=r[3]
+        if (gpu) {
+            // Missing driver counters must not become a measured zero.
+            g.a = g.a === null || !Number.isFinite(r[2]) ? null : Math.min(100, g.a+r[2])
+            g.b = g.b === null || !Number.isFinite(r[3]) ? null : g.b+r[3]
+        } else {
+            g.a += r[2]
+            g.b += r[3]
+        }
     }
-    const compare = (x,y) => up ? y.b-x.b || y.a-x.a : y.a-x.a || y.b-x.b
+    const compare = (x,y) => up ? (y.b ?? -1)-(x.b ?? -1) || (y.a ?? -1)-(x.a ?? -1)
+                                : (y.a ?? -1)-(x.a ?? -1) || (y.b ?? -1)-(x.b ?? -1)
     let groups = Array.from(map.values()).sort(compare).slice(0,limit)
     if (locked.length)
         groups = locked.slice(0,limit).map(key => map.get(key) || {key,name:key,a:0,b:0,children:[]})
