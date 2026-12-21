@@ -1,0 +1,34 @@
+# PanelScope changelog
+
+[简体中文](CHANGELOG.zh-CN.md) · [README](README.md)
+
+## Unreleased
+
+PanelScope is preparing its first public release. Use `./dev.sh --version`
+and the Git commit ID to identify a development build.
+
+### Added
+
+- Four independent Plasma 6 widgets for CPU, memory, network and GPU, with
+  one shared user service. Click a widget to see recent history and processes.
+- Configurable readings, graphs and load thresholds, horizontal and vertical
+  panels, light and dark themes, and English and Simplified Chinese text.
+- Per-interface speeds, link speed, boot, daily and monthly traffic totals,
+  and per-process traffic when the KDE helper is available.
+- GPU and memory trends, per-engine activity and device selection. AMDGPU
+  has been tested on a Radeon RX 7800 XT. NVIDIA NVML and Intel i915/Xe
+  support remain experimental and need hardware testing.
+- Per-widget settings import and export, local diagnostics, a standalone
+  preview, an isolated KDE desktop and GPU recording and replay.
+
+### Upgrading development builds
+
+- Old ring displays and GPU readout choices survive upgrades. Keep the
+  original XDG directories. Installation checks file ownership and stops
+  on conflicting edits. Uninstalling keeps traffic history.
+- The collector backs up malformed traffic data before replacing it. If a
+  backup cannot be written, it continues sampling in memory.
+- Fixed incomplete history at half-second refresh, stale process rankings
+  after errors and incorrect readings when CPU or GPU devices change.
+- GPU recording format 2 preserves process groups. Format 1 recordings
+  still replay as individual processes.

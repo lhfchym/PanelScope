@@ -1,6 +1,6 @@
 # PanelScope
 
-[English](README.md)
+[English](README.md) · [更新记录](CHANGELOG.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md) · [安全报告](SECURITY.zh-CN.md)
 
 适用于 Linux 上 KDE Plasma 6 横向和竖向面板的资源监控组件。CPU、内存、网络和 GPU
 可以分别添加，共用一个用户级采集服务。点击组件可查看最近一段时间的变化和进程排行。
@@ -227,9 +227,22 @@ KWin Wayland、Plasma 6 和 kquitapp6。使用普通用户运行。无窗口模�
 `backend/collector.py` 调度系统、网络和 GPU 采集模块，管理历史数据。
 四个组件共用 `ui/` 目录，systemd 服务文件放在 `packaging/`。
 
-运行 `python3 stage.py` 可在 `build/stage/plasma/plasmoids` 生成四个组件包。
-测试命令和依赖见 [开发说明](README.md#development)。
-服务日志可通过 `journalctl --user -u panelscope.service` 查看。
+在项目根目录运行以下命令。打包时只在 `build/stage/plasma/plasmoids` 生成四个
+组件包。安装测试使用临时目录和模拟的 systemctl。
+
+```sh
+python3 stage.py
+python3 -m unittest discover -s tests
+node tests/ranking.cjs
+bash tests/install.sh
+bash tests/check.sh
+bash tests/load.sh
+```
+
+Qt 界面测试需要 Qt 6 Quick 和 Test 开发包、pkg-config 和 g++。加载测试需要
+[独立 KDE 测试桌面](#独立-kde-测试桌面)的依赖，使用临时副本验证轮询、重载、
+配置持久化和重置，不会影响正在运行的开发桌面。服务日志可通过
+`journalctl --user -u panelscope.service` 查看。各项改动对应的测试见[贡献指南](CONTRIBUTING.zh-CN.md)。
 
 ### GPU 接口
 

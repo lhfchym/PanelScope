@@ -1,6 +1,6 @@
 # PanelScope
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Four panel widgets for KDE Plasma 6 on Linux. Add CPU, memory, network and GPU
 individually. Each opens a history chart with a sortable or expandable process
@@ -212,11 +212,17 @@ and any differences you observed in a separate note.
 
 ## Nested KDE test desktop
 
-On Wayland run `./dev.sh desktop --mock` to open a separate KWin window with
-a Plasma desktop, a top panel and the four widgets. Use Plasma's normal edit
-mode and context menus. The blue wallpaper identifies the test environment
-and data source. The launcher runs in the foreground. Use another terminal
-in the same checkout for these commands.
+On Wayland, open a separate KWin window with a Plasma desktop, a top panel
+and the four widgets. Use Plasma's normal edit mode and context menus. The
+blue wallpaper identifies the test environment and data source. Start with
+simulated readings to explore the process lists and charts.
+
+```sh
+./dev.sh desktop --mock
+```
+
+The launcher runs in the foreground. Use another terminal in the same
+checkout for the commands below.
 
 | Command | Effect |
 | --- | --- |
@@ -282,6 +288,7 @@ The load test uses the nested desktop dependencies above. It creates a
 temporary checkout to verify polling, reload, persistence and reset without
 disturbing a running development desktop.
 For service diagnostics use `journalctl --user -u panelscope.service`.
+See the [contributing guide](CONTRIBUTING.md) for tests by area.
 
 ### GPU backends
 
