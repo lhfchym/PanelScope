@@ -15,6 +15,9 @@ def verify():
     for key in ("cpu", "memory", "gpu"):
         config = profile/".local/share/plasma/plasmoids"/("org.panelscope."+key)/"contents/config"
         config.mkdir(parents=True)
+        if key == "cpu":
+            (config.parents[1]/".panelscope").touch()
+            continue
         entry = ('<entry name="gpuReadout" type="Bool"><default>true</default>' if key == "gpu"
                  else '<entry name="systemStyle" type="Int"><default>0</default>')
         (config/"main.xml").write_text(f'<kcfg><group name="General">{entry}</entry></group></kcfg>')

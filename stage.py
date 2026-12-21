@@ -32,7 +32,9 @@ def legacy_defaults(folder):
     """Keep old implicit rings and distinguish pre-layout settings on upgrades."""
     schema = folder / "contents/config/main.xml"
     if not schema.is_file():
-        return False
+        # The original managed widgets predate the configuration schema.
+        # A new installation has neither a marker nor a schema.
+        return (folder/".panelscope").is_file()
     layout = ET.parse(schema).find(".//{*}entry[@name='readoutLayout']/{*}default")
     return layout is None or layout.text == "-1"
 
