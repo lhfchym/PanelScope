@@ -77,3 +77,11 @@ available backend is selected. A missing device leaves the other widgets
 operational. `GPUManager` owns history, gap handling and the common D-Bus
 response. Optional fields use `None`. Without a memory budget the graph draws
 only the utilization series.
+
+The production probe currently selects the first readable AMDGPU card in
+numeric DRM order. `amdgpu.py` reads sysfs and hwmon. `amd_clients.py` resolves
+DRM clients from accessible fdinfo files only while GPU details are requested.
+The first process sample establishes a baseline. Handles are rediscovered
+about every four seconds and a long gap discards the baseline. On VCN 4 the
+video row combines encoding and decoding. Hardware-independent tests build
+a temporary sysfs tree and replay synthetic client counters.

@@ -14,7 +14,7 @@ for id in org.panelscope.{cpu,memory,network,gpu}; do
     fi
 done
 rm -f -- "$units/panelscope.service" "$lib"/{monitor.py,gpu.py,.panelscope}
-rm -f -- "$lib"/__pycache__/gpu.*.pyc
+rm -f -- "$lib"/__pycache__/{gpu,monitor}.*.pyc
 rm -rf -- "$lib/backend"
 rmdir --ignore-fail-on-non-empty "$lib/__pycache__" "$lib" 2>/dev/null || true
 systemctl --user daemon-reload

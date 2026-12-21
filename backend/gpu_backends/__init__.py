@@ -24,6 +24,11 @@ class GPUManager:
                 return cls(backend)
         return cls(None)
 
+    @classmethod
+    def system(cls):
+        from . import amdgpu
+        return cls.detect([amdgpu.probe])
+
     def reset(self):
         self.current = None
         self.history.clear()

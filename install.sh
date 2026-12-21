@@ -24,7 +24,7 @@ install -m644 monitor.py "$lib/"
 while IFS= read -r -d "" file; do
     install -Dm644 "$file" "$lib/$file"
 done < <(find backend -type f -name "*.py" -print0)
-rm -f -- "$lib/gpu.py"
+rm -f -- "$lib/gpu.py" "$lib/backend/gpu.py"
 install -m644 packaging/panelscope.service "$units/"
 systemctl --user daemon-reload
 systemctl --user enable panelscope.service

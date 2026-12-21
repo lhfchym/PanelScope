@@ -1,0 +1,117 @@
+"""AMDGPU device discovery, sysfs telemetry and optional process details."""
+from pathlib import Path
+import time
+
+from ..system import read
+from .api import Details, Sample
+from .amd_clients import calculate, collect_clients, find_handles
+
+DRM = Path("/sys/class/drm")
+IDS = Path("/usr/share/libdrm/amdgpu.ids")
+SCAN_NS = 3_500_000_000
+CACHE_NS = 500_000_000
+
+
+def number(path, divisor=1):
+    raw = read(path)
+    return round(int(raw) / divisor) if raw.isdecimal() else None
+
+
+def model_name(device, ids):
+    did = read(device / "device").removeprefix("0x").upper()
+    rev = read(device / "revision").removeprefix("0x").upper()
+    for line in read(ids).splitlines():
+        parts = [s.strip() for s in line.split(",", 2)]
+        if len(parts) == 3 and parts[:2] == [did, rev]:
+            return parts[2].removeprefix("AMD ")
+    return "AMD Radeon"
+
+
+def probe(root=DRM, ids=IDS):
+    cards = [card for card in root.glob("card[0-9]*") if card.name[4:].isdigit()]
+    for card in sorted(cards, key=lambda path: int(path.name[4:])):
+        device = card / "device"
+        if (device / "driver").resolve().name != "amdgpu":
+            continue
+        if number(device / "gpu_busy_percent") is not None:
+            return AMDGPU(device, ids)
+    return None
+
+
+class AMDGPU:
+    def __init__(self, device, ids=IDS):
+        self.device = device
+        self.name = model_name(device, ids)
+        self.pci = device.resolve().name
+        self.devices = {"/dev/dri/" + p.name for p in (device / "drm").glob("*")}
+        self.hw = next((device / "hwmon").glob("hwmon*"), device)
+        major = number(device / "ip_discovery/die/0/UVD/0/major")
+        self.unified = (major or 0) >= 4
+        self.temps = {read(p): p.with_name(p.name.replace("label", "input"))
+                      for p in self.hw.glob("temp*_label")}
+        self.reset()
+
+    def reset(self):
+        self.past = {}
+        self.last = None
+        self.scan_time = None
+        self.handles = []
+        self.result = Details()
+
+    def temperature(self, key):
+        return number(self.temps[key], 1000) if key in self.temps else None
+
+    def sample(self):
+        if self.last is not None and time.monotonic_ns() - self.last > SCAN_NS:
+            self.reset()
+        busy = number(self.device / "gpu_busy_percent")
+        if busy is None:
+            return None
+        return Sample(name=self.name, usage=busy,
+                      used=number(self.device / "mem_info_vram_used"),
+                      total=number(self.device / "mem_info_vram_total"),
+                      temp=self.temperature("edge"),
+                      watts=number(self.hw / "power1_average", 1_000_000))
+
+    def engines(self, totals, ready):
+        def usage(key):
+            return totals.get(key, 0) if ready else None
+
+        engines = [("3D 渲染", usage("gfx")), ("计算", usage("compute"))]
+        if self.unified:
+            video = number(self.device / "vcn_busy_percent")
+            engines.append(("视频编解码", video if video is not None else usage("video")))
+        else:
+            engines.extend([("视频解码", usage("dec")), ("视频编码", usage("enc"))])
+        engines.append(("数据拷贝", usage("dma")))
+        if "jpeg" in totals:
+            engines.append(("JPEG 解码", usage("jpeg")))
+        return engines
+
+    def details(self, process_name):
+        now = time.monotonic_ns()
+        if self.last is not None and now - self.last < CACHE_NS:
+            return self.result
+        if self.scan_time is None or now - self.scan_time >= SCAN_NS:
+            self.handles = find_handles(self.devices)
+            self.scan_time = now
+        current = collect_clients(self.pci, self.handles)
+        now = time.monotonic_ns()
+        elapsed = now - self.last if self.last is not None else 0
+        previous = self.past if 0 < elapsed < SCAN_NS else {}
+        data, totals = calculate(current, previous, elapsed, self.unified)
+        self.last, self.past = now, current
+        rows = []
+        for pid, busy, mem in data:
+            name = process_name(pid)
+            if name and (busy or mem):
+                rows.append((name, pid, busy, mem))
+        ready = bool(previous.keys() & current.keys())
+        self.result = Details(
+            rows=rows, engines=self.engines(totals, ready), ready=ready,
+            hot=self.temperature("junction"), mem_temp=self.temperature("mem"),
+            cap=number(self.hw / "power1_cap", 1_000_000),
+            fan=number(self.hw / "fan1_input"),
+            core_mhz=number(self.hw / "freq1_input", 1_000_000),
+            mem_mhz=number(self.hw / "freq2_input", 1_000_000))
+        return self.result

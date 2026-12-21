@@ -1,0 +1,119 @@
+import unittest
+from unittest.mock import patch
+from backend.gpu_backends.amd_clients import calculate, collect_clients, parse_client
+from backend.gpu_backends import amdgpu, GPUManager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+PCI="0000:08:00.0"
+SAMPLE=f"""drm-driver: amdgpu
+drm-pdev: {PCI}
+drm-client-id: 11
+drm-resident-vram: 1234 KiB
+drm-memory-vram: 4567 KiB
+drm-engine-gfx: 50000000 ns
+drm-engine-compute: 22000000 ns
+drm-engine-enc: 201000000 ns
+"""
+
+
+class Clients(unittest.TestCase):
+    def test_parse(self):
+        self.assertEqual(parse_client(SAMPLE,PCI),("11",1234*1024,
+            {"gfx":50000000,"compute":22000000,"enc":201000000}))
+        self.assertIsNone(parse_client(SAMPLE,"0000:09:00.0"))
+        self.assertIsNone(parse_client("pos: 0",PCI))
+
+    def test_fd_aliases(self):
+        with patch("backend.gpu_backends.amd_clients.read",return_value=SAMPLE):
+            snap=collect_clients(PCI,[(55,"1"),(55,"2"),(56,"4")])
+        self.assertEqual(len(snap),1)
+        self.assertEqual(snap["11"][0],55)
+
+    def test_unified(self):
+        cid,vram,engines=parse_client(SAMPLE,PCI)
+        snap={cid:(22,vram,engines)}
+        rows,totals=calculate(snap,{cid:(22,0,{"gfx":10000000,"enc":1000000})},10**9,True)
+        self.assertEqual(totals,{"gfx":4,"compute":2.2,"video":20})
+        self.assertEqual(rows,[(22,20,vram)])
+        self.assertEqual(calculate(snap,{},10**9,True)[0],[(22,0,vram)])
+
+    def test_counter_reset_and_parallel_engines(self):
+        prev={"a":(2,0,{"gfx":90000000}),"b":(2,0,{})}
+        now={"a":(2,123,{"gfx":100,"dec":200000000}),"b":(2,40,{"enc":300000000})}
+        rows,eng=calculate(now,prev,10**9,False)
+        self.assertEqual(eng,{"gfx":0,"dec":20,"enc":30})
+        self.assertEqual(rows,[(2,30,163)])
+
+
+class Device(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.device = self.root / PCI
+        self.device.mkdir()
+        self.ids = self.root / "amdgpu.ids"
+        self.ids.write_text("747E, C8, AMD Radeon Test")
+        card = self.root / "card1"
+        card.mkdir()
+        (card / "device").symlink_to(self.device)
+        (self.device / "driver").symlink_to(self.root / "amdgpu")
+        for key, value in {
+            "device": "0x747e", "revision": "0xc8", "gpu_busy_percent": "48",
+            "mem_info_vram_used": "1024", "mem_info_vram_total": "4096",
+            "hwmon/hwmon2/temp1_label": "edge", "hwmon/hwmon2/temp1_input": "52000",
+            "hwmon/hwmon2/power1_average": "26000000", "hwmon/hwmon2/freq1_input": "1800000000",
+            "ip_discovery/die/0/UVD/0/major": "4", "vcn_busy_percent": "21",
+        }.items():
+            path = self.device / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(value)
+
+    def test_discovery_and_sensors(self):
+        backend = amdgpu.probe(self.root, self.ids)
+        self.assertEqual(backend.pci, PCI)
+        gpu = GPUManager(backend)
+        with patch.object(amdgpu, "find_handles") as scan:
+            gpu.tick()
+            summary = gpu.summary()
+            scan.assert_not_called()
+        self.assertEqual(summary["name"], "Radeon Test")
+        self.assertEqual(summary["temp"], 52)
+        self.assertEqual(summary["watts"], 26)
+        self.assertEqual(summary["history"], [[48, 25]])
+        detail = gpu.snapshot(str)
+        self.assertEqual(detail["coreMHz"], 1800)
+        self.assertIsNone(detail["fan"])
+        self.assertIn(("视频编解码", 21), detail["engines"])
+        (self.device / "gpu_busy_percent").unlink()
+        gpu.tick()
+        self.assertTrue(gpu.snapshot(str)["unavailable"])
+        self.assertIsNone(amdgpu.probe(self.root, self.ids))
+
+    def test_other_driver(self):
+        (self.device / "driver").unlink()
+        (self.device / "driver").symlink_to(self.root / "other")
+        self.assertIsNone(amdgpu.probe(self.root, self.ids))
+
+    def test_details_cache_and_sampling_gap(self):
+        backend = amdgpu.probe(self.root, self.ids)
+        with (patch.object(amdgpu, "find_handles", return_value=[(3, "5")]) as scan,
+              patch.object(amdgpu, "collect_clients") as clients,
+              patch.object(amdgpu.time, "monotonic_ns") as clock):
+            clock.return_value = 10**9
+            clients.return_value = {"x": (3, 800, {"gfx": 10})}
+            self.assertFalse(backend.details(str).ready)
+            backend.details(str)
+            clients.assert_called_once()
+            clock.return_value += 10**9
+            clients.return_value = {"x": (3, 900, {"gfx": 400000010})}
+            self.assertEqual(backend.details(str).rows, [("3", 3, 40, 900)])
+            scan.assert_called_once()
+            clock.return_value += 5 * 10**9
+            backend.sample()
+            self.assertFalse(backend.details(str).ready)
+            self.assertEqual(scan.call_count, 2)
+
+    def test_malformed_client(self):
+        self.assertIsNone(parse_client(SAMPLE.replace("1234 KiB", "invalid"), PCI))
