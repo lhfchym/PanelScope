@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 case ${1:---help} in
+    --version)
+        exec /usr/bin/python3 -B -c 'from backend import __version__; print("PanelScope", __version__)' ;;
     diagnose)
         shift
         exec /usr/bin/python3 -B -m backend.diagnostics "$@" ;;
@@ -20,7 +22,8 @@ case ${1:---help} in
     desktop|status|reload|stop|reset)
         exec /usr/bin/python3 -m tools.desktop "$@" ;;
     -h|--help)
-        echo "Usage: ./dev.sh preview [gpu|cpu|memory|network|all] [--mock] [--help]"
+        echo "Usage: ./dev.sh --version"
+        echo "       ./dev.sh preview [gpu|cpu|memory|network|all] [--mock] [--help]"
         echo "       ./dev.sh gpu-capture [--samples 10] [--output FILE]"
         echo "       ./dev.sh preview gpu --replay FILE [--device 0] [--expand]"
         echo "       ./dev.sh diagnose [--output FILE]"

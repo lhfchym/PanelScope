@@ -219,6 +219,10 @@ KWin Wayland、Plasma 6 和 kquitapp6。使用普通用户运行。无窗口模�
 
 ## 开发
 
+运行 `./dev.sh --version` 查看当前源码的版本号。发布时只需在
+[backend/__init__.py](backend/__init__.py) 更新项目版本，打包、安装检查和诊断报告
+都会使用该值。配置文件、GPU 录制和诊断报告各自的格式版本只在格式变更时调整。
+
 `monitor.py` 启动 `backend/service.py` 中的 D-Bus 服务。
 `backend/collector.py` 调度系统、网络和 GPU 采集模块，管理历史数据。
 四个组件共用 `ui/` 目录，systemd 服务文件放在 `packaging/`。

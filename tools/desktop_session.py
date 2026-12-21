@@ -49,8 +49,11 @@ def verify_isolation(parent):
 
 
 def prepare_wallpaper(options):
+    from stage import write_metadata
+
     dest = Path(os.environ["XDG_DATA_HOME"]) / "plasma/wallpapers/org.panelscope.test"
     shutil.copytree("tools/wallpaper", dest, dirs_exist_ok=True)
+    write_metadata(dest, json.loads((dest / "metadata.json").read_text(encoding="utf-8")))
     caption = "隔离环境采集"
     if options["mock_gpu"]:
         vendor = options["mock_gpu"]

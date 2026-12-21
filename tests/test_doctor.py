@@ -8,14 +8,15 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from backend import doctor
+from backend import __version__, doctor
 
 
 class Preflight(unittest.TestCase):
     def test_optional_failures_and_missing_dependencies(self):
         data = dict(required={"qt":True}, network="missing", gpu=False, service=False)
-        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as errors:
+        with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
             self.assertEqual(doctor.report(data), 0)
+            self.assertIn("PanelScope " + __version__, output.getvalue())
             data["required"]["qt"] = False
             self.assertEqual(doctor.report(data), 1)
         self.assertIn("qt", errors.getvalue())

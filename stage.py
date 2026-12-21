@@ -8,26 +8,38 @@ import json
 import shutil
 import subprocess
 import sys
+from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
-from backend import __version__
+from backend import __license__, __version__
 from backend.profiles import COMMON, OPTIONS, defaults
 
 ROOT = Path(__file__).resolve().parent
 DEST = ROOT / "build/stage/plasma/plasmoids"
+
+
+class Applet(NamedTuple):
+    name: str
+    name_zh: str
+    icon: str
+    page: str
+    description: str
+    description_zh: str
+
+
 APPLETS = {
-    "cpu": ("CPU", "CPU", "utilities-system-monitor"),
-    "memory": ("Memory", "内存", "memory"),
-    "network": ("Network", "网络", "network-wired"),
-    "gpu": ("GPU", "GPU", "video-display"),
-}
-
-
-PAGES = {
-    "cpu": ("CPU", "utilities-system-monitor", "ConfigCpu"),
-    "memory": ("Memory", "memory", "ConfigMemory"),
-    "network": ("Network", "network-wired", "ConfigNetwork"),
-    "gpu": ("GPU", "video-display", "ConfigGpu"),
+    "cpu": Applet("CPU", "CPU", "utilities-system-monitor", "ConfigCpu",
+                  "Monitor CPU load, individual cores and the busiest processes",
+                  "查看 CPU 总负载、各核心使用率和进程排行"),
+    "memory": Applet("Memory", "内存", "memory", "ConfigMemory",
+                     "Track used and available memory and see which processes use the most",
+                     "查看已用和可用内存，以及占用内存最多的进程"),
+    "network": Applet("Network", "网络", "network-wired", "ConfigNetwork",
+                      "Track upload and download speeds, link speed and traffic totals",
+                      "查看上传和下载速度、网卡协商速率和累计流量"),
+    "gpu": Applet("GPU", "GPU", "video-display", "ConfigGpu",
+                  "Track GPU load, video memory and activity by engine and process",
+                  "查看 GPU 核心负载、显存使用量及各引擎和进程的占用情况"),
 }
 
 
@@ -61,11 +73,11 @@ def write_config(folder, key, legacy=False):
         ET.SubElement(entry, "default").text = str(default).lower() if type(default) is bool else str(default)
     ET.indent(root)
     ET.ElementTree(root).write(dest / "main.xml", encoding="utf-8", xml_declaration=True)
-    pages = [("General", "preferences-system", "ConfigGeneral")]
-    if key in PAGES:
-        pages.append(PAGES[key])
-    pages.append(("Settings management", "document-import", "ConfigTransfer"))
-    pages.append(("Diagnostics", "tools-report-bug", "ConfigDiagnostics"))
+    applet = APPLETS[key]
+    pages = [("General", "preferences-system", "ConfigGeneral"),
+             (applet.name, applet.icon, applet.page),
+             ("Settings management", "document-import", "ConfigTransfer"),
+             ("Diagnostics", "tools-report-bug", "ConfigDiagnostics")]
     model = ["import QtQuick", "import org.kde.plasma.configuration", "", "ConfigModel {"]
     for title, icon, file in pages:
         # Plasma supplies every setting and its default to each category.
@@ -100,9 +112,21 @@ def translations(data_root):
     subprocess.run(["msgfmt", "-o", target, ROOT/"ui/i18n/zh_CN.po"], check=True)
 
 
+def write_metadata(folder, metadata):
+    """Apply the same release information to every generated Plasma package."""
+    metadata["KPlugin"].update({
+        "Version": __version__,
+        "License": __license__,
+        "Authors": [{"Name": "PanelScope contributors", "Name[zh_CN]": "PanelScope 贡献者"}],
+        "Copyright": "© 2026 PanelScope contributors",
+    })
+    (folder / "metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+
+
 def prepare(dest=DEST, installed=None):
     translations(dest.parent.parent)
-    for key, (name, local_name, icon) in APPLETS.items():
+    for key, applet in APPLETS.items():
         plugin = "org.panelscope." + key
         folder = dest / plugin
         legacy = "readoutLayout" in OPTIONS[key] and installed is not None and legacy_defaults(installed / plugin)
@@ -110,18 +134,17 @@ def prepare(dest=DEST, installed=None):
             shutil.rmtree(folder)
         shutil.copytree(ROOT / "ui", folder / "contents/ui")
         write_config(folder, key, legacy)
-        metadata = {
+        write_metadata(folder, {
             "KPackageStructure": "Plasma/Applet",
             "KPlugin": {
-                "Id": plugin, "Name": "PanelScope " + name,
-                "Name[zh_CN]": "PanelScope " + local_name,
-                "Icon": icon, "Category": "System Information",
-                "Version": __version__,
+                "Id": plugin, "Name": "PanelScope " + applet.name,
+                "Name[zh_CN]": "PanelScope " + applet.name_zh,
+                "Description": applet.description,
+                "Description[zh_CN]": applet.description_zh,
+                "Icon": applet.icon, "Category": "System Information",
             },
             "X-Plasma-API-Minimum-Version": "6.0",
-        }
-        (folder / "metadata.json").write_text(
-            json.dumps(metadata, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+        })
 
 
 if __name__ == "__main__":

@@ -9,6 +9,8 @@ import subprocess
 import sys
 import sysconfig
 
+from . import __version__
+
 
 QML = ("QtQuick", "QtQuick.Layouts", "QtQuick.Controls", "QtQuick.Dialogs",
        "org.kde.ki18n", "org.kde.kirigami", "org.kde.kcmutils", "org.kde.kquickcontrols",
@@ -84,6 +86,7 @@ def inspect():
 
 
 def report(data):
+    print("PanelScope", __version__)
     missing = [key for key, value in data["required"].items() if not value]
     zh = (os.getenv("LANGUAGE") or os.getenv("LC_ALL") or os.getenv("LC_MESSAGES")
           or os.getenv("LANG", "")).startswith("zh")

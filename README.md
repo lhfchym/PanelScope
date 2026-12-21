@@ -254,6 +254,11 @@ unavailable. Use this environment for trusted widget development only.
 
 ## Development
 
+Run `./dev.sh --version` to identify the checkout. Change the product version
+only in [backend/__init__.py](backend/__init__.py). Staging, the installation
+check and diagnostics use that value. Settings, GPU recordings and diagnostics
+have separate format versions that change only when their formats change.
+
 The launcher `monitor.py` starts `backend/service.py` (D-Bus) with
 `backend/collector.py` (sampling and history). System, network and GPU data
 come from separate backend modules. All widgets share `ui/`. The systemd

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from contextlib import redirect_stderr, redirect_stdout
 
-from backend import diagnostics
+from backend import __version__, diagnostics
 
 
 class SupportReport(unittest.TestCase):
@@ -22,6 +22,7 @@ class SupportReport(unittest.TestCase):
               patch("platform.release", return_value="6.11-"+sensitive),
               patch.dict(os.environ, XDG_SESSION_TYPE=sensitive, KDE_SESSION_VERSION=sensitive)):
             data = diagnostics.generate()
+        self.assertEqual(data["version"], __version__)
         self.assertEqual(data["recent_service_log"]["matches"], {"permission": 1, "dependency": 1})
         self.assertEqual(data["environment"]["qt"], "6.10")
         self.assertEqual(data["environment"]["session"], "unknown")

@@ -8,7 +8,7 @@ import re
 from tempfile import TemporaryDirectory
 import unittest
 
-from stage import PAGES, translations
+from stage import APPLETS, translations
 
 
 class Catalog(unittest.TestCase):
@@ -16,7 +16,7 @@ class Catalog(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             translations(Path(tmp))
             tr = gettext.translation("panelscope", Path(tmp)/"locale", ["zh_CN"])
-        messages = {"General", *(page[0] for page in PAGES.values())}
+        messages = {"General", *(applet.name for applet in APPLETS.values())}
         for path in [*Path("ui").rglob("*.qml"), Path("ui/Readouts.js"), Path("tools/Preview.qml")]:
             for literal in re.findall(r'i18n\(("(?:[^"\\]|\\.)*")', path.read_text()):
                 messages.add(json.loads(literal))

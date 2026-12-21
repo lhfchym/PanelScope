@@ -1,12 +1,44 @@
 # SPDX-FileCopyrightText: 2026 PanelScope contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from xml.etree import ElementTree as ET
 
+from backend import __version__
 from stage import prepare
+
+
+class ReleaseMetadata(unittest.TestCase):
+    def test_version_command(self):
+        version = subprocess.check_output(["./dev.sh", "--version"], text=True)
+        self.assertEqual(version.strip(), "PanelScope " + __version__)
+
+    def test_four_localized_applets(self):
+        with TemporaryDirectory() as folder:
+            dest = Path(folder)/"data/plasma/plasmoids"
+            prepare(dest)
+            expected = {"org.panelscope." + key for key in ("cpu", "memory", "network", "gpu")}
+            self.assertEqual({p.name for p in dest.iterdir()}, expected)
+            for plugin in expected:
+                with self.subTest(plugin=plugin):
+                    data = json.loads((dest/plugin/"metadata.json").read_text())
+                    self.assertEqual(data["KPackageStructure"], "Plasma/Applet")
+                    self.assertEqual(data["X-Plasma-API-Minimum-Version"], "6.0")
+                    info = data["KPlugin"]
+                    self.assertEqual(info["Id"], plugin)
+                    self.assertEqual(info["Version"], __version__)
+                    self.assertEqual(info["License"], "GPL-3.0-or-later")
+                    self.assertTrue(info["Authors"][0]["Name"])
+                    self.assertTrue(info["Copyright"])
+                    self.assertTrue(info["Icon"])
+                    for suffix in ("", "[zh_CN]"):
+                        self.assertTrue(info["Name" + suffix].startswith("PanelScope "))
+                        self.assertTrue(info["Description" + suffix])
+                    self.assertNotEqual(info["Description"], info["Description[zh_CN]"])
 
 
 class Upgrade(unittest.TestCase):

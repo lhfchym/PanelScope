@@ -5,14 +5,24 @@ import json
 import os
 import dbus
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import MagicMock, Mock, patch
 
+from backend import __version__
 from tools.desktop import NAMESPACES, parse_args, sandbox
-from tools.desktop_session import Session, verify_isolation
+from tools.desktop_session import Session, prepare_wallpaper, verify_isolation
 
 
 class Isolation(unittest.TestCase):
+    def test_wallpaper_uses_project_version(self):
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, XDG_DATA_HOME=tmp):
+            prepare_wallpaper({"mock_gpu": None})
+            path = Path(tmp)/"plasma/wallpapers/org.panelscope.test/metadata.json"
+            plugin = json.loads(path.read_text())["KPlugin"]
+            self.assertEqual(plugin["Version"], __version__)
+            self.assertEqual(plugin["License"], "GPL-3.0-or-later")
+
     def test_status_failure_preserves_control_loop(self):
         for error in (dbus.DBusException("timeout"), ValueError("bad JSON"), TimeoutError()):
             session = Mock()

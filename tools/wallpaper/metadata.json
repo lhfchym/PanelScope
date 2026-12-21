@@ -4,7 +4,6 @@
         "Id": "org.panelscope.test",
         "Name": "PanelScope Test Desktop",
         "Name[zh_CN]": "PanelScope 测试桌面",
-        "Icon": "utilities-system-monitor",
-        "Version": "1.0"
+        "Icon": "utilities-system-monitor"
     }
 }
