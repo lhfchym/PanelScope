@@ -1,0 +1,45 @@
+# PanelScope
+
+[English](README.md)
+
+适用于 Linux 上 KDE Plasma 6 横向面板的资源监控组件。CPU、内存、网络和 GPU
+可以分别添加，共用一个用户级采集服务。点击组件可查看最近 60 秒的变化和占用最高的五组进程。
+
+当前为开发版，界面使用简体中文。主要测试环境为 Plasma 6.6.7 和 AMDGPU。
+公开发布前还需确定项目许可证并扩大兼容性测试范围。
+
+## 安装与卸载
+
+需要 Plasma 6、Kirigami、Plasma5Support、Plasma 工作区的 D-Bus QML 模块、
+systemd 用户会话，以及带 dbus-python 和 PyGObject（含 GLibUnix）的系统 Python 3。
+进程流量依赖发行版配置好权限的 KDE 工具 `ksgrd_network_helper`。
+GPU 组件需要 AMDGPU 驱动提供 sysfs 计数器，其他组件可独立使用。
+
+在源码目录执行 `./install.sh`，然后在“添加部件”中搜索 **PanelScope**。
+脚本将四个组件安装到当前用户的数据目录，并启用 `panelscope.service`。
+原有桌面组件和面板布局保持不变。遇到缓存问题时，可注销后重新登录。
+
+再次运行安装脚本即可更新。卸载时先从面板移除相应组件，再运行 `./uninstall.sh`。
+已保存的累计流量会保留。
+
+## 使用与统计口径
+
+- 左键展开详情，中键打开系统监视器。点击带加号的应用查看各 PID，
+  鼠标停在列表内时固定顺序。
+- CPU 百分比按整机归一化。进程内存用驻留页减共享页估算，
+  系统已用内存按 MemTotal 减 MemAvailable 计算。
+- 网络箭头分别按下载和上传排序。点击流量行切换本次开机、今日和本月。
+  汇总仅统计物理网卡，网卡重置会影响开机累计值。代理、容器及采样时差
+  可能导致进程流量与网卡总量不一致。进程工具不可用时仍可查看网卡统计。
+- GPU 蓝线表示核心使用率，棕线表示显存占比。顶栏保留 24 秒趋势，
+  右侧显示核心百分比和已用显存容量（GiB）。详情可按 GPU 或显存排序，
+  也可展开引擎明细。进程 GPU 值按最忙引擎估算，共享显存可能重复计入。
+- 进程信息按需读取，通过会话 D-Bus 的 `org.panelscope.Monitor` 和 `/Panel`
+  提供快照。日、月统计从首次记录起累计，默认保存到
+  `~/.local/state/panelscope/traffic.json`，支持 XDG_STATE_HOME。
+
+## 开发
+
+运行 `python3 stage.py` 可在 `build/stage/plasma/plasmoids` 生成四个组件包。
+测试命令和依赖见 [开发说明](README.md#development)。
+服务日志可通过 `journalctl --user -u panelscope.service` 查看。

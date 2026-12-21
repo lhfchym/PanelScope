@@ -1,0 +1,18 @@
+const vm = require("node:vm")
+const fs = require("node:fs")
+const assert = require("node:assert/strict")
+const rank = vm.runInNewContext(fs.readFileSync("ui/Rank.js","utf8")+";group")
+const rows = [["A",3,100,4],["B",1,20,10],["A",2,42,1],["C",4,6,3],["D",5,1,1],["E",8,7,6],["F",6,2,3]]
+const down=rank(rows,false,[],"")
+assert.equal(down.length,5)
+assert.equal(down[0].name,"A")
+assert.equal(down[0].a,142)
+assert.equal(down[0].b,5)
+assert.equal(rank(rows,true,[],"")[0].name,"B")
+assert.equal(rank(rows,true,["A","B"],"")[0].name,"A")
+assert.equal(rank(rows,false,["Missing"],"")[0].a,0)
+assert.equal(rank(rows,false,[],"A")[2].pid,2)
+const gpu = [["A",1,73,20],["A",2,43,15],["B",3,27,180]]
+assert.equal(rank(gpu,false,[],"",true)[0].a,100)
+assert.equal(rank(gpu,true,[],"",true)[0].name,"B")
+assert.equal(rank(gpu,true,[],"A",true)[1].b,35)

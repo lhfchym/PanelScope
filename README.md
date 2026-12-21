@@ -1,0 +1,64 @@
+# PanelScope
+
+[简体中文](README.zh-CN.md)
+
+Four panel widgets for KDE Plasma 6 on Linux. Add CPU, memory, network and GPU
+individually. Each opens a 60-second chart with a sortable or expandable process
+list. All four use one local Python service.
+
+This development snapshot targets horizontal panels. The widget UI is currently
+in Simplified Chinese. Testing has focused on Plasma 6.6.7 with AMDGPU. A project
+license and a broader compatibility review are pending before public release.
+
+## Install for the current user
+
+Requires Plasma 6 with Kirigami, Plasma5Support and the Plasma workspace D-Bus
+QML module, a systemd user session, and system Python 3 with dbus-python and
+PyGObject including GLibUnix. Process traffic needs KDE's
+`ksgrd_network_helper` with the permissions supplied by your distribution.
+GPU metrics require AMDGPU sysfs counters. Other widgets work without a GPU.
+
+Run `./install.sh` from a checkout, then search for **PanelScope** in Add Widgets.
+The script installs four packages in the user data directory and enables
+`panelscope.service`. It leaves existing panel layouts and KDE widgets alone.
+Log out and back in if Plasma still shows cached packages. Run the script again
+to update. To uninstall, remove the widgets from the panel and run
+`./uninstall.sh`. Saved traffic totals are retained.
+
+## Controls and data
+
+- Click a widget to open details. Middle-click launches Plasma System Monitor.
+  The network arrows choose download or upload sorting. Click the totals row
+  to cycle through interface counters, today and this month.
+- Expand a process group to see individual PIDs. Hovering holds the order.
+  CPU percentages use all logical processors. Per-process memory estimates
+  private resident pages. System memory uses MemTotal minus MemAvailable.
+- The GPU graph shows core utilization and VRAM percentage over 24 seconds.
+  The two readouts show core percentage and used GiB. Per-process GPU usage
+  estimates the busiest engine. Shared buffers can appear in multiple clients.
+- Only physical interfaces contribute to aggregate network totals. Applications,
+  proxies and virtual devices can give different process totals. If the KDE
+  helper is unavailable, interface statistics still work.
+- The collector provides snapshots on the session bus at
+  `org.panelscope.Monitor`, object `/Panel`. Process details are collected on
+  demand. Interface counters are persisted in
+  `$XDG_STATE_HOME/panelscope/traffic.json` (default `~/.local/state/panelscope`).
+
+## Development
+
+Run these commands from the repository root. Staging generates packages under
+`build/stage/plasma/plasmoids` without installing them. The installation test
+uses temporary directories and a stub for systemctl.
+
+```sh
+python3 stage.py
+python3 -m unittest discover -s tests
+node tests/ranking.cjs
+bash tests/install.sh
+bash tests/check.sh
+bash tests/load.sh
+```
+
+The last two tests use separate D-Bus sessions. They require Qt 6 Quick and Test
+development packages, pkg-config, g++, KWin Wayland and plasmawindowed.
+For service diagnostics use `journalctl --user -u panelscope.service`.

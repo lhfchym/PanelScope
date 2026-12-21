@@ -1,0 +1,60 @@
+import QtQuick
+
+Rectangle {
+    id: plot
+    property var history: []
+    property bool network: false
+    property bool cpu: false
+    height: 46
+    color: "#fafafa"
+    border.color: "#929292"
+    onHistoryChanged: drawing.requestPaint()
+    Canvas {
+        id: drawing
+        anchors.fill: parent
+        anchors.margins: 1
+        onPaint: {
+            const ctx = getContext("2d")
+            ctx.reset()
+            ctx.strokeStyle = "#cecece"
+            ctx.lineWidth = 1
+            ctx.setLineDash([1,2])
+            ctx.beginPath()
+            for (let i=1; i<6; ++i) {
+                let x = Math.floor(width*i/6)+.5
+                ctx.moveTo(x,0)
+                ctx.lineTo(x,height)
+            }
+            for (let i=1; i<4; ++i) {
+                let y = Math.floor(height*i/4)+.5
+                ctx.moveTo(0,y)
+                ctx.lineTo(width,y)
+            }
+            ctx.stroke()
+            ctx.setLineDash([])
+            const h = plot.history
+            if (h.length<2) return
+            let top = plot.network ? 1024 : plot.cpu ? 25 : 100
+            for (let r of h)
+                top = Math.max(top, ...r)
+            for (let j=0; j<h[0].length; j++) {
+                ctx.beginPath()
+                const first = width*(60-h.length)/59
+                for (let i=0; i<h.length; ++i) {
+                    const x = first + width*i/59
+                    const y = height-1-(height-3)*h[i][j]/top
+                    if (!i) ctx.moveTo(x,y)
+                    else ctx.lineTo(x,y)
+                }
+                ctx.strokeStyle = j ? "#89501d" : "#4464ac"
+                ctx.lineWidth = 1.4
+                ctx.stroke()
+                ctx.lineTo(width,height)
+                ctx.lineTo(first,height)
+                ctx.closePath()
+                ctx.fillStyle = j ? "#1689501d" : "#164464ac"
+                ctx.fill()
+            }
+        }
+    }
+}

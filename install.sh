@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+base="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"
+lib="$HOME/.local/lib/panelscope"
+units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+packages=(org.panelscope.{cpu,memory,network,gpu})
+
+/usr/bin/python3 -c 'import dbus, gi; from gi.repository import GLibUnix'
+/usr/bin/python3 stage.py
+for id in "${packages[@]}"; do
+    if [[ -L "$base/$id" || ( -e "$base/$id" && ! -f "$base/$id/.panelscope" ) ]]; then
+        echo "Unmanaged applet already exists at $base/$id" >&2
+        exit 1
+    fi
+done
+if [[ -L "$lib" || ( ! -f "$lib/.panelscope" && ( -e "$lib" || -e "$units/panelscope.service" ) ) ]]; then
+    echo "Unmanaged PanelScope service or files already exist" >&2
+    exit 1
+fi
+mkdir -p "$base" "$lib" "$units"
+touch "$lib/.panelscope"
+install -m644 gpu.py monitor.py "$lib/"
+install -m644 panelscope.service "$units/"
+systemctl --user daemon-reload
+systemctl --user enable panelscope.service
+systemctl --user restart panelscope.service
+for id in "${packages[@]}"; do
+    src="build/stage/plasma/plasmoids/$id"
+    touch "$src/.panelscope"
+    cp -a "$src" "$base/"
+done
+echo "Add PanelScope widgets from the Plasma widget picker. Log out and back in if needed."

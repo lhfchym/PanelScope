@@ -1,0 +1,14 @@
+[Unit]
+Description=PanelScope resource counters
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.panelscope.Monitor
+ExecStart=/usr/bin/python3 %h/.local/lib/panelscope/monitor.py
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

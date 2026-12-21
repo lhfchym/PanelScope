@@ -1,0 +1,371 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as Controls
+import org.kde.kirigami as Kirigami
+import "Rank.js" as Rank
+
+Rectangle {
+    id: panel
+    required property string mode
+    property bool opened: visible
+    property bool upload: false
+    property bool extra: false
+    property int period: 0
+    property string expandedName: ""
+    property var hold: []
+    readonly property bool net: mode === "net"
+    readonly property bool cpu: mode === "cpu"
+    readonly property bool gpu: mode === "gpu"
+    readonly property bool sortable: net || gpu
+    readonly property var d: feed.snapshot
+    readonly property var rows: Rank.group(d.rows || [], sortable && upload, hold, expandedName,gpu)
+    readonly property var totals: [d.totals,d.today,d.month][period] || [0,0]
+    readonly property var cores: d.cores || []
+    readonly property int busiest: cores.length ? cores.indexOf(Math.max(...cores)) : -1
+    readonly property int px: Math.max(13,metrics.height * .73)
+    readonly property int rh: Math.max(22,metrics.height+4)
+    readonly property int col: Math.floor((width-20)*.26)
+    readonly property int first: width-20-col*2
+    readonly property int baseWidth: Math.max(352,Math.ceil(px*27.5))
+    readonly property int targetHeight: Math.ceil(body.height+14)
+    color: "#e6e6e6"
+    implicitWidth: baseWidth
+    implicitHeight: targetHeight
+    Layout.minimumWidth: baseWidth
+    Layout.preferredWidth: baseWidth
+    Layout.maximumWidth: baseWidth
+    Layout.minimumHeight: targetHeight
+    Layout.preferredHeight: targetHeight
+    Layout.maximumHeight: targetHeight
+    FontMetrics { id: metrics; font: Kirigami.Theme.defaultFont }
+    Feed { id: feed; mode: panel.mode; running: panel.opened }
+    onOpenedChanged: {
+        if (opened && list) list.positionViewAtBeginning()
+        hold = []
+        expandedName = ""
+        extra = false
+    }
+    function sortBy(up) {
+        hold = []
+        upload = up
+    }
+    function linkText() {
+        if (!d.nic) return "无物理网卡"
+        if (!d.connected) return "未连接"
+        if (!d.speed) return "未知"
+        return (d.speed>=1000 ? (d.speed/1000)+" Gbps" : d.speed+" Mbps")
+            + (d.duplex==="full" ? " · 全双工" : d.duplex==="half" ? " · 半双工" : "")
+    }
+    function rate(v) {
+        if (v===0) return "0"
+        if (v<52) return "<0.1"
+        return (v/1024).toFixed(v>=1024000 ? 0 : 1)
+    }
+    function unit(value,suffix) {
+        return Number.isFinite(value) ? value+" "+suffix : "—"
+    }
+    function gpuPercent(v) {
+        if (!Number.isFinite(v)) return "—"
+        return v>0 && v<0.1 ? "<0.1%" : v.toFixed(1)+"%"
+    }
+    component Label: Text {
+        color: "#252932"
+        font.family: Kirigami.Theme.defaultFont.family
+        font.pixelSize: panel.px
+        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
+        renderType: Text.NativeRendering
+        elide: Text.ElideRight
+    }
+    component Pair: Item {
+        property alias title: left.text
+        property alias value: right.text
+        property alias ink: right.color
+        width: parent.width
+        height: panel.rh
+        Label { id: left; height: parent.height; width: parent.width-right.width-4 }
+        Label { id: right; height: parent.height; anchors.right: parent.right; font.bold:true }
+    }
+    component Heading: Rectangle {
+        id: hd
+        property string caption
+        property int index
+        property bool selected: panel.sortable && index>0 && (panel.upload ? index===2 : index===1)
+        height: panel.rh+2
+        width: index===0 ? panel.first : panel.col
+        gradient: Gradient {
+            GradientStop { position:0; color:hd.selected ? "#5475ba" : mouse.containsMouse ? "#fff" : "#f5f5f5" }
+            GradientStop { position:1; color:hd.selected ? "#3c5da5" : "#d8d8d8" }
+        }
+        Rectangle { height: 1; width: parent.width; color: hd.selected ? "#90a5d5" : "white" }
+        Rectangle { height: parent.height; width: 1; color: "#999"; anchors.right:parent.right }
+        Rectangle { height: 1; width:parent.width; color:"#999"; anchors.bottom:parent.bottom }
+        Label {
+            anchors.fill:parent
+            anchors.leftMargin:6
+            anchors.rightMargin:8
+            text:hd.caption+(hd.selected ? " ▾" : "")
+            color:hd.selected ? "white" : "black"
+            horizontalAlignment:hd.index ? Text.AlignRight : Text.AlignLeft
+        }
+        MouseArea {
+            id:mouse
+            enabled:panel.sortable && hd.index>0
+            anchors.fill:parent
+            hoverEnabled:true
+            onClicked:panel.sortBy(hd.index===2)
+        }
+    }
+    Column {
+        id:body
+        width:parent.width-20
+        x:10
+        y:7
+        Item {
+            width:parent.width
+            height:panel.rh*2+6
+            Kirigami.Icon {
+                source: panel.net ? "network-wired" : panel.gpu ? "video-display"
+                      : panel.cpu ? "utilities-system-monitor" : "media-memory"
+                width:32; height:32
+                x:2
+                anchors.verticalCenter:parent.verticalCenter
+            }
+            Column {
+                x:44; width:parent.width-44
+                Row {
+                    spacing:10
+                    Label {
+                        height: panel.rh
+                        font.pixelSize:panel.px+2
+                        text:panel.gpu ? "GPU" : panel.net ? "网络使用情况" : panel.cpu ? "CPU 使用率" : "内存使用率"
+                        color:"black"
+                    }
+                    Label {
+                        height:panel.rh; font.bold:true
+                        text:panel.gpu ? (d.name || "") : panel.net ? (d.nic || "")+(d.count>1 ? " 等 "+d.count+" 张网卡" : "")
+                            : panel.cpu ? cores.length+" 个逻辑处理器" : "共 "+Rank.bytes(d.total)
+                    }
+                }
+                Row {
+                    spacing:12
+                    Label {
+                        height:panel.rh; font.bold:true
+                        color:panel.sortable ? "#314f96" : "#252932"
+                        text:feed.failed ? "采集服务暂不可用" : !d.history ? "正在读取…" :
+                            panel.gpu ? (d.unavailable ? "显卡数据暂不可用" : "核心 "+d.usage+"%") :
+                            panel.net ? "↓ "+Rank.bytes(d.rates[0])+"/s" :
+                            panel.cpu ? d.usage.toFixed(1)+"%" : Rank.bytes(d.used)+" 已用"
+                    }
+                    Label {
+                        height:panel.rh
+                        color:panel.sortable ? "#774619" : "#252932"
+                        font.bold:panel.sortable
+                        text:!d.history || feed.failed || d.unavailable ? "" :
+                            panel.gpu ? "显存 "+(d.used/1073741824).toFixed(1)+" / "+Math.round(d.total/1073741824)+" GiB" :
+                            panel.net ? "↑ "+Rank.bytes(d.rates[1])+"/s"
+                            : panel.cpu ? (d.ghz ? d.ghz.toFixed(2)+" GHz" : "")+(d.temp ? "   "+d.temp+" °C" : "")
+                            : Rank.bytes(d.available)+" 可用"
+                    }
+                }
+            }
+        }
+        Trend { width:parent.width; history:d.history || []; network:panel.net; cpu:panel.cpu }
+        Item {
+            height:panel.rh-2; width:parent.width
+            Label { text:"60 秒前"; font.pixelSize:panel.px-2 }
+            Label { text:"现在"; font.pixelSize:panel.px-2; anchors.right:parent.right }
+        }
+        Rectangle {
+            id: listBox
+            width:parent.width
+            height:panel.rh+2+list.height+2
+            color:"white"
+            Row {
+                id:head
+                Heading { index:0; caption:panel.net ? "进程 (KiB/s)" : "进程" }
+                Heading { index:1; caption:panel.gpu ? "GPU" : panel.net ? "下载" : panel.cpu ? "整机占比" : "私有驻留" }
+                Heading { index:2; caption:panel.gpu ? "显存" : panel.net ? "上传" : "相对首位" }
+            }
+            ListView {
+                id:list
+                y:head.height
+                width:parent.width
+                height:panel.rh*Math.min(12,Math.max(5,panel.rows.length))
+                clip:true
+                boundsBehavior:Flickable.StopAtBounds
+                model:panel.rows.length
+                Controls.ScrollBar.vertical: Controls.ScrollBar { width:6; policy: list.contentHeight>list.height ? Controls.ScrollBar.AsNeeded : Controls.ScrollBar.AlwaysOff }
+                HoverHandler {
+                    onHoveredChanged: panel.hold = hovered && (!panel.gpu || d.ready) ? panel.rows.filter(r=>!r.pid).map(r=>r.name) : []
+                }
+                Label {
+                    anchors.centerIn:parent
+                    visible:!panel.rows.length || feed.failed
+                    text:feed.failed ? "请检查 panelscope 服务" : d.error ? "进程网络统计不可用" :
+                        panel.net ? "等待进程流量…" : panel.gpu && d.history ? "暂无可读取的 GPU 进程" : "正在采样…"
+                }
+                delegate: Rectangle {
+                    id:row
+                    required property int index
+                    readonly property var r: panel.rows[index] || {name:"",a:0,b:0,children:[]}
+                    readonly property int count:r.children?.length || 0
+                    readonly property bool hot:mouse.containsMouse
+                    width:list.width
+                    height:panel.rh
+                    color:hot ? "#4464ac" : r.pid ? "#f4f4f4" : "#fff"
+                    Rectangle {
+                        x:6; width:11; height:11
+                        anchors.verticalCenter:parent.verticalCenter
+                        visible:row.count>1 || panel.expandedName===row.r.name
+                        border.color:"#777"
+                        Label { anchors.centerIn:parent; text:panel.expandedName===row.r.name ? "−" : "+"; font.pixelSize:11 }
+                    }
+                    Label {
+                        height:parent.height; x:row.r.pid ? 34 : 22
+                        width:panel.first-x-2
+                        color:row.hot ? "white" : "#111"
+                        text:row.r.name+(row.count>1 ? "  ×"+row.count : "")
+                    }
+                    Label {
+                        height:parent.height; x:panel.first; width:panel.col-8
+                        horizontalAlignment:Text.AlignRight
+                        color:row.hot ? "white" : "#111"
+                        text:panel.gpu ? (d.ready ? panel.gpuPercent(row.r.a) : "—")
+                            : panel.net ? panel.rate(row.r.a) : panel.cpu ? row.r.a.toFixed(1)+"%" : Rank.bytes(row.r.a)
+                    }
+                    Label {
+                        visible:panel.sortable
+                        height:parent.height; x:panel.first+panel.col; width:panel.col-8
+                        horizontalAlignment:Text.AlignRight
+                        color:row.hot ? "white" : "#111"
+                        text:panel.gpu ? Rank.bytes(row.r.b) : panel.rate(row.r.b)
+                    }
+                    Rectangle {
+                        visible:!panel.sortable
+                        x:panel.first+panel.col+6; width:panel.col-14; height:12
+                        anchors.verticalCenter:parent.verticalCenter
+                        color:"#e6e6e6"; border.color:"#999"
+                        Rectangle {
+                            x:1; y:1; height:10
+                            width:Math.min(1,row.r.a/(panel.rows[0]?.a || 1))*(parent.width-2)
+                            gradient: Gradient {
+                                GradientStop {position:0; color:"#94a9d2"}
+                                GradientStop {position:1; color:"#3c5894"}
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id:mouse
+                        anchors.fill:parent
+                        hoverEnabled:true
+                        onClicked: {
+                            if (row.r.pid) return
+                            if (panel.expandedName===row.r.name) panel.expandedName=""
+                            else panel.expandedName=row.count>1 ? row.r.name : ""
+                        }
+                        Controls.ToolTip.visible:containsMouse && !row.r.pid && row.r.name.length>0
+                        Controls.ToolTip.delay:600
+                        Controls.ToolTip.text:row.r.name+(row.r.children?.length===1 ? "  PID "+row.r.children[0].pid : row.r.children?.length>1 ? "  点击查看各进程" : "")
+                    }
+                }
+            }
+            Rectangle { anchors.fill:parent; border.color:"#959595"; color:"transparent" }
+        }
+        Item { width:1; height:5 }
+        Pair {
+            title:panel.gpu ? "核心 / 热点温度" : panel.net ? "协商速率" : panel.cpu ? "最忙核心" : "交换空间"
+            value:panel.gpu ? panel.unit(d.temp,"°C")+"   /   "+panel.unit(d.hot,"°C")
+                : panel.net ? panel.linkText() : panel.cpu ? (busiest<0 ? "—" : "CPU "+busiest+" · "+cores[busiest]+"%")
+                : Rank.bytes(d.swapped)+" / "+Rank.bytes(d.swap)
+            ink:panel.net && d.speed>0 && d.speed<=100 ? "#9c5100" : "#252932"
+        }
+        Pair {
+            title:panel.gpu ? "功耗 / 风扇" : panel.net ? ["本次开机","今日","本月"][period]+" ▾  "+Rank.bytes(totals[0]+totals[1])
+                : panel.cpu ? "平均负载 · 1 / 5 / 15 分钟" : "缓存"
+            value:panel.gpu ? panel.unit(d.watts,"W")+"   /   "+panel.unit(d.fan,"RPM")
+                : panel.net ? "↓ "+Rank.bytes(totals[0])+"   ↑ "+Rank.bytes(totals[1])
+                : panel.cpu ? (d.load || []).map(v=>v.toFixed(2)).join("    ") : Rank.bytes(d.cache)
+            MouseArea {
+                anchors.fill:parent
+                enabled:panel.net
+                hoverEnabled:true
+                onClicked:panel.period=(panel.period+1)%3
+                Controls.ToolTip.visible:containsMouse
+                Controls.ToolTip.delay:500
+                Controls.ToolTip.text:"点击切换开机、今日、本月流量。日/月从开始记录起统计。"
+            }
+        }
+        Rectangle { width:parent.width; height:1; color:"#aaa" }
+        Rectangle { width:parent.width; height:1; color:"white" }
+        Rectangle {
+            width:parent.width; height:panel.rh+2
+            color:more.containsMouse ? "#4464ac" : "transparent"
+            Label {
+                x:3; height:parent.height
+                color:more.containsMouse ? "white" : "#222"
+                text:(panel.extra ? "▾  " : "▸  ")+(panel.net ? "虚拟网卡 ("+Object.keys(d.virtual || {}).length+")"
+                    : panel.gpu ? "GPU 引擎与显卡明细" : panel.cpu ? "各核心使用率" : "更多内存明细")
+            }
+            MouseArea { id:more; anchors.fill:parent; hoverEnabled:true; onClicked:panel.extra=!panel.extra }
+        }
+        Repeater {
+            model:!panel.extra || panel.cpu || panel.gpu ? [] : panel.net ? Object.keys(d.virtual || {}) : ["空闲内存","共享内存"]
+            Pair {
+                required property string modelData
+                title:modelData
+                value:!panel.net ? Rank.bytes(modelData==="空闲内存" ? d.free : d.shared)
+                    : "↓ "+Rank.bytes(d.virtual?.[modelData]?.[0])+"   ↑ "+Rank.bytes(d.virtual?.[modelData]?.[1])
+            }
+        }
+        Column {
+            visible:panel.gpu && panel.extra
+            width:parent.width
+            Repeater {
+                model:panel.gpu && panel.extra ? (d.engines || []).length : 0
+                Item {
+                    required property int index
+                    readonly property var engine:panel.d.engines?.[index] || ["",null]
+                    width:body.width; height:panel.rh
+                    Label { text:parent.engine[0]; height:parent.height }
+                    Rectangle {
+                        x:panel.px*7; width:parent.width-x-panel.px*5; height:12
+                        anchors.verticalCenter:parent.verticalCenter
+                        color:"#f5f5f5"; border.color:"#999"
+                        Rectangle {
+                            x:1; y:1; height:10
+                            width:(parent.width-2)*(parent.parent.engine[1] || 0)/100
+                            gradient: Gradient {
+                                GradientStop {position:0; color:"#94a9d2"}
+                                GradientStop {position:1; color:"#3c5894"}
+                            }
+                        }
+                    }
+                    Label {
+                        anchors.right:parent.right; height:parent.height
+                        text:panel.gpuPercent(parent.engine[1]); font.bold:true
+                    }
+                }
+            }
+            Rectangle { width:parent.width; height:1; color:"#aaa" }
+            Rectangle { width:parent.width; height:1; color:"white" }
+            Pair { title:"核心 / 显存频率"; value:panel.unit(d.coreMHz,"MHz")+"   /   "+panel.unit(d.memMHz,"MHz") }
+            Pair { title:"显存温度"; value:panel.unit(d.memTemp,"°C") }
+            Pair { title:"功耗上限"; value:panel.unit(d.cap,"W") }
+        }
+        Grid {
+            width:parent.width; columns:4
+            visible:panel.extra && panel.cpu
+            Repeater {
+                model:panel.extra && panel.cpu ? panel.cores.length : 0
+                Label {
+                    required property int index
+                    width:body.width/4; height:panel.rh
+                    text:"#"+index+"  "+Math.round(panel.cores[index] || 0)+"%"
+                    color:panel.busiest===index ? "#314f96" : "#252932"
+                    font.bold:panel.busiest===index
+                }
+            }
+        }
+    }
+}
