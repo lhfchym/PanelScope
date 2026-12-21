@@ -7,6 +7,7 @@ import subprocess
 import sys
 from xml.etree import ElementTree as ET
 
+from backend import __version__
 from backend.profiles import COMMON, OPTIONS, defaults
 
 ROOT = Path(__file__).resolve().parent
@@ -59,12 +60,15 @@ def write_config(folder, key, legacy=False):
     if key in PAGES:
         pages.append(PAGES[key])
     pages.append(("Settings management", "document-import", "ConfigTransfer"))
+    pages.append(("Diagnostics", "tools-report-bug", "ConfigDiagnostics"))
     model = ["import QtQuick", "import org.kde.plasma.configuration", "", "ConfigModel {"]
     for title, icon, file in pages:
         # Plasma supplies every setting and its default to each category.
         # Keep the editable aliases in QML and supply passthrough keys here.
         own = COMMON if file == "ConfigGeneral" else OPTIONS[key]
         wrapper = [f"{file} {{"]
+        if file == "ConfigDiagnostics":
+            own = {}
         if file == "ConfigTransfer":
             own = {}
             wrapper += [f'    widget: "{key}"', '    defaults: (' + json.dumps(defaults(key)) + ')']
@@ -107,7 +111,7 @@ def prepare(dest=DEST, installed=None):
                 "Id": plugin, "Name": "PanelScope " + name,
                 "Name[zh_CN]": "PanelScope " + local_name,
                 "Icon": icon, "Category": "System Information",
-                "Version": "0.1.0-dev",
+                "Version": __version__,
             },
             "X-Plasma-API-Minimum-Version": "6.0",
         }

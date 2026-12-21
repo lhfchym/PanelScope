@@ -667,3 +667,30 @@ msgstr "可将当前配置导出为文件，或导入以前的备份。"
 
 msgid "Use a new file ending in .panelscope.json."
 msgstr "导出时请使用以 .panelscope.json 结尾的新文件名。"
+
+msgid "Diagnostics"
+msgstr "诊断"
+
+msgid "Generate report"
+msgstr "生成诊断报告"
+
+msgid "Copy report"
+msgstr "复制报告"
+
+msgid "Includes software versions, dependency checks and error counts from the last 100 service log entries."
+msgstr "报告包含软件版本、依赖检查和最近 100 条服务日志的错误分类计数。"
+
+msgid "No raw logs, names, paths, network addresses or process data. Nothing is uploaded."
+msgstr "不含原始日志、名称、路径、网络地址或进程数据。报告仅保留在本地。"
+
+msgid "Generating report…"
+msgstr "正在生成报告…"
+
+msgid "Cannot reach the collector. Run ./dev.sh diagnose from the checkout."
+msgstr "无法获取服务诊断，请在源码目录运行 ./dev.sh diagnose。"
+
+msgid "Review the report before sharing it."
+msgstr "分享前请先检查报告内容。"
+
+msgid "Report copied."
+msgstr "报告已复制。"

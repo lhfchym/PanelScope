@@ -46,8 +46,37 @@ TRANSFER = """
                     result.saveToFile("/control/settings.png")
                     dialog.saveConfig()
                     console.info("PanelScope-transfer-ok")
+                    Qt.callLater(() => dialog.open(configDialog.configModel.get(3)))
                 })
             }
+        }
+    }
+"""
+
+
+DIAGNOSTICS = """
+    property Timer diagnosticTest: Timer {
+        interval: 450
+        running: true
+        repeat: true
+        property bool requested: false
+        onTriggered: {
+            if (!requested) {
+                requested = true
+                page.generate()
+                return
+            }
+            if (page.pending) return
+            stop()
+            if (page.failed || JSON.parse(report.text).schema !== 1)
+                throw new Error("Report unavailable")
+            let dialog = page
+            while (dialog && !dialog.isConfigurationChanged) dialog = dialog.parent
+            if (dialog.isConfigurationChanged()) throw new Error("Report changed settings")
+            dialog.grabToImage(result => {
+                result.saveToFile("/control/diagnostics.png")
+                console.info("PanelScope-report-ok")
+            })
         }
     }
 """
@@ -57,23 +86,25 @@ def exercise():
     inject("ui/main.qml", OPEN)
     inject("ui/config/ConfigGeneral.qml", EDIT.replace("get(1)", "get(2)"))
     inject("ui/config/ConfigTransfer.qml", TRANSFER)
+    inject("ui/config/ConfigDiagnostics.qml", DIAGNOSTICS)
     child = subprocess.Popen(["./dev.sh", "desktop", "--headless", "--mock"])
     log = LAB/"session.log"
     try:
         ready(child)
         for _ in range(95):
-            if "PanelScope-transfer-ok" in log.read_text():
+            if "PanelScope-report-ok" in log.read_text():
                 break
             time.sleep(.1)
-        assert "PanelScope-transfer-ok" in log.read_text()
+        assert "PanelScope-transfer-ok" in log.read_text() and "PanelScope-report-ok" in log.read_text()
         doc = json.loads((LAB/"control/widget.panelscope.json").read_text())
         assert doc["widget"] == "gpu" and doc["settings"]["primaryReading"] == 7
         (ROOT/"build").mkdir(exist_ok=True)
         shutil.copy2(LAB/"control/settings.png", ROOT/"build/config-transfer.png")
+        shutil.copy2(LAB/"control/diagnostics.png", ROOT/"build/config-diagnostics.png")
         run("stop")
         cfg = (LAB/"profile/.config/plasma-org.kde.plasma.desktop-appletsrc").read_text()
         assert "primaryReading=7" in cfg and "refreshChoice=0" in cfg
-        print("Native settings export, overwrite refusal, reset, import and Apply passed")
+        print("Native settings export, overwrite refusal, reset, import, Apply and diagnostics passed")
     finally:
         if child.poll() is None:
             run("stop", check=False)

@@ -16,7 +16,7 @@ QML = ("QtQuick", "QtQuick.Layouts", "QtQuick.Controls", "QtQuick.Dialogs",
 def run(*args):
     try:
         return subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                              timeout=4, text=True, check=True).stdout.strip()
+                              timeout=4, text=True, errors="replace", check=True).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None
 

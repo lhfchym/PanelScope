@@ -55,6 +55,18 @@ the initial totals period. Process rankings always cover the whole machine
 and use KiB/s in automatic mode. Existing aggregate counters are preserved.
 Per-interface daily and monthly counters start when first recorded.
 
+### Diagnostics
+
+Choose **Configure → Diagnostics → Generate report**. Review the local report
+and use Copy report to share it manually. When the service is unavailable,
+run `./dev.sh diagnose` from the checkout. It prints the path to a new private
+JSON file under `build/`. Select a new path with `--output FILE`.
+The report lists versions, missing dependencies, systemd unit and hardware
+checks, plus counts of recognized error lines among the latest 100 service
+log entries. It excludes raw log lines, addresses, user and process names,
+paths, device IDs and usage history. Nothing is uploaded. The isolated test
+desktop reports its own environment and does not run the systemd user unit.
+
 ### Settings management
 
 Use **Configure → Settings management** to export the current widget to a new

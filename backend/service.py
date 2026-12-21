@@ -2,6 +2,7 @@
 import json
 import os
 import signal
+from threading import Thread
 import time
 
 import dbus.service
@@ -9,6 +10,7 @@ from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib, GLibUnix
 
 from .profiles import transfer
+from .diagnostics import formatted
 
 BUS = "org.panelscope.Monitor"
 
@@ -20,6 +22,32 @@ class Monitor(dbus.service.Object):
         self.fast_until = 0
         self.intermediate = False
         self.replies = {}
+        self.diagnosing = False
+
+    @dbus.service.method(BUS, in_signature="", out_signature="s", async_callbacks=("success", "failure"))
+    def Diagnostics(self, success, failure):
+        # Journal/systemd queries can take seconds. Never block the sampling loop.
+        if self.diagnosing:
+            failure(dbus.DBusException("Diagnostics already running"))
+            return
+        self.diagnosing = True
+
+        def finish(value):
+            self.diagnosing = False
+            if value:
+                success(value)
+            else:
+                failure(dbus.DBusException("Diagnostics unavailable"))
+            return GLib.SOURCE_REMOVE
+
+        def collect():
+            try:
+                value = formatted()
+            except Exception:
+                value = None
+            GLib.idle_add(finish, value)
+
+        Thread(target=collect, daemon=True).start()
 
     @dbus.service.method(BUS, in_signature="ssss", out_signature="s")
     def SettingsFile(self, action, widget, url, payload):
