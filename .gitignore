@@ -1,2 +1,9 @@
 /build/
 __pycache__/
+
+# Local exports and recordings can include device selections or usage patterns.
+*.panelscope.json
+panelscope-diagnostics-*.json
+/gpu-*.json
+/traffic.json
+/traffic.invalid-*.json
