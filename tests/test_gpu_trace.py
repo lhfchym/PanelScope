@@ -26,7 +26,7 @@ class TestCard:
 
 def fixture():
     pool = GPUDevices({"0000:0a:00.0": GPUManager(TestCard())})
-    with patch.object(trace.time, "sleep"):
+    with patch.object(trace.time, "sleep"), patch.object(trace, "process_name", return_value="other"):
         return trace.record(pool, 2)
 
 
@@ -47,8 +47,38 @@ class Recording(unittest.TestCase):
         for secret in ("private", "987654", "999888", "0000:0a:", "sensitive", "history", "name"):
             self.assertNotIn(secret, raw)
         frames = self.data["cards"][0]["frames"]
-        self.assertEqual(frames[0]["rows"], [[1, 42, None], [2, None, 4000]])
+        self.assertEqual(frames[0]["rows"], [[1, 42, None, 1], [2, None, 4000, 2]])
         self.assertEqual(frames[0], frames[1])
+
+    def test_group_ids_round_trip_without_exposing_names(self):
+        class Apps(TestCard):
+            def details(self, resolve):
+                return Details(rows=[(resolve(pid), pid, busy, 4000)
+                                     for pid, busy in [(90001, 30), (90002, 30), (90003, 50)]], ready=True)
+
+        pool = GPUDevices({"gpu": GPUManager(Apps())})
+        with (patch.object(trace.time, "sleep"),
+              patch.object(trace, "process_name", side_effect=lambda pid: "otherapp" if pid == 90003 else "workers")):
+            data = trace.record(pool, 2)
+        trace.save(data, self.path)
+        raw = self.path.read_text()
+        for secret in ("workers", "otherapp", "90001", "90002", "90003"):
+            self.assertNotIn(secret, raw)
+        source = trace.Replay(trace.load(self.path), 0)
+        rows = source.snapshot("gpu")["rows"]
+        self.assertEqual(rows[1][0], rows[2][0])
+        self.assertNotEqual(rows[0][0], rows[1][0])
+        self.assertEqual(len({r[1] for r in rows}), 3)
+        source.tick()
+        self.assertEqual(source.snapshot("gpu")["rows"], rows)
+
+    def test_legacy_client_labels(self):
+        self.data["version"] = 1
+        for frame in self.data["cards"][0]["frames"]:
+            frame["rows"] = [r[:3] for r in frame["rows"]]
+        trace.save(self.data, self.path)
+        replay = trace.Replay(trace.load(self.path), 0)
+        self.assertEqual(replay.snapshot("gpu")["rows"][1], ("Client 2", 2, None, 4000))
 
     def test_replay_and_offline_gap(self):
         self.data["cards"][0]["frames"].append(None)
@@ -85,12 +115,12 @@ class Recording(unittest.TestCase):
     def test_untrusted_recordings(self):
         for change in (dict(usage=-1), dict(usage=True), dict(watts=float("nan")),
                        dict(temp=float("inf")), dict(name="private"), dict(rows=[["name", 1, 5]]),
-                       dict(rows=[[1, 41, None]]*65), dict(engines={"<img>": 9}), dict(shared=1)):
+                       dict(rows=[[1, 41, None, 1]]*65), dict(rows=[[1, 41, None, "private"]]), dict(engines={"<img>": 9}), dict(shared=1)):
             bad = deepcopy(self.data)
             bad["cards"][0]["frames"][0].update(change)
             with self.assertRaises(ValueError):
                 trace.validate(bad)
-        for bad in (None, {}, dict(self.data, version=2), dict(self.data, cards=[]),
+        for bad in (None, {}, dict(self.data, version=3), dict(self.data, cards=[]),
                     dict(self.data, cards=[dict(driver="unknown", frames=[None])])):
             self.path.write_text(json.dumps(bad))
             with self.assertRaises(ValueError):

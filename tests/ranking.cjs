@@ -12,6 +12,9 @@ assert.equal(rank(rows,true,[],"")[0].name,"B")
 assert.equal(rank(rows,true,["A","B"],"")[0].name,"A")
 assert.equal(rank(rows,false,["Missing"],"")[0].a,0)
 assert.equal(rank(rows,false,[],"A")[2].pid,2)
+const replay = [["Client 1",1,50,600],["Client 2",2,30,500],["Client 2",3,30,500]]
+assert.equal(rank(replay,false,[],"",true)[0].a,60)
+assert.equal(rank(replay,false,[],"",true,5,false)[0].a,50)
 const gpu = [["A",1,73,20],["A",2,43,15],["B",3,27,180]]
 assert.equal(rank(gpu,false,[],"",true)[0].a,100)
 assert.equal(rank(gpu,true,[],"",true)[0].name,"B")

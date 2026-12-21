@@ -182,9 +182,11 @@ mkdir -p build
 Omit `--output` to create a unique file under `build/`. A specified directory
 must already exist. The command prints the local path and device indices.
 It creates a private file, never overwrites a file and sends nothing.
-Review the JSON before sharing it. Version 1 stores the driver family,
+Review the JSON before sharing it. Version 2 stores the driver family,
 normalized sensor and engine values, availability flags and up to 64 busy
-clients per card per second. Temporary client numbers replace real PIDs.
+clients per card per second. Temporary client and application IDs preserve
+process grouping without exporting names or PIDs. Version 1 recordings
+still replay with a separate label for each client.
 The capture excludes names, PCI addresses, timestamps, paths and raw logs.
 Memory capacity and workload patterns may still reveal hardware characteristics.
 

@@ -9,6 +9,7 @@ import time
 
 from backend.gpu_backends import GPUDevices, GPUManager
 from backend.gpu_backends.api import Details, PanelSensors, Sample
+from backend.system import process_name
 
 FORMAT = "PanelScope GPU"
 DRIVERS = {"amdgpu": "AMD", "nvidia": "NVIDIA", "i915": "Intel i915", "xe": "Intel Xe"}
@@ -32,7 +33,7 @@ def metric(value, maximum):
     return value is None or (type(value) in (int, float) and 0 <= value <= maximum and math.isfinite(value))
 
 
-def validate_frame(frame):
+def validate_frame(frame, version):
     if frame is None:  # device offline
         return
     require(isinstance(frame, dict) and frame.keys() == {*LIMITS, *FLAGS, "engines", "rows"})
@@ -44,15 +45,16 @@ def validate_frame(frame):
     rows = frame["rows"]
     require(isinstance(rows, list) and len(rows) <= MAX_ROWS)
     for row in rows:
-        require(isinstance(row, list) and len(row) == 3)
-        index, busy, memory = row
-        require(type(index) is int and 1 <= index <= MAX_ROWS * MAX_SAMPLES)
+        require(isinstance(row, list) and len(row) == (3 if version == 1 else 4))
+        index, busy, memory = row[:3]
+        ids = [index] if version == 1 else [index, row[3]]
+        require(all(type(i) is int and 1 <= i <= MAX_ROWS * MAX_SAMPLES for i in ids))
         require(metric(busy, 100) and metric(memory, LIMITS["used"]))
 
 
 def validate(data):
     require(isinstance(data, dict) and data.keys() == {"format", "version", "cards"})
-    require(data["format"] == FORMAT and type(data["version"]) is int and data["version"] == 1)
+    require(data["format"] == FORMAT and type(data["version"]) is int and data["version"] in (1, 2))
     cards = data["cards"]
     require(isinstance(cards, list) and 1 <= len(cards) <= MAX_CARDS)
     length = None
@@ -64,7 +66,7 @@ def validate(data):
         require(length is None or len(frames) == length)
         length = len(frames)
         for frame in frames:
-            validate_frame(frame)
+            validate_frame(frame, data["version"])
     return data
 
 
@@ -80,15 +82,18 @@ def load(path):
         raise ValueError("Invalid or unsupported PanelScope GPU recording") from error
 
 
-def redact(snapshot, aliases):
+def redact(snapshot, aliases, groups):
     if snapshot.get("unavailable"):
         return None
     frame = {key: snapshot[key] for key in (*LIMITS, *FLAGS)}
     frame["engines"] = {key: value for key, value in snapshot["engines"] if key in ENGINES}
     rows = sorted(snapshot["rows"], key=lambda row: (row[2] or 0, row[3] or 0), reverse=True)
-    frame["rows"] = [[aliases.setdefault(pid, len(aliases)+1), busy, memory]
-                     for _, pid, busy, memory in rows[:MAX_ROWS]]
-    validate_frame(frame)
+    # Both dictionaries live only during this recording. Names and PIDs
+    # never enter the exported frame, even when several clients share a name.
+    frame["rows"] = [[aliases.setdefault((pid, name), len(aliases)+1), busy, memory,
+                      groups.setdefault(name, len(groups)+1)]
+                     for name, pid, busy, memory in rows[:MAX_ROWS]]
+    validate_frame(frame, 2)
     return frame
 
 
@@ -99,17 +104,18 @@ def record(pool, samples):
         raise ValueError("Too many GPUs for a recording")
     cards = [{"driver": manager.backend.driver, "frames": []} for manager in pool.cards.values()]
     aliases = [{} for _ in cards]
+    groups = [{} for _ in cards]
     # Establish deltas, including the asynchronous Intel client scan.
     for tick in range(-2, samples):
         started = time.monotonic()
         pool.tick()
         for index, key in enumerate(pool.cards):
-            snapshot = pool.snapshot("gpu:"+key, lambda pid: "client")
+            snapshot = pool.snapshot("gpu:"+key, process_name)
             if tick >= 0:
-                cards[index]["frames"].append(redact(snapshot, aliases[index]))
+                cards[index]["frames"].append(redact(snapshot, aliases[index], groups[index]))
         if tick < samples-1:
             time.sleep(max(0, 1 - (time.monotonic() - started)))
-    return validate(dict(format=FORMAT, version=1, cards=cards))
+    return validate(dict(format=FORMAT, version=2, cards=cards))
 
 
 def save(data, output):
@@ -151,7 +157,8 @@ class ReplayCard:
 
     def details(self, process_name):
         f = self.frame
-        rows = [(process_name(i), i, busy, size) for i, busy, size in f["rows"]]
+        # v1 had no application ID. Keep its per-client labels unchanged.
+        rows = [(process_name(row[3] if len(row) == 4 else row[0]), *row[:3]) for row in f["rows"]]
         return Details(rows=rows, engines=list(f["engines"].items()), ready=f["ready"],
                        hot=f["hot"], mem_temp=f["memTemp"], cap=f["cap"], fan=f["fan"],
                        core_mhz=f["coreMHz"], mem_mhz=f["memMHz"])
