@@ -5,13 +5,14 @@
 适用于 Linux 上 KDE Plasma 6 横向面板的资源监控组件。CPU、内存、网络和 GPU
 可以分别添加，共用一个用户级采集服务。点击组件可查看最近一段时间的变化和进程排行。
 
-当前为开发版，界面使用简体中文。主要测试环境为 Plasma 6.6.7 和 AMDGPU。
+当前为开发版，组件跟随 KDE 语言设置，支持简体中文，其他语言回退到英文。主要测试环境为 Plasma 6.6.7 和 AMDGPU。
 公开发布前还需确定项目许可证并扩大兼容性测试范围。
 
 ## 安装与卸载
 
 需要 Plasma 6、Kirigami、Plasma5Support、Plasma 工作区的 D-Bus QML 模块、
 systemd 用户会话，以及带 dbus-python 和 PyGObject（含 GLibUnix）的系统 Python 3。
+安装和预览需要 GNU gettext 的 `msgfmt` 和 KDE 的 `org.kde.ki18n` QML 模块。
 进程流量依赖发行版配置好权限的 KDE 工具 `ksgrd_network_helper`。
 GPU 组件需要 AMDGPU 驱动提供 sysfs 计数器，其他组件可独立使用。
 

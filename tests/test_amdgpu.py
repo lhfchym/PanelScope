@@ -88,7 +88,7 @@ class Device(unittest.TestCase):
         detail = gpu.snapshot(str)
         self.assertEqual(detail["coreMHz"], 1800)
         self.assertIsNone(detail["fan"])
-        self.assertIn(("视频编解码", 21), detail["engines"])
+        self.assertIn(("video", 21), detail["engines"])
         (self.device / "gpu_busy_percent").unlink()
         gpu.tick()
         self.assertTrue(gpu.snapshot(str)["unavailable"])

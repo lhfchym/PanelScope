@@ -1,5 +1,6 @@
 import QtQuick
 import "../ui"
+import "../ui/i18n"
 import "../ui/Readouts.js" as Readouts
 
 Rectangle {

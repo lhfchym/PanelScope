@@ -3,6 +3,7 @@
 from pathlib import Path
 import json
 import shutil
+import subprocess
 import sys
 from xml.etree import ElementTree as ET
 
@@ -33,9 +34,9 @@ OPTIONS = {
 }
 PAGES = {
     "cpu": ("CPU", "utilities-system-monitor", "ConfigCpu"),
-    "memory": ("内存", "memory", "ConfigMemory"),
-    "network": ("网络", "network-wired", "ConfigNetwork"),
-    "gpu": ("显卡", "video-display", "ConfigGpu"),
+    "memory": ("Memory", "memory", "ConfigMemory"),
+    "network": ("Network", "network-wired", "ConfigNetwork"),
+    "gpu": ("GPU", "video-display", "ConfigGpu"),
 }
 
 
@@ -67,7 +68,7 @@ def write_config(folder, key, legacy=False):
         ET.SubElement(entry, "default").text = str(default).lower() if type(default) is bool else str(default)
     ET.indent(root)
     ET.ElementTree(root).write(dest / "main.xml", encoding="utf-8", xml_declaration=True)
-    pages = [("常规", "preferences-system", "ConfigGeneral")]
+    pages = [("General", "preferences-system", "ConfigGeneral")]
     if key in PAGES:
         pages.append(PAGES[key])
     model = ["import QtQuick", "import org.kde.plasma.configuration", "", "ConfigModel {"]
@@ -89,11 +90,18 @@ def write_config(folder, key, legacy=False):
         wrapper.extend(["    }", "}", ""])
         page = folder / "contents/ui/config" / f"{file}Page.qml"
         page.write_text("\n".join(wrapper), encoding="utf-8")
-        model.append(f'    ConfigCategory {{ name: "{title}"; icon: "{icon}"; source: "config/{page.name}" }}')
+        model.append(f'    ConfigCategory {{ name: i18nd("panelscope", "{title}"); icon: "{icon}"; source: "config/{page.name}" }}')
     (dest / "config.qml").write_text("\n".join(model + ["}", ""]), encoding="utf-8")
 
 
+def translations(data_root):
+    target = data_root / "locale/zh_CN/LC_MESSAGES/panelscope.mo"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["msgfmt", "-o", target, ROOT/"ui/i18n/zh_CN.po"], check=True)
+
+
 def prepare(dest=DEST, installed=None):
+    translations(dest.parent.parent)
     for key, (name, local_name, icon) in APPLETS.items():
         plugin = "org.panelscope." + key
         folder = dest / plugin

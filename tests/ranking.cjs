@@ -36,8 +36,9 @@ assert.equal(units.compactCapacity(undefined),"—")
 assert.equal(units.cpuPercent(12.5,16,false),"12.5%")
 assert.equal(units.cpuPercent(12.5,16,true),"200.0%")
 
+const zh = {Tr:{i18n: s => ({F:"余", H:"热"}[s] || s)}}
 const readings = vm.runInNewContext(fs.readFileSync("ui/Readouts.js","utf8")+
-    ";({choices, second, legacyLayout, text, width})")
+    ";({choices, second, legacyLayout, text, width})",zh)
 const metrics = {cpu:0,ram:54,temp:61,ghz:3.74,used:17.3*1024**3,available:14.7*1024**3}
 assert.equal(readings.legacyLayout(2,true),0)
 assert.equal(readings.legacyLayout(1,false),1)
@@ -56,7 +57,7 @@ for (const cpu of [false,true]) {
 }
 
 const panel = vm.runInNewContext(fs.readFileSync("ui/Readouts.js","utf8")+
-    ";({gpuChoices, gpuText, gpuNeedsSensors, vramPercent, alertColor})")
+    ";({gpuChoices, gpuText, gpuNeedsSensors, vramPercent, alertColor})",zh)
 const card = {usage:0,used:7.6*1024**3,total:16*1024**3,temp:62,hot:78,watts:143.6,coreMHz:2375,fan:0}
 const expected = ["0%","48%","7.6G","余8.4G","62°C","热78°C","144 W","2375 MHz","0 RPM"]
 assert.equal(panel.gpuChoices().length,expected.length)

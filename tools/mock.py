@@ -44,7 +44,7 @@ class MockGPU:
         name = {"amd": "AMD Radeon", "nvidia": "NVIDIA", "intel": "Intel"}[self.profile]
         sensors = self.scenario != "missing-sensors"
         self.current = Sample(
-            name=name+" · 模拟", usage=usage, used=int(total*ratio), total=total,
+            name=name+" · Mock", usage=usage, used=int(total*ratio), total=total,
             temp=round(36+usage*.42) if sensors else None,
             watts=round(9+usage*(.35 if self.profile == "intel" else 2)) if sensors else None,
             shared=self.profile == "intel")
@@ -60,12 +60,12 @@ class MockGPU:
 
     def details(self, process_name):
         s = self.current
-        engines = [("3D 渲染", s.usage), ("计算", round(s.usage*.38, 1))]
+        engines = [("gfx", s.usage), ("compute", round(s.usage*.38, 1))]
         if self.profile == "amd":
-            engines.append(("视频编解码", 18))
+            engines.append(("video", 18))
         else:
-            engines.extend([("视频解码", 12), ("视频编码", 6)])
-        engines.append(("数据拷贝", 9))
+            engines.extend([("dec", 12), ("enc", 6)])
+        engines.append(("dma", 9))
         sensors = self.panel_sensors()
         metrics = dict(hot=sensors.hot, fan=sensors.fan, core_mhz=sensors.core_mhz)
         if s.temp is not None:
@@ -128,7 +128,7 @@ class MockCollector:
                         history=[[r[1]] for r in self.history],
                         rows=[(n, pid, mem, 0) for n, pid, _, mem in processes(0, used)])
         if mode == "netDevices":
-            return dict(devices=[dict(key="eth0", label="eth0"), dict(key="br0", label="br0（虚拟）")])
+            return dict(devices=[dict(key="eth0", label="eth0"), dict(key="br0", label="br0", virtual=True)])
         if mode == "net" or mode.startswith(("net:", "netSummary:")):
             kind, _, scope = mode.partition(":")
             if scope not in ("", "all", "if:eth0", "if:br0"):

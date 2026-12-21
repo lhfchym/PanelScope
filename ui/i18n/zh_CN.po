@@ -1,0 +1,573 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: PanelScope\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "%1 (unavailable)"
+msgstr "%1（当前不可用）"
+
+msgid "%1 (virtual)"
+msgstr "%1（虚拟）"
+
+msgid "%1 and others (%2 total)"
+msgstr "%1 等 %2 张网卡"
+
+msgid "%1 available"
+msgstr "%1 可用"
+
+msgid "%1 s ago"
+msgstr "%1 秒前"
+
+msgid "%1 used"
+msgstr "%1 已用"
+
+msgid "0.5 s"
+msgstr "0.5 秒"
+
+msgid "1 s"
+msgstr "1 秒"
+
+msgid "1 s refresh"
+msgstr "每秒刷新"
+
+msgid "15 s"
+msgstr "15 秒"
+
+msgid "2 s"
+msgstr "2 秒"
+
+msgid "30 s"
+msgstr "30 秒"
+
+msgid "3D rendering"
+msgstr "3D 渲染"
+
+msgid "5 s"
+msgstr "5 秒"
+
+msgid "60 s"
+msgstr "60 秒"
+
+msgid "All CPUs = 100%"
+msgstr "整机为 100%"
+
+msgid "All logical CPUs at full load add up to 100%."
+msgstr "所有逻辑处理器满载时合计为 100%。"
+
+msgid "All physical and virtual interfaces"
+msgstr "汇总物理和虚拟网卡"
+
+msgid "All physical interfaces"
+msgstr "汇总所有物理网卡"
+
+msgid "All widgets"
+msgstr "全部组件"
+
+msgid "Automatic (bytes)"
+msgstr "自动（字节）"
+
+msgid "Automatic GPU selection"
+msgstr "自动选择显卡"
+
+msgid "Available %1"
+msgstr "可用 %1"
+
+msgid "Available VRAM"
+msgstr "可用显存"
+
+msgid "Available memory"
+msgstr "可用容量"
+
+msgid "Average clock"
+msgstr "平均频率"
+
+msgid "Bar"
+msgstr "单柱"
+
+msgid "Bridged traffic may be counted twice."
+msgstr "桥接流量可能重复计算。"
+
+msgid "Busiest CPU"
+msgstr "最忙核心"
+
+msgid "CPU usage"
+msgstr "CPU 使用率"
+
+msgid "Cache"
+msgstr "缓存"
+
+msgid "Chart history"
+msgstr "详情曲线时长"
+
+msgid "Check panelscope.service"
+msgstr "请检查 panelscope 服务"
+
+msgid "Classic light"
+msgstr "经典浅色"
+
+msgid "Click a widget above for details"
+msgstr "点击上方组件查看详情"
+
+msgid "Click a widget or network arrow for details."
+msgstr "点击顶栏中的组件或网速箭头打开详情。"
+
+msgid "Click to see individual processes"
+msgstr "点击查看各进程"
+
+msgid "Click to switch between boot, daily and monthly totals. Daily and monthly counts start with the first sample."
+msgstr "点击切换开机、今日、本月流量。日/月从开始记录起统计。"
+
+msgid "Clock"
+msgstr "频率"
+
+msgid "Compute"
+msgstr "计算"
+
+msgid "Copy"
+msgstr "数据拷贝"
+
+msgid "Core"
+msgstr "核心"
+
+msgid "Core "
+msgstr "核心 "
+
+msgid "Core / VRAM clocks"
+msgstr "核心 / 显存频率"
+
+msgid "Core / hotspot"
+msgstr "核心 / 热点温度"
+
+msgid "Core chart"
+msgstr "核心折线"
+
+msgid "Core clock"
+msgstr "核心频率"
+
+msgid "Core color"
+msgstr "核心颜色"
+
+msgid "Core ring"
+msgstr "核心圆环"
+
+msgid "Core temperature"
+msgstr "核心温度"
+
+msgid "Core usage"
+msgstr "核心使用率"
+
+msgid "Core usage alerts"
+msgstr "核心使用率告警"
+
+msgid "Critical threshold"
+msgstr "红色提醒"
+
+msgid "Dark panel"
+msgstr "深色面板"
+
+msgid "Decimal places"
+msgstr "小数位数"
+
+msgid "Default totals"
+msgstr "默认累计流量"
+
+msgid "Device"
+msgstr "监控设备"
+
+msgid "Disconnected"
+msgstr "未连接"
+
+msgid "Do nothing"
+msgstr "无操作"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Dual chart"
+msgstr "双折线"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "F"
+msgstr "余"
+
+msgid "Fan"
+msgstr "风扇"
+
+msgid "Fan speed"
+msgstr "风扇转速"
+
+msgid "Free"
+msgstr "可用"
+
+msgid "Free memory"
+msgstr "空闲内存"
+
+msgid "Freeze ranking on hover"
+msgstr "鼠标悬停时固定排行顺序"
+
+msgid "Full VRAM"
+msgstr "显存占满"
+
+msgid "Full core load"
+msgstr "核心满载"
+
+msgid "Full duplex"
+msgstr "全双工"
+
+msgid "GPU"
+msgstr "显卡"
+
+msgid "GPU data unavailable"
+msgstr "显卡数据暂不可用"
+
+msgid "GPU details"
+msgstr "显卡明细"
+
+msgid "GPU engines and details"
+msgstr "GPU 引擎与显卡明细"
+
+msgid "GPU power"
+msgstr "GPU 功耗"
+
+msgid "General"
+msgstr "常规"
+
+msgid "Graph colors"
+msgstr "图形颜色"
+
+msgid "Graph only"
+msgstr "仅图形"
+
+msgid "Group processes by name"
+msgstr "合并同名进程"
+
+msgid "H"
+msgstr "热"
+
+msgid "Half duplex"
+msgstr "半双工"
+
+msgid "Hotspot"
+msgstr "热点"
+
+msgid "Hotspot temperature"
+msgstr "热点温度"
+
+msgid "Include virtual interfaces in totals"
+msgstr "汇总时计入虚拟网卡"
+
+msgid "Interface"
+msgstr "统计网卡"
+
+msgid "JPEG decode"
+msgstr "JPEG 解码"
+
+msgid "Label and value"
+msgstr "名称＋大字"
+
+msgid "Large value"
+msgstr "单行大字"
+
+msgid "Line chart"
+msgstr "折线图"
+
+msgid "Link speed"
+msgstr "协商速率"
+
+msgid "Live"
+msgstr "本机数据"
+
+msgid "Load · 1 / 5 / 15 min"
+msgstr "平均负载 · 1 / 5 / 15 分钟"
+
+msgid "Loading…"
+msgstr "正在读取…"
+
+msgid "Logical CPUs %1"
+msgstr "逻辑处理器数 %1"
+
+msgid "Memory"
+msgstr "内存"
+
+msgid "Memory details"
+msgstr "更多内存明细"
+
+msgid "Memory usage"
+msgstr "内存使用率"
+
+msgid "Middle click"
+msgstr "中键点击"
+
+msgid "Missing sensors"
+msgstr "缺失传感器"
+
+msgid "Monitoring service unavailable"
+msgstr "采集服务暂不可用"
+
+msgid "Multithreaded processes may exceed 100%.\nThe panel shows total CPU usage."
+msgstr "多线程进程可超过 100%。\n顶栏仍显示整机使用率。"
+
+msgid "Network"
+msgstr "网络"
+
+msgid "Network usage"
+msgstr "网络使用情况"
+
+msgid "No GPU processes visible"
+msgstr "暂无可读取的 GPU 进程"
+
+msgid "No driver"
+msgstr "驱动不可用"
+
+msgid "No physical interface"
+msgstr "无物理网卡"
+
+msgid "Now"
+msgstr "现在"
+
+msgid "One logical CPU = 100%"
+msgstr "单个逻辑处理器为 100%"
+
+msgid "Open System Monitor"
+msgstr "打开系统监视器"
+
+msgid "Open System Monitor…"
+msgstr "打开系统监视器…"
+
+msgid "Orange"
+msgstr "橙色"
+
+msgid "Panel height"
+msgstr "面板高度"
+
+msgid "Panel order"
+msgstr "顶栏排列"
+
+msgid "Panel preview"
+msgstr "顶栏预览"
+
+msgid "Panel style"
+msgstr "顶栏样式"
+
+msgid "Per core"
+msgstr "单核基准"
+
+msgid "Per-core usage"
+msgstr "各核心使用率"
+
+msgid "Power"
+msgstr "功耗"
+
+msgid "Power / fan"
+msgstr "功耗 / 风扇"
+
+msgid "Power limit"
+msgstr "功耗上限"
+
+msgid "Primary"
+msgstr "主卡"
+
+msgid "Primary reading"
+msgstr "主读数"
+
+msgid "Private"
+msgstr "私有驻留"
+
+msgid "Process"
+msgstr "进程"
+
+msgid "Process CPU usage"
+msgstr "进程 CPU 占用"
+
+msgid "Process network statistics unavailable"
+msgstr "进程网络统计不可用"
+
+msgid "Process ranking"
+msgstr "进程排行"
+
+msgid "Processes (%1)"
+msgstr "整机进程 (%1)"
+
+msgid "RAM"
+msgstr "内存"
+
+msgid "Rate units"
+msgstr "网速单位"
+
+msgid "Reading layout"
+msgstr "读数布局"
+
+msgid "Red"
+msgstr "红色"
+
+msgid "Refresh interval"
+msgstr "刷新间隔"
+
+msgid "Relative"
+msgstr "相对首位"
+
+msgid "Restore page defaults"
+msgstr "恢复本页默认值"
+
+msgid "Ring"
+msgstr "圆环"
+
+msgid "Ring reading"
+msgstr "圆环读数"
+
+msgid "Sampling…"
+msgstr "正在采样…"
+
+msgid "Scenario"
+msgstr "场景"
+
+msgid "Secondary reading"
+msgstr "副读数"
+
+msgid "Select a widget or click a process group to see its PIDs."
+msgstr "点击顶栏切换组件，点击进程组展开 PID。"
+
+msgid "Selected interface unavailable"
+msgstr "所选网卡暂不可用"
+
+msgid "Shared"
+msgstr "共享内存"
+
+msgid "Shared VRAM"
+msgstr "共享显存"
+
+msgid "Shared mem."
+msgstr "共享"
+
+msgid "Shared memory "
+msgstr "共享内存 "
+
+msgid "Show CPU temperature beside the ring"
+msgstr "在圆环旁显示 CPU 温度"
+
+msgid "Show individual GPU engines"
+msgstr "显示各引擎使用率"
+
+msgid "Simulated"
+msgstr "模拟数据"
+
+msgid "Since boot"
+msgstr "本次开机"
+
+msgid "Swap"
+msgstr "交换空间"
+
+msgid "Temp"
+msgstr "温度"
+
+msgid "The interface sets rates, graphs and totals.\nProcess rankings cover the whole system."
+msgstr "网卡选择影响网速、曲线和累计流量。\n进程排行始终统计整机。"
+
+msgid "This month"
+msgstr "本月"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "Toggle details"
+msgstr "展开或收起详情"
+
+msgid "Top 10"
+msgstr "前 10 项"
+
+msgid "Top 15"
+msgstr "前 15 项"
+
+msgid "Top 5"
+msgstr "前 5 项"
+
+msgid "Total %1"
+msgstr "共 %1"
+
+msgid "Total CPU"
+msgstr "整机占比"
+
+msgid "Two GPUs"
+msgstr "双显卡"
+
+msgid "Two readings"
+msgstr "上下双行"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Upload"
+msgstr "上传"
+
+msgid "Upload first"
+msgstr "上传在前"
+
+msgid "Usage"
+msgstr "使用率"
+
+msgid "Usage alerts"
+msgstr "使用率告警"
+
+msgid "Usage percentage"
+msgstr "使用百分比"
+
+msgid "Use two rows"
+msgstr "分两行显示"
+
+msgid "Used %1"
+msgstr "已用 %1"
+
+msgid "Used VRAM"
+msgstr "已用显存"
+
+msgid "Used memory"
+msgstr "已用容量"
+
+msgid "Used memory is total minus available memory.\nF marks available memory. The graph shows usage."
+msgstr "已用容量按总内存减去可用内存计算。\n“余”表示可用容量，图形表示使用率。"
+
+msgid "VRAM"
+msgstr "显存"
+
+msgid "VRAM "
+msgstr "显存 "
+
+msgid "VRAM color"
+msgstr "显存颜色"
+
+msgid "VRAM temperature"
+msgstr "显存温度"
+
+msgid "VRAM usage"
+msgstr "显存使用率"
+
+msgid "VRAM usage alerts"
+msgstr "显存使用率告警"
+
+msgid "Variable load"
+msgstr "动态负载"
+
+msgid "Video codec"
+msgstr "视频编解码"
+
+msgid "Video decode"
+msgstr "视频解码"
+
+msgid "Video encode"
+msgstr "视频编码"
+
+msgid "Virtual interfaces (%1)"
+msgstr "虚拟网卡 (%1)"
+
+msgid "Waiting for GPU data"
+msgstr "正在等待显卡数据"
+
+msgid "Waiting for process traffic…"
+msgstr "等待进程流量…"
+
+msgid "Warning threshold"
+msgstr "橙色提醒"

@@ -1,3 +1,4 @@
+import "../i18n"
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -31,28 +32,28 @@ KCM.SimpleKCM {
 
     Kirigami.FormLayout {
         DevicePicker {
-            Kirigami.FormData.label: "监控设备"
+            Kirigami.FormData.label: Tr.i18n("Device")
             query: "gpuDevices"
-            automatic: "自动选择显卡"
+            automatic: Tr.i18n("Automatic GPU selection")
             selected: page.cfg_gpuDevice
             onPicked: key => page.cfg_gpuDevice = key
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.ComboBox {
             id: style
-            Kirigami.FormData.label: "顶栏样式"
-            model: ["双折线", "核心折线", "核心圆环"]
+            Kirigami.FormData.label: Tr.i18n("Panel style")
+            model: [Tr.i18n("Dual chart"), Tr.i18n("Core chart"), Tr.i18n("Core ring")]
         }
         Controls.ComboBox {
             id: layoutChoice
             visible: page.graph
-            Kirigami.FormData.label: "读数布局"
+            Kirigami.FormData.label: Tr.i18n("Reading layout")
             model: Readouts.layouts()
         }
         ReadingChoice {
             id: primary
             visible: page.graph && page.cfg_readoutLayout > 0
-            Kirigami.FormData.label: "主读数"
+            Kirigami.FormData.label: Tr.i18n("Primary reading")
             readings: page.readings
             selected: page.cfg_primaryReading
             onPicked: metric => {
@@ -64,33 +65,33 @@ KCM.SimpleKCM {
         ReadingChoice {
             id: secondary
             visible: page.graph && page.cfg_readoutLayout === 3
-            Kirigami.FormData.label: "副读数"
+            Kirigami.FormData.label: Tr.i18n("Secondary reading")
             readings: page.readings
             exclude: page.cfg_primaryReading
             selected: Readouts.second(page.cfg_primaryReading, page.cfg_secondaryReading)
             onPicked: metric => page.cfg_secondaryReading = metric
         }
         RowLayout {
-            Kirigami.FormData.label: "图形颜色"
-            Controls.Label { text: "核心" }
+            Kirigami.FormData.label: Tr.i18n("Graph colors")
+            Controls.Label { text: Tr.i18n("Core") }
             KQuickControls.ColorButton {
                 color: page.cfg_coreColor
-                dialogTitle: "核心颜色"
+                dialogTitle: Tr.i18n("Core color")
                 Accessible.name: dialogTitle
                 showAlphaChannel: false
                 onAccepted: color => page.cfg_coreColor = color.toString()
             }
-            Controls.Label { text: "显存"; Layout.leftMargin: 8 }
+            Controls.Label { text: Tr.i18n("VRAM"); Layout.leftMargin: 8 }
             KQuickControls.ColorButton {
                 color: page.cfg_vramColor
-                dialogTitle: "显存颜色"
+                dialogTitle: Tr.i18n("VRAM color")
                 Accessible.name: dialogTitle
                 showAlphaChannel: false
                 onAccepted: color => page.cfg_vramColor = color.toString()
             }
         }
         GpuTrend {
-            Kirigami.FormData.label: "顶栏预览"
+            Kirigami.FormData.label: Tr.i18n("Panel preview")
             height: 30
             style: page.cfg_gpuStyle
             readoutLayout: page.cfg_readoutLayout
@@ -112,20 +113,20 @@ KCM.SimpleKCM {
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         LoadAlert {
             id: core
-            Kirigami.FormData.label: "核心使用率告警"
+            Kirigami.FormData.label: Tr.i18n("Core usage alerts")
         }
         LoadAlert {
             id: vram
-            Kirigami.FormData.label: "显存使用率告警"
+            Kirigami.FormData.label: Tr.i18n("VRAM usage alerts")
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.CheckBox {
             id: engines
-            Kirigami.FormData.label: "显卡明细"
-            text: "显示各引擎使用率"
+            Kirigami.FormData.label: Tr.i18n("GPU details")
+            text: Tr.i18n("Show individual GPU engines")
         }
         Controls.Button {
-            text: "恢复本页默认值"
+            text: Tr.i18n("Restore page defaults")
             icon.name: "edit-undo"
             onClicked: page.restoreDefaults()
         }

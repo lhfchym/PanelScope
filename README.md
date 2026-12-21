@@ -6,15 +6,16 @@ Four panel widgets for KDE Plasma 6 on Linux. Add CPU, memory, network and GPU
 individually. Each opens a history chart with a sortable or expandable process
 list. All four use one local Python service.
 
-This development snapshot targets horizontal panels. The widget UI is currently
-in Simplified Chinese. Testing has focused on Plasma 6.6.7 with AMDGPU. A project
+This development snapshot targets horizontal panels. The widgets follow KDE language
+preferences with Simplified Chinese translations and an English fallback. Testing has focused on Plasma 6.6.7 with AMDGPU. A project
 license and a broader compatibility review are pending before public release.
 
 ## Install for the current user
 
 Requires Plasma 6 with Kirigami, Plasma5Support and the Plasma workspace D-Bus
 QML module, a systemd user session, and system Python 3 with dbus-python and
-PyGObject including GLibUnix. Process traffic needs KDE's
+PyGObject including GLibUnix. Install the KDE KI18n QML module and GNU
+gettext (`msgfmt`) to build and use the shared translation catalog. Process traffic needs KDE's
 `ksgrd_network_helper` with the permissions supplied by your distribution.
 GPU metrics require AMDGPU sysfs counters. Other widgets work without a GPU.
 

@@ -29,6 +29,7 @@ install -m644 packaging/panelscope.service "$units/"
 systemctl --user daemon-reload
 systemctl --user enable panelscope.service
 systemctl --user restart panelscope.service
+install -Dm644 build/stage/locale/zh_CN/LC_MESSAGES/panelscope.mo "${XDG_DATA_HOME:-$HOME/.local/share}/locale/zh_CN/LC_MESSAGES/panelscope.mo"
 for id in "${packages[@]}"; do
     src="build/stage/plasma/plasmoids/$id"
     touch "$src/.panelscope"

@@ -1,3 +1,4 @@
+import "../i18n"
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -16,19 +17,19 @@ RowLayout {
     }
     Controls.CheckBox {
         id: toggle
-        text: "启用"
+        text: Tr.i18n("Enable")
     }
-    Controls.Label { text: "橙色"; enabled: row.active }
+    Controls.Label { text: Tr.i18n("Orange"); enabled: row.active }
     Threshold {
-        Accessible.name: "橙色提醒"
+        Accessible.name: Tr.i18n("Warning threshold")
         from: 1
         to: row.criticalLevel-1
         value: row.warningLevel
         onValueModified: row.warningLevel = value
     }
-    Controls.Label { text: "红色"; enabled: row.active }
+    Controls.Label { text: Tr.i18n("Red"); enabled: row.active }
     Threshold {
-        Accessible.name: "红色提醒"
+        Accessible.name: Tr.i18n("Critical threshold")
         from: row.warningLevel+1
         to: 100
         value: row.criticalLevel

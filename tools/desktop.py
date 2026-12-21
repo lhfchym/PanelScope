@@ -85,6 +85,7 @@ def sandbox(args, lab):
             command += ["--ro-bind-try", path, path]
     env = {
         "PATH": "/usr/bin:/bin", "HOME": "/home/test", "USER": "test", "LOGNAME": "test",
+        "LANGUAGE": os.environ.get("LANGUAGE", ""),
         "LANG": os.environ.get("LANG", "C.UTF-8"), "XDG_RUNTIME_DIR": "/run/desktop",
         "XDG_DATA_HOME": "/home/test/.local/share", "XDG_CONFIG_HOME": "/home/test/.config",
         "XDG_STATE_HOME": "/home/test/.local/state", "XDG_CACHE_HOME": "/home/test/.cache",

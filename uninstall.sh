@@ -13,6 +13,7 @@ for id in org.panelscope.{cpu,memory,network,gpu}; do
         rm -rf -- "$base/$id"
     fi
 done
+rm -f -- "${XDG_DATA_HOME:-$HOME/.local/share}/locale/zh_CN/LC_MESSAGES/panelscope.mo"
 rm -f -- "$units/panelscope.service" "$lib"/{monitor.py,gpu.py,.panelscope}
 rm -f -- "$lib"/__pycache__/{gpu,monitor}.*.pyc
 rm -rf -- "$lib/backend"

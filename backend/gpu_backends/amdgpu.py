@@ -88,15 +88,15 @@ class AMDGPU:
         def usage(key):
             return totals.get(key, 0) if ready else None
 
-        engines = [("3D 渲染", usage("gfx")), ("计算", usage("compute"))]
+        engines = [("gfx", usage("gfx")), ("compute", usage("compute"))]
         if self.unified:
             video = number(self.device / "vcn_busy_percent")
-            engines.append(("视频编解码", video if video is not None else usage("video")))
+            engines.append(("video", video if video is not None else usage("video")))
         else:
-            engines.extend([("视频解码", usage("dec")), ("视频编码", usage("enc"))])
-        engines.append(("数据拷贝", usage("dma")))
+            engines.extend([("dec", usage("dec")), ("enc", usage("enc"))])
+        engines.append(("dma", usage("dma")))
         if "jpeg" in totals:
-            engines.append(("JPEG 解码", usage("jpeg")))
+            engines.append(("jpeg", usage("jpeg")))
         return engines
 
     def details(self, process_name):

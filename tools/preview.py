@@ -83,7 +83,7 @@ def create_view(args, profile, sender, worker):
         QIcon.setThemeName("breeze")
     view = QQuickView()
     controls = Controls(view)
-    view.setTitle("PanelScope · 组件预览")
+    view.setTitle("PanelScope")
     view.setResizeMode(QQuickView.ResizeMode.SizeRootObjectToView)
     context = view.rootContext()
     context.setContextProperty("controls", controls)
@@ -133,6 +133,9 @@ def session(args):
     profile = args.mock_gpu or ("amd" if args.mock or args.scenario else None)
     ctx = multiprocessing.get_context("spawn")
     with TemporaryDirectory(prefix="panelscope-preview-") as state:
+        from stage import translations
+        translations(Path(state))
+        os.environ["XDG_DATA_DIRS"] = state + ":" + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share")
         receiver, sender = ctx.Pipe(duplex=False)
         worker = ctx.Process(target=collect, args=(
             receiver, profile, args.scenario or "normal", args.device, state))

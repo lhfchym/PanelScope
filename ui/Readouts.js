@@ -1,6 +1,6 @@
 // Reading IDs stay stable when the secondary picker filters out the primary.
 function choices(cpu) {
-    return cpu ? ["使用率", "温度", "平均频率"] : ["使用率", "已用容量", "可用容量"]
+    return cpu ? [Tr.i18n("Usage"), Tr.i18n("Temp"), Tr.i18n("Average clock")] : [Tr.i18n("Usage"), Tr.i18n("Used memory"), Tr.i18n("Available memory")]
 }
 
 function second(primary, secondary) {
@@ -29,7 +29,7 @@ function text(cpu, metric, data) {
         value /= 1024
         ++index
     }
-    return (metric === 2 ? "余" : "") + value.toFixed(value < 100 && index ? 1 : 0) + "BKMGT"[index]
+    return (metric === 2 ? Tr.i18n("F") : "") + value.toFixed(value < 100 && index ? 1 : 0) + "BKMGT"[index]
 }
 
 // Reserve space by field type, never by the current number of digits.
@@ -40,7 +40,7 @@ function width(cpu, metric, large) {
 }
 
 function layouts() {
-    return ["仅图形", "单行大字", "名称＋大字", "上下双行"]
+    return [Tr.i18n("Graph only"), Tr.i18n("Large value"), Tr.i18n("Label and value"), Tr.i18n("Two readings")]
 }
 
 function alertColor(normal, value, enabled, warning, critical) {
@@ -50,13 +50,13 @@ function alertColor(normal, value, enabled, warning, critical) {
 
 // IDs are saved in KConfig. Append new metrics without reordering these entries.
 function gpuChoices() {
-    return ["核心使用率", "显存使用率", "已用显存", "可用显存", "核心温度",
-            "热点温度", "GPU 功耗", "核心频率", "风扇转速"]
+    return [Tr.i18n("Core usage"), Tr.i18n("VRAM usage"), Tr.i18n("Used VRAM"), Tr.i18n("Available VRAM"), Tr.i18n("Core temperature"),
+            Tr.i18n("Hotspot temperature"), Tr.i18n("GPU power"), Tr.i18n("Core clock"), Tr.i18n("Fan speed")]
 }
 
 function gpuLabel(metric, shared) {
-    const memory = shared ? "共享" : "显存"
-    return ["GPU", memory, memory, "可用", "温度", "热点", "功耗", "频率", "风扇"][metric]
+    const memory = shared ? Tr.i18n("Shared mem.") : Tr.i18n("VRAM")
+    return ["GPU", memory, memory, Tr.i18n("Free"), Tr.i18n("Temp"), Tr.i18n("Hotspot"), Tr.i18n("Power"), Tr.i18n("Clock"), Tr.i18n("Fan")][metric]
 }
 
 function gpuNeedsSensors(style, layout, primary, secondary) {
@@ -83,9 +83,9 @@ function gpuText(metric, data) {
     case 0: return number(data.usage, "%")
     case 1: return number(vramPercent(data), "%")
     case 2: return capacity(data.used)
-    case 3: return vramPercent(data) === null ? "—" : "余"+capacity(Math.max(0, data.total-data.used))
+    case 3: return vramPercent(data) === null ? "—" : Tr.i18n("F")+capacity(Math.max(0, data.total-data.used))
     case 4: return number(data.temp, "°C")
-    case 5: return Number.isFinite(data.hot) ? "热"+number(data.hot, "°C") : "—"
+    case 5: return Number.isFinite(data.hot) ? Tr.i18n("H")+number(data.hot, "°C") : "—"
     case 6: return number(data.watts, " W")
     case 7: return number(data.coreMHz, " MHz")
     case 8: return number(data.fan, " RPM")

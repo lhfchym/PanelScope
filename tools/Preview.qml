@@ -1,3 +1,4 @@
+import "../ui/i18n"
 import QtQuick
 import QtQuick.Controls as C
 import QtQuick.Layouts
@@ -62,11 +63,11 @@ Rectangle {
             spacing: 8
             Caption { text: "PanelScope"; font.bold: true; font.pixelSize: 18; color: "#294c97" }
             Caption {
-                text: ({cpu:"CPU", ram:"内存", net:"网络", gpu:"GPU", all:"全部组件"})[settings.widget]
+                text: ({cpu:"CPU", ram:Tr.i18n("Memory"), net:Tr.i18n("Network"), gpu:"GPU", all:Tr.i18n("All widgets")})[settings.widget]
             }
-            Caption { text: settings.simulated ? "模拟数据" : "本机数据"; color: "#784118"; font.bold: true }
+            Caption { text: settings.simulated ? Tr.i18n("Simulated") : Tr.i18n("Live"); color: "#784118"; font.bold: true }
             Item { Layout.fillWidth: true }
-            Caption { text: "面板高度" }
+            Caption { text: Tr.i18n("Panel height") }
             C.SpinBox {
                 id: panelSize
                 from: 24; to: 56; value: settings.panelHeight
@@ -76,7 +77,7 @@ Rectangle {
             Caption { text: "px" }
             Choice {
                 id: theme
-                model: ["经典浅色", "深色面板"]
+                model: [Tr.i18n("Classic light"), Tr.i18n("Dark panel")]
                 currentIndex: settings.dark ? 1 : 0
                 Layout.preferredWidth: 127
             }
@@ -88,7 +89,7 @@ Rectangle {
             Layout.rightMargin: 10
             Layout.bottomMargin: 10
             spacing: 8
-            Caption { text: window.dual ? "主卡" : "显卡" }
+            Caption { text: window.dual ? Tr.i18n("Primary") : Tr.i18n("GPU") }
             Choice {
                 id: profile
                 objectName: "profile"
@@ -97,11 +98,11 @@ Rectangle {
                 Layout.preferredWidth: 122
                 onActivated: window.updateMock()
             }
-            Caption { text: "场景" }
+            Caption { text: Tr.i18n("Scenario") }
             Choice {
                 id: scenario
                 objectName: "scenario"
-                model: ["动态负载", "核心满载", "显存占满", "缺失传感器", "驱动不可用", "双显卡"]
+                model: [Tr.i18n("Variable load"), Tr.i18n("Full core load"), Tr.i18n("Full VRAM"), Tr.i18n("Missing sensors"), Tr.i18n("No driver"), Tr.i18n("Two GPUs")]
                 currentIndex: settings.scenarios.indexOf(settings.scenario)
                 Layout.preferredWidth: 148
                 onActivated: window.updateMock()
@@ -116,7 +117,7 @@ Rectangle {
                 onActivated: window.updateMock()
             }
             Item { Layout.fillWidth: true }
-            Caption { text: "每秒刷新"; color: "#595959" }
+            Caption { text: Tr.i18n("1 s refresh"); color: "#595959" }
         }
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#999" }
         Rectangle {
@@ -196,14 +197,14 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 visible: !window.selected
-                text: "点击上方组件查看详情"
+                text: Tr.i18n("Click a widget above for details")
                 color: window.ink
             }
         }
         Caption {
             Layout.margins: 8
-            text: window.selected ? "点击顶栏切换组件，点击进程组展开 PID。"
-                                  : "点击顶栏中的组件或网速箭头打开详情。"
+            text: window.selected ? Tr.i18n("Select a widget or click a process group to see its PIDs.")
+                                  : Tr.i18n("Click a widget or network arrow for details.")
         }
     }
 }

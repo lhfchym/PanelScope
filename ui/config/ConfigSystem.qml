@@ -1,3 +1,4 @@
+import "../i18n"
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
@@ -25,19 +26,19 @@ KCM.SimpleKCM {
     Kirigami.FormLayout {
         Controls.ComboBox {
             id: style
-            Kirigami.FormData.label: "顶栏样式"
-            model: ["圆环", "折线图", "单柱"]
+            Kirigami.FormData.label: Tr.i18n("Panel style")
+            model: [Tr.i18n("Ring"), Tr.i18n("Line chart"), Tr.i18n("Bar")]
         }
         Controls.ComboBox {
             id: layoutChoice
             visible: page.graph
-            Kirigami.FormData.label: "读数布局"
+            Kirigami.FormData.label: Tr.i18n("Reading layout")
             model: Readouts.layouts()
         }
         ReadingChoice {
             id: primary
             visible: page.graph && page.cfg_readoutLayout > 0
-            Kirigami.FormData.label: "主读数"
+            Kirigami.FormData.label: Tr.i18n("Primary reading")
             readings: page.cpu ? page.readings.slice(0, 2) : page.readings
             selected: page.cfg_primaryReading
             onPicked: index => {
@@ -49,7 +50,7 @@ KCM.SimpleKCM {
         ReadingChoice {
             id: secondary
             visible: page.graph && page.cfg_readoutLayout === 3
-            Kirigami.FormData.label: "副读数"
+            Kirigami.FormData.label: Tr.i18n("Secondary reading")
             readings: page.readings
             exclude: page.cfg_primaryReading
             selected: Readouts.second(page.cfg_primaryReading, page.cfg_secondaryReading)
@@ -58,16 +59,16 @@ KCM.SimpleKCM {
         Controls.CheckBox {
             id: temperature
             visible: page.cpu && !page.graph
-            text: "在圆环旁显示 CPU 温度"
+            text: Tr.i18n("Show CPU temperature beside the ring")
         }
         Controls.ComboBox {
             id: unit
             visible: !page.cpu && !page.graph
-            Kirigami.FormData.label: "圆环读数"
-            model: ["使用百分比", "已用容量"]
+            Kirigami.FormData.label: Tr.i18n("Ring reading")
+            model: [Tr.i18n("Usage percentage"), Tr.i18n("Used memory")]
         }
         SystemFace {
-            Kirigami.FormData.label: "顶栏预览"
+            Kirigami.FormData.label: Tr.i18n("Panel preview")
             height: 30
             mode: page.cpu ? "cpu" : "ram"
             style: page.cfg_systemStyle
@@ -86,24 +87,24 @@ KCM.SimpleKCM {
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         LoadAlert {
             id: alerts
-            Kirigami.FormData.label: "使用率告警"
+            Kirigami.FormData.label: Tr.i18n("Usage alerts")
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.ComboBox {
             id: basis
             visible: page.cpu
-            Kirigami.FormData.label: "进程 CPU 占用"
-            model: ["整机为 100%", "单个逻辑处理器为 100%"]
+            Kirigami.FormData.label: Tr.i18n("Process CPU usage")
+            model: [Tr.i18n("All CPUs = 100%"), Tr.i18n("One logical CPU = 100%")]
         }
         Controls.Label {
             opacity: .75
-            text: !page.cpu ? "已用容量按总内存减去可用内存计算。\n“余”表示可用容量，图形表示使用率。"
-                : basis.currentIndex === 1 ? "多线程进程可超过 100%。\n顶栏仍显示整机使用率。"
-                : "所有逻辑处理器满载时合计为 100%。"
+            text: !page.cpu ? Tr.i18n("Used memory is total minus available memory.\nF marks available memory. The graph shows usage.")
+                : basis.currentIndex === 1 ? Tr.i18n("Multithreaded processes may exceed 100%.\nThe panel shows total CPU usage.")
+                : Tr.i18n("All logical CPUs at full load add up to 100%.")
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.Button {
-            text: "恢复本页默认值"
+            text: Tr.i18n("Restore page defaults")
             icon.name: "edit-undo"
             onClicked: page.restoreDefaults()
         }

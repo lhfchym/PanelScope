@@ -1,3 +1,4 @@
+import "i18n"
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
@@ -69,11 +70,11 @@ Rectangle {
     }
     function linkText() {
         if (d.unavailable) return "—"
-        if (!d.nic) return "无物理网卡"
-        if (!d.connected) return "未连接"
-        if (!d.speed) return "未知"
+        if (!d.nic) return Tr.i18n("No physical interface")
+        if (!d.connected) return Tr.i18n("Disconnected")
+        if (!d.speed) return Tr.i18n("Unknown")
         return (d.speed>=1000 ? (d.speed/1000)+" Gbps" : d.speed+" Mbps")
-            + (d.duplex==="full" ? " · 全双工" : d.duplex==="half" ? " · 半双工" : "")
+            + (d.duplex==="full" ? " · "+Tr.i18n("Full duplex") : d.duplex==="half" ? " · "+Tr.i18n("Half duplex") : "")
     }
     function unit(value,suffix) {
         return Number.isFinite(value) ? value+" "+suffix : "—"
@@ -152,13 +153,13 @@ Rectangle {
                     Label {
                         height: panel.rh
                         font.pixelSize:panel.px+2
-                        text:panel.gpu ? "GPU" : panel.net ? "网络使用情况" : panel.cpu ? "CPU 使用率" : "内存使用率"
+                        text:panel.gpu ? "GPU" : panel.net ? Tr.i18n("Network usage") : panel.cpu ? Tr.i18n("CPU usage") : Tr.i18n("Memory usage")
                         color:"black"
                     }
                     Label {
                         height:panel.rh; font.bold:true
-                        text:panel.gpu ? (d.name || "") : panel.net ? (d.nic || "")+(d.count>1 ? " 等 "+d.count+" 张网卡" : "")
-                            : panel.cpu ? cores.length+" 个逻辑处理器" : "共 "+Rank.bytes(d.total)
+                        text:panel.gpu ? (d.name || "") : panel.net ? (d.count>1 ? Tr.i18n("%1 and others (%2 total)", d.nic, d.count) : d.nic || "")
+                            : panel.cpu ? Tr.i18n("Logical CPUs %1", cores.length) : Tr.i18n("Total %1", Rank.bytes(d.total))
                     }
                 }
                 Row {
@@ -166,20 +167,20 @@ Rectangle {
                     Label {
                         height:panel.rh; font.bold:true
                         color:panel.sortable ? Qt.darker(panel.firstColor, 1.16) : "#252932"
-                        text:feed.failed ? "采集服务暂不可用" : !d.history ? "正在读取…" :
-                            panel.gpu ? (d.unavailable ? "显卡数据暂不可用" : "核心 "+d.usage+"%") :
-                            panel.net ? (d.unavailable ? "所选网卡暂不可用" : "↓ "+Rank.rate(d.rates[0], rateUnit, digits)) :
-                            panel.cpu ? d.usage.toFixed(1)+"%" : Rank.bytes(d.used)+" 已用"
+                        text:feed.failed ? Tr.i18n("Monitoring service unavailable") : !d.history ? Tr.i18n("Loading…") :
+                            panel.gpu ? (d.unavailable ? Tr.i18n("GPU data unavailable") : Tr.i18n("Core ")+d.usage+"%") :
+                            panel.net ? (d.unavailable ? Tr.i18n("Selected interface unavailable") : "↓ "+Rank.rate(d.rates[0], rateUnit, digits)) :
+                            panel.cpu ? d.usage.toFixed(1)+"%" : Tr.i18n("%1 used", Rank.bytes(d.used))
                     }
                     Label {
                         height:panel.rh
                         color:panel.sortable ? Qt.darker(panel.secondColor, 1.12) : "#252932"
                         font.bold:panel.sortable
                         text:!d.history || feed.failed || d.unavailable ? "" :
-                            panel.gpu ? (d.shared ? "共享内存 " : "显存 ")+Rank.bytes(d.used)+" / "+Rank.bytes(d.total || undefined) :
+                            panel.gpu ? (d.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(d.used)+" / "+Rank.bytes(d.total || undefined) :
                             panel.net ? "↑ "+Rank.rate(d.rates[1], rateUnit, digits)
                             : panel.cpu ? (d.ghz ? d.ghz.toFixed(2)+" GHz" : "")+(d.temp ? "   "+d.temp+" °C" : "")
-                            : Rank.bytes(d.available)+" 可用"
+                            : Tr.i18n("%1 available", Rank.bytes(d.available))
                     }
                 }
             }
@@ -187,8 +188,8 @@ Rectangle {
         Trend { primary:panel.firstColor; secondary:panel.secondColor; width:parent.width; history:(d.history || []).slice(-panel.historySeconds); span:panel.historySeconds; network:panel.net; cpu:panel.cpu }
         Item {
             height:panel.rh-2; width:parent.width
-            Label { text:panel.historySeconds+" 秒前"; font.pixelSize:panel.px-2 }
-            Label { text:"现在"; font.pixelSize:panel.px-2; anchors.right:parent.right }
+            Label { text:Tr.i18n("%1 s ago", panel.historySeconds); font.pixelSize:panel.px-2 }
+            Label { text:Tr.i18n("Now"); font.pixelSize:panel.px-2; anchors.right:parent.right }
         }
         Rectangle {
             id: listBox
@@ -197,9 +198,9 @@ Rectangle {
             color:"white"
             Row {
                 id:head
-                Heading { index:0; caption:panel.net ? "整机进程 ("+Rank.rateUnit(panel.rateUnit)+")" : "进程" }
-                Heading { index:1; caption:panel.gpu ? "GPU" : panel.net ? "下载" : panel.cpu ? (panel.perCore ? "单核基准" : "整机占比") : "私有驻留" }
-                Heading { index:2; caption:panel.gpu ? (d.shared ? "共享内存" : "显存") : panel.net ? "上传" : "相对首位" }
+                Heading { index:0; caption:panel.net ? Tr.i18n("Processes (%1)", Rank.rateUnit(panel.rateUnit)) : Tr.i18n("Process") }
+                Heading { index:1; caption:panel.gpu ? "GPU" : panel.net ? Tr.i18n("Download") : panel.cpu ? (panel.perCore ? Tr.i18n("Per core") : Tr.i18n("Total CPU")) : Tr.i18n("Private") }
+                Heading { index:2; caption:panel.gpu ? (d.shared ? Tr.i18n("Shared") : Tr.i18n("VRAM")) : panel.net ? Tr.i18n("Upload") : Tr.i18n("Relative") }
             }
             ListView {
                 id:list
@@ -216,8 +217,8 @@ Rectangle {
                 Label {
                     anchors.centerIn:parent
                     visible:!panel.rows.length || feed.failed
-                    text:feed.failed ? "请检查 panelscope 服务" : d.error ? "进程网络统计不可用" :
-                        panel.net ? (d.unavailable ? "所选网卡暂不可用" : "等待进程流量…") : panel.gpu && d.history ? "暂无可读取的 GPU 进程" : "正在采样…"
+                    text:feed.failed ? Tr.i18n("Check panelscope.service") : d.error ? Tr.i18n("Process network statistics unavailable") :
+                        panel.net ? (d.unavailable ? Tr.i18n("Selected interface unavailable") : Tr.i18n("Waiting for process traffic…")) : panel.gpu && d.history ? Tr.i18n("No GPU processes visible") : Tr.i18n("Sampling…")
                 }
                 delegate: Rectangle {
                     id:row
@@ -285,7 +286,7 @@ Rectangle {
                         }
                         Controls.ToolTip.visible:containsMouse && !row.r.pid && row.r.name.length>0
                         Controls.ToolTip.delay:600
-                        Controls.ToolTip.text:row.r.name+(row.r.children?.length===1 ? "  PID "+row.r.children[0].pid : row.r.children?.length>1 ? "  点击查看各进程" : "")
+                        Controls.ToolTip.text:row.r.name+(row.r.children?.length===1 ? "  PID "+row.r.children[0].pid : row.r.children?.length>1 ? "  "+Tr.i18n("Click to see individual processes") : "")
                     }
                 }
             }
@@ -293,15 +294,15 @@ Rectangle {
         }
         Item { width:1; height:5 }
         Pair {
-            title:panel.gpu ? "核心 / 热点温度" : panel.net ? "协商速率" : panel.cpu ? "最忙核心" : "交换空间"
+            title:panel.gpu ? Tr.i18n("Core / hotspot") : panel.net ? Tr.i18n("Link speed") : panel.cpu ? Tr.i18n("Busiest CPU") : Tr.i18n("Swap")
             value:panel.gpu ? panel.unit(d.temp,"°C")+"   /   "+panel.unit(d.hot,"°C")
                 : panel.net ? panel.linkText() : panel.cpu ? (busiest<0 ? "—" : "CPU "+busiest+" · "+cores[busiest]+"%")
                 : Rank.bytes(d.swapped)+" / "+Rank.bytes(d.swap)
             ink:panel.net && d.speed>0 && d.speed<=100 ? "#9c5100" : "#252932"
         }
         Pair {
-            title:panel.gpu ? "功耗 / 风扇" : panel.net ? ["本次开机","今日","本月"][period]+" ▾  "+Rank.bytes(totals[0]+totals[1])
-                : panel.cpu ? "平均负载 · 1 / 5 / 15 分钟" : "缓存"
+            title:panel.gpu ? Tr.i18n("Power / fan") : panel.net ? [Tr.i18n("Since boot"),Tr.i18n("Today"),Tr.i18n("This month")][period]+" ▾  "+Rank.bytes(totals[0]+totals[1])
+                : panel.cpu ? Tr.i18n("Load · 1 / 5 / 15 min") : Tr.i18n("Cache")
             value:panel.gpu ? panel.unit(d.watts,"W")+"   /   "+panel.unit(d.fan,"RPM")
                 : panel.net ? "↓ "+Rank.bytes(totals[0])+"   ↑ "+Rank.bytes(totals[1])
                 : panel.cpu ? (d.load || []).map(v=>v.toFixed(2)).join("    ") : Rank.bytes(d.cache)
@@ -312,7 +313,7 @@ Rectangle {
                 onClicked:panel.period=(panel.period+1)%3
                 Controls.ToolTip.visible:containsMouse
                 Controls.ToolTip.delay:500
-                Controls.ToolTip.text:"点击切换开机、今日、本月流量。日/月从开始记录起统计。"
+                Controls.ToolTip.text:Tr.i18n("Click to switch between boot, daily and monthly totals. Daily and monthly counts start with the first sample.")
             }
         }
         Rectangle { width:parent.width; height:1; color:"#aaa" }
@@ -323,17 +324,18 @@ Rectangle {
             Label {
                 x:3; height:parent.height
                 color:more.containsMouse ? "white" : "#222"
-                text:(panel.extra ? "▾  " : "▸  ")+(panel.net ? "虚拟网卡 ("+Object.keys(d.virtual || {}).length+")"
-                    : panel.gpu ? (panel.showEngines ? "GPU 引擎与显卡明细" : "显卡明细") : panel.cpu ? "各核心使用率" : "更多内存明细")
+                text:(panel.extra ? "▾  " : "▸  ")+(panel.net ? Tr.i18n("Virtual interfaces (%1)", Object.keys(d.virtual || {}).length)
+                    : panel.gpu ? (panel.showEngines ? Tr.i18n("GPU engines and details") : Tr.i18n("GPU details")) : panel.cpu ? Tr.i18n("Per-core usage") : Tr.i18n("Memory details"))
             }
             MouseArea { id:more; anchors.fill:parent; hoverEnabled:true; onClicked:panel.extra=!panel.extra }
         }
         Repeater {
-            model:!panel.extra || panel.cpu || panel.gpu ? [] : panel.net ? Object.keys(d.virtual || {}) : ["空闲内存","共享内存"]
+            model:!panel.extra || panel.cpu || panel.gpu ? [] : panel.net ? Object.keys(d.virtual || {}) : [Tr.i18n("Free memory"),Tr.i18n("Shared")]
             Pair {
                 required property string modelData
+                required property int index
                 title:modelData
-                value:!panel.net ? Rank.bytes(modelData==="空闲内存" ? d.free : d.shared)
+                value:!panel.net ? Rank.bytes(index===0 ? d.free : d.shared)
                     : "↓ "+Rank.bytes(d.virtual?.[modelData]?.[0])+"   ↑ "+Rank.bytes(d.virtual?.[modelData]?.[1])
             }
         }
@@ -346,9 +348,9 @@ Rectangle {
                     required property int index
                     readonly property var engine:panel.d.engines?.[index] || ["",null]
                     width:body.width; height:panel.rh
-                    Label { text:parent.engine[0]; height:parent.height }
+                    Label { text:Tr.engine(parent.engine[0]); height:parent.height }
                     Rectangle {
-                        x:panel.px*7; width:parent.width-x-panel.px*5; height:12
+                        x:panel.px*8; width:parent.width-x-panel.px*5; height:12
                         anchors.verticalCenter:parent.verticalCenter
                         color:"#f5f5f5"; border.color:"#999"
                         Rectangle {
@@ -368,9 +370,9 @@ Rectangle {
             }
             Rectangle { width:parent.width; height:1; color:"#aaa" }
             Rectangle { width:parent.width; height:1; color:"white" }
-            Pair { title:"核心 / 显存频率"; value:panel.unit(d.coreMHz,"MHz")+"   /   "+panel.unit(d.memMHz,"MHz") }
-            Pair { title:"显存温度"; value:panel.unit(d.memTemp,"°C") }
-            Pair { title:"功耗上限"; value:panel.unit(d.cap,"W") }
+            Pair { title:Tr.i18n("Core / VRAM clocks"); value:panel.unit(d.coreMHz,"MHz")+"   /   "+panel.unit(d.memMHz,"MHz") }
+            Pair { title:Tr.i18n("VRAM temperature"); value:panel.unit(d.memTemp,"°C") }
+            Pair { title:Tr.i18n("Power limit"); value:panel.unit(d.cap,"W") }
         }
         Grid {
             width:parent.width; columns:4

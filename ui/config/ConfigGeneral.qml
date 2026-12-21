@@ -1,3 +1,4 @@
+import "../i18n"
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
@@ -15,31 +16,31 @@ KCM.SimpleKCM {
     Kirigami.FormLayout {
         Controls.ComboBox {
             id: refresh
-            Kirigami.FormData.label: "刷新间隔"
-            model: ["0.5 秒", "1 秒", "2 秒", "5 秒"]
+            Kirigami.FormData.label: Tr.i18n("Refresh interval")
+            model: [Tr.i18n("0.5 s"), Tr.i18n("1 s"), Tr.i18n("2 s"), Tr.i18n("5 s")]
         }
         Controls.ComboBox {
             id: history
-            Kirigami.FormData.label: "详情曲线时长"
-            model: ["15 秒", "30 秒", "60 秒"]
+            Kirigami.FormData.label: Tr.i18n("Chart history")
+            model: [Tr.i18n("15 s"), Tr.i18n("30 s"), Tr.i18n("60 s")]
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.ComboBox {
             id: ranking
-            Kirigami.FormData.label: "进程排行"
-            model: ["前 5 项", "前 10 项", "前 15 项"]
+            Kirigami.FormData.label: Tr.i18n("Process ranking")
+            model: [Tr.i18n("Top 5"), Tr.i18n("Top 10"), Tr.i18n("Top 15")]
         }
-        Controls.CheckBox { id: merge; text: "合并同名进程" }
-        Controls.CheckBox { id: freeze; text: "鼠标悬停时固定排行顺序" }
+        Controls.CheckBox { id: merge; text: Tr.i18n("Group processes by name") }
+        Controls.CheckBox { id: freeze; text: Tr.i18n("Freeze ranking on hover") }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.ComboBox {
             id: middle
-            Kirigami.FormData.label: "中键点击"
-            model: ["打开系统监视器", "展开或收起详情", "无操作"]
+            Kirigami.FormData.label: Tr.i18n("Middle click")
+            model: [Tr.i18n("Open System Monitor"), Tr.i18n("Toggle details"), Tr.i18n("Do nothing")]
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.Button {
-            text: "恢复本页默认值"
+            text: Tr.i18n("Restore page defaults")
             icon.name: "edit-undo"
             onClicked: page.restoreDefaults()
         }

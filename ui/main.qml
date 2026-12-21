@@ -1,3 +1,4 @@
+import "i18n"
 import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
@@ -63,22 +64,22 @@ PlasmoidItem {
     }
     toolTipMainText: root.mode === "gpu" && info.name ? "GPU · " + info.name : Plasmoid.title
     toolTipSubText: {
-        if (summary.failed) return "采集服务暂不可用"
+        if (summary.failed) return Tr.i18n("Monitoring service unavailable")
         if (mode === "gpu")
-            return !Number.isFinite(info.usage) ? "正在等待显卡数据" :
-                "核心 "+info.usage+"%　"+(info.shared ? "共享内存 " : "显存 ")+Rank.bytes(info.used)+" / "+Rank.bytes(info.total)
+            return !Number.isFinite(info.usage) ? Tr.i18n("Waiting for GPU data") :
+                Tr.i18n("Core ")+info.usage+"%　"+(info.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(info.used)+" / "+Rank.bytes(info.total)
                 +(info.total && Number.isFinite(info.used) ? " ("+Math.round(info.used*100/info.total)+"%)" : "")
                 +(Number.isFinite(info.temp) ? "　"+info.temp+" °C" : "")
                 +(Number.isFinite(info.watts) ? "　"+info.watts+" W" : "")
         if (mode === "net") {
-            if (info.unavailable) return "所选网卡暂不可用"
+            if (info.unavailable) return Tr.i18n("Selected interface unavailable")
             return "↓ "+Rank.rate(info.down, prefs.rateUnit, prefs.digits)
                 +"　↑ "+Rank.rate(info.up, prefs.rateUnit, prefs.digits)
         }
         if (!Number.isFinite(info[mode])) return "—"
         const percent = info[mode].toFixed(1)+"%"
         if (mode === "ram" && (graph || prefs.memoryUnit === 1))
-            return percent+"　已用 "+Rank.bytes(info.used)+(graph ? "　可用 "+Rank.bytes(info.available) : "")
+            return percent+"  "+Tr.i18n("Used %1", Rank.bytes(info.used))+(graph ? "  "+Tr.i18n("Available %1", Rank.bytes(info.available)) : "")
         if (mode === "cpu" && (graph || prefs.showTemperature))
             return percent+(Number.isFinite(info.temp) ? "　"+info.temp+" °C" : "")
                         +(frequency && info.ghz ? "　"+info.ghz.toFixed(2)+" GHz" : "")
@@ -176,7 +177,7 @@ PlasmoidItem {
     }
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
-            text: "打开系统监视器…"
+            text: Tr.i18n("Open System Monitor…")
             icon.name: "utilities-system-monitor"
             onTriggered: launch.connectSource("plasma-systemmonitor")
         }

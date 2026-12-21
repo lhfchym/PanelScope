@@ -1,3 +1,4 @@
+import "i18n"
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -94,7 +95,7 @@ Item {
         width: face.readoutWidth
         readoutLayout: face.ring ? (face.temperature ? 1 : 0) : face.readoutLayout
         foreground: face.foreground
-        metricName: face.cpu ? "CPU" : "内存"
+        metricName: face.cpu ? "CPU" : Tr.i18n("RAM")
         primaryText: face.ring ? Readouts.text(true, 1, face.sample)
                                : Readouts.text(face.cpu, face.primaryReading, face.sample)
         secondaryText: Readouts.text(face.cpu, face.second, face.sample)

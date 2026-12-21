@@ -1,3 +1,4 @@
+import "i18n"
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami

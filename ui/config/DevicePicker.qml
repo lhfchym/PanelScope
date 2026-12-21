@@ -1,3 +1,4 @@
+import "../i18n"
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
@@ -13,9 +14,10 @@ Controls.ComboBox {
     textRole: "label"
     valueRole: "key"
     model: {
-        const choices = [{key: "", label: automatic}, ...(catalog.snapshot.devices || [])]
+        const choices = [{key: "", label: automatic}, ...(catalog.snapshot.devices || []).map(o =>
+            o.virtual ? {key: o.key, label: Tr.i18n("%1 (virtual)", o.label)} : o)]
         if (selected && !choices.some(o => o.key === selected))
-            choices.push({key: selected, label: selected + "（当前不可用）"})
+            choices.push({key: selected, label: Tr.i18n("%1 (unavailable)", selected)})
         return choices
     }
     currentIndex: Math.max(0, model.findIndex(o => o.key === selected))

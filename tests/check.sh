@@ -8,6 +8,8 @@ fi
 /usr/bin/python3 monitor.py >build/test-monitor.log 2>&1 &
 svc=$!
 trap 'kill "$svc" 2>/dev/null || true' EXIT
+python3 -c 'from pathlib import Path; from stage import translations; translations(Path("build/checkdata"))'
+export LANGUAGE=zh_CN LC_ALL=zh_CN.UTF-8 XDG_DATA_DIRS="$PWD/build/checkdata:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 g++ tests/view.cpp -o build/view $(pkg-config --libs --cflags Qt6Quick Qt6Test)
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 build/view tests/CompactTest.qml compact 700 build/compact.png

@@ -105,7 +105,7 @@ class Traffic:
             tmp.write_text(json.dumps(self.state))
             tmp.replace(self.path)
         except OSError as exc:
-            print("流量统计保存失败",exc,flush=True)
+            print("Could not save traffic data",exc,flush=True)
 
 
 class ProcessNetwork:
@@ -207,7 +207,7 @@ class Network:
         return [sum(values[n][i] for n in names) for i in (0, 1)]
 
     def catalog(self):
-        return dict(devices=[dict(key=n, label=n + ("（虚拟）" if n in self.virtual else ""))
+        return dict(devices=[dict(key=n, label=n, virtual=n in self.virtual)
                              for n in sorted(self.devices)])
 
     def snapshot(self, scope="", summary=False):
