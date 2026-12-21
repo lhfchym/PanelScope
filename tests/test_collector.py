@@ -1,4 +1,7 @@
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from backend.network import Traffic
 import unittest
 from unittest.mock import patch
 
@@ -7,6 +10,19 @@ from backend.gpu_backends import GPUManager
 
 
 class Snapshots(unittest.TestCase):
+    def test_first_tick_survives_broken_traffic_state(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"traffic.json"
+            path.write_text("null")
+            with patch("backend.network.Traffic", return_value=Traffic(path)):
+                source = Collector(gpu=GPUManager(None))
+                source.tick()
+                self.assertTrue(source.snapshot("cpuSummary"))
+                self.assertTrue(source.snapshot("ramSummary"))
+                self.assertIn("down", source.snapshot("compact"))
+                self.assertTrue(source.snapshot("gpuSummary")["unavailable"])
+                source.close()
+
     def test_panel_graphs_are_lightweight(self):
         with patch("backend.collector.Network"):
             source = Collector(gpu=GPUManager(None))

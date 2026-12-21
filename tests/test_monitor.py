@@ -1,4 +1,5 @@
 from datetime import datetime
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -17,6 +18,28 @@ class Counters(unittest.TestCase):
 
     def sample(self, date, pair):
         return self.c.update({"eth0":pair},datetime.fromisoformat(date),1)
+
+    def test_malformed_storage_is_preserved_and_sampling_recovers(self):
+        self.sample("2026-12-19", [40, 10])
+        state = self.c.state
+        for invalid in (None, [], {"date": None}, dict(state, today=3), dict(state, by_today=[]),
+                        dict(state, last={"eth0": [0]}), dict(state, by_month={"eth0": [0, True]})):
+            raw = json.dumps(invalid).encode()
+            self.file.write_bytes(raw)
+            self.c = Traffic(self.file)
+            self.sample("2026-12-19", [42, 12])
+            self.sample("2026-12-19", [45, 19])
+            self.c.save()
+            self.assertEqual(Traffic(self.file).cumulative("today", ""), [3, 7])
+            self.assertIn(raw, [p.read_bytes() for p in self.file.parent.glob("traffic.invalid-*")])
+
+    def test_failed_backup_keeps_original_on_close(self):
+        self.file.write_bytes(b"invalid")
+        with patch("backend.network.NamedTemporaryFile", side_effect=PermissionError):
+            self.c = Traffic(self.file)
+        self.sample("2026-12-19", [50, 1])
+        self.c.save()
+        self.assertEqual(self.file.read_bytes(), b"invalid")
 
     def test_restart(self):
         self.sample("2026-12-19",[5000,100])

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from tempfile import NamedTemporaryFile
 import time
 
 from gi.repository import GLib
@@ -37,16 +38,55 @@ def add(a,b):
     return [a[0]+b[0], a[1]+b[1]]
 
 
+def valid_state(state):
+    def pair(value):
+        return (isinstance(value, list) and len(value) == 2 and
+                all(type(n) is int and 0 <= n < 2**128 for n in value))
+
+    if not isinstance(state, dict) or not isinstance(state.get("date"), str):
+        return False
+    try:
+        datetime.strptime(state["date"], "%Y-%m-%d")
+    except ValueError:
+        return False
+    if not isinstance(state.get("boot"), str) or not all(pair(state.get(k)) for k in ("today", "month")):
+        return False
+    # Older versions have no per-interface day/month totals.
+    for key in ("last", "by_today", "by_month"):
+        table = state.get(key, {} if key != "last" else None)
+        if not isinstance(table, dict) or not all(map(pair, table.values())):
+            return False
+    return True
+
+
 class Traffic:
     def __init__(self, path=STATE):
         self.path = path
         self.boot = read("/proc/sys/kernel/random/boot_id")
-        try:
-            self.state = json.loads(read(path))
-        except ValueError:
-            self.state = {}
+        self.writable = True
+        self.state = self.load()
         self.prev = {}
         self.last_save = 0
+
+    def load(self):
+        try:
+            try:
+                raw = self.path.read_bytes()
+            except FileNotFoundError:
+                return {}
+            try:
+                state = json.loads(raw)
+                if valid_state(state):
+                    return state
+            except (ValueError, RecursionError):
+                pass
+            # Never overwrite a damaged file unless its exact bytes are safe.
+            with NamedTemporaryFile(dir=self.path.parent, prefix="traffic.invalid-",
+                                    suffix=".json", delete=False) as backup:
+                backup.write(raw)
+        except OSError:
+            self.writable = False
+        return {}
 
     def update(self, totals, now, dt, physical=None):
         if physical is None:
@@ -89,6 +129,8 @@ class Traffic:
 
     def save(self):
         self.last_save = time.monotonic()
+        if not self.writable:
+            return
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
             tmp = self.path.with_suffix(".tmp")
