@@ -28,7 +28,7 @@ class Collector:
         self.system.tick(intermediate)
         self.network.tick(now, elapsed, intermediate)
         self.gpu.tick(reset=elapsed > 3, intermediate=intermediate)
-        self.current = [self.system.cores[0], self.system.memory["percent"], *self.network.rates]
+        self.current = [self.system.cpu, self.system.memory["percent"], *self.network.rates]
         if not intermediate:
             self.history.append([self.system.history_cpu, self.current[1], *self.network.history_rates])
 

@@ -16,12 +16,13 @@ def read(path, default=""):
 
 
 def cpu_times():
-    result = []
+    result = {}
     for line in read("/proc/stat").splitlines():
         if not line.startswith("cpu"):
             break
-        t = list(map(int, line.split()[1:9]))
-        result.append((sum(t), t[3]+t[4]))
+        fields = line.split()
+        t = list(map(int, fields[1:9]))
+        result[fields[0]] = (sum(t), t[3]+t[4])
     return result
 
 
@@ -92,14 +93,17 @@ class System:
         self.processes = Processes()
         self.temp = temperature_path()
         self.times = cpu_times()
-        self.history_time = self.times[0]
+        self.history_time = self.times["cpu"]
 
     def tick(self, intermediate=False):
         times = cpu_times()
         if not intermediate:
-            self.history_cpu = usage(times[0], self.history_time)
-            self.history_time = times[0]
-        self.cores = [usage(n, p) for n, p in zip(times, self.times)]
+            self.history_cpu = usage(times["cpu"], self.history_time)
+            self.history_time = times["cpu"]
+        self.cpu = usage(times["cpu"], self.times["cpu"])
+        keys = [key for key in times if key[3:].isdecimal()]
+        self.core_ids = [int(key[3:]) for key in keys]
+        self.cores = [usage(times[k], self.times[k]) if k in self.times else None for k in keys]
         self.times = times
         self.memory = mem_info()
         self._temp = None
@@ -119,9 +123,9 @@ class System:
         return self._ghz or None
 
     def snapshot(self, mode):
-        rows = self.processes.sample(mode, max(1, len(self.cores)-1))
+        rows = self.processes.sample(mode, max(1, len(self.cores)))
         if mode == "ram":
             return dict(self.memory, rows=rows)
-        return dict(rows=rows, usage=self.cores[0], cores=self.cores[1:], load=os.getloadavg(),
+        return dict(rows=rows, usage=self.cpu, cores=self.cores, coreIds=self.core_ids, load=os.getloadavg(),
                     ghz=self.frequency(),
                     temp=self.temperature())

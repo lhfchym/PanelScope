@@ -48,12 +48,28 @@ class Snapshots(unittest.TestCase):
                 processes.assert_not_called()
                 source.close()
 
+    def test_sparse_cpu_ids_and_hotplug(self):
+        from backend.system import System
+        def stat(lines):
+            return "cpu 1 0 0 1 0\n"+"\n".join(
+                f"cpu{idx} {busy} 0 0 {idle} 0" for idx, busy, idle in lines)
+        samples = [stat([(0, 10, 10), (2, 100, 20)]), stat([(0, 10, 20), (2, 110, 20)]),
+                   stat([(1, 300, 1), (2, 110, 30)]), stat([(0, 12, 22), (1, 305, 6)])]
+        with (patch("backend.system.read", side_effect=samples),
+              patch("backend.system.mem_info"), patch("backend.system.temperature_path", return_value=None),
+              patch.object(System, "frequency"), patch("backend.system.Processes.sample", return_value=[])):
+            system = System()
+            for ids, usage in (([0, 2], [0, 100]), ([1, 2], [None, 0]), ([0, 1], [None, 50])):
+                system.tick()
+                data = system.snapshot("cpu")
+                self.assertEqual((data["coreIds"], data["cores"]), (ids, usage))
+
     def test_fast_refresh_preserves_whole_intervals(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root/"eth0/device").mkdir(parents=True)
             totals = [{"eth0": [n, 0]} for n in (0, 1024, 1024, 1024, 2048, 2304)]
-            cpu = [[item] for item in ((0,0),(10,10),(15,10),(20,15),(22,17),(30,17),(40,27))]
+            cpu = [{"cpu": item} for item in ((0,0),(10,10),(15,10),(20,15),(22,17),(30,17),(40,27))]
             with (patch("backend.network.Traffic", return_value=Traffic(root/"traffic.json")),
                   patch("backend.network.SYS", root),
                   patch("backend.network.interfaces", side_effect=totals),

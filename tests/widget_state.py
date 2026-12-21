@@ -52,6 +52,12 @@ def ranking(engine):
     panel.setProperty("query", "net:if:eth0")
     assert not panel.property("hold").toVariant() and not panel.property("expandedName")
     print("Errors and device switches clear frozen rankings")
+    panel.setProperty("mode", "cpu")
+    for ids, values, busiest in (([0, 2], [0, 100], 2), ([1, 2], [None, 0], 2),
+                                 ([2], [None], -1), ([], [20, 80], 1)):
+        feed.setProperty("snapshot", {"cores": values, "coreIds": ids})
+        assert panel.property("busiestId") == busiest
+    print("Sparse and newly online CPU labels passed")
 
 
 if __name__ == "__main__":

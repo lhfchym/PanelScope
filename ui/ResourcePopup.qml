@@ -46,7 +46,9 @@ Rectangle {
     readonly property var rows: sourceFailed ? [] : Rank.group(d.rows || [], sortable && upload, hold, expandedName, gpu, limit, merge)
     readonly property var totals: [d.totals,d.today,d.month][period] || [undefined,undefined]
     readonly property var cores: d.cores || []
-    readonly property int busiest: cores.length ? cores.indexOf(Math.max(...cores)) : -1
+    readonly property int busiest: cores.indexOf(Math.max(...cores.filter(Number.isFinite)))
+    function coreId(index) { return d.coreIds?.[index] ?? index }
+    readonly property int busiestId: busiest < 0 ? -1 : coreId(busiest)
     readonly property int px: Math.max(13,metrics.height * .73)
     readonly property int rh: Math.max(22,metrics.height+4)
     readonly property int col: Math.floor((width-20)*.26)
@@ -312,7 +314,7 @@ Rectangle {
         Pair {
             title:panel.gpu ? Tr.i18n("Core / hotspot") : panel.net ? Tr.i18n("Link speed") : panel.cpu ? Tr.i18n("Busiest CPU") : Tr.i18n("Swap")
             value:panel.gpu ? panel.unit(d.temp,"°C")+"   /   "+panel.unit(d.hot,"°C")
-                : panel.net ? panel.linkText() : panel.cpu ? (busiest<0 ? "—" : "CPU "+busiest+" · "+cores[busiest]+"%")
+                : panel.net ? panel.linkText() : panel.cpu ? (busiest<0 ? "—" : "CPU "+busiestId+" · "+cores[busiest]+"%")
                 : Rank.bytes(d.swapped)+" / "+Rank.bytes(d.swap)
             ink:panel.net && d.speed>0 && d.speed<=100 ? (panel.dark ? "#ffb365" : "#9c5100") : panel.textInk
         }
@@ -398,7 +400,8 @@ Rectangle {
                 Label {
                     required property int index
                     width:body.width/4; height:panel.rh
-                    text:"#"+index+"  "+Math.round(panel.cores[index] || 0)+"%"
+                    text:"#"+panel.coreId(index)+"  "+(Number.isFinite(panel.cores[index])
+                        ? Math.round(panel.cores[index])+"%" : "—")
                     color:panel.busiest===index ? (panel.dark ? "#a3c4ff" : "#314f96") : panel.textInk
                     font.bold:panel.busiest===index
                 }
