@@ -75,6 +75,48 @@ or close details. The preview does not launch applications on middle click.
 options. To exercise the preview and its controls, run `bash tests/preview.sh`
 with PyQt6 QtTest installed.
 
+## Nested KDE test desktop
+
+On Wayland run `./dev.sh desktop --mock` to open a separate KWin window with
+a Plasma desktop, a top panel and the four widgets. Use Plasma's normal edit
+mode and context menus. The blue wallpaper identifies the test environment
+and data source. The launcher runs in the foreground. Use another terminal
+in the same checkout for these commands.
+
+| Command | Effect |
+| --- | --- |
+| `./dev.sh status` | Show the test layout, widget sizes, source, guest PID and generation |
+| `./dev.sh reload` | Restage widgets and restart only the guest shell and collector, retaining configuration |
+| `./dev.sh stop` | Close the desktop and keep the profile |
+| `./dev.sh reset` | Stop and archive the profile in `build/desktop/previous-*`. The next launch starts fresh |
+
+Closing the nested window also ends the session. Use `stop` for an orderly
+exit after changing settings. One desktop runs per checkout. Restart for
+changes to the launcher or its options. The profile and latest log are in
+`build/desktop/profile/` and `build/desktop/session.log`. Cleaning build
+removes these files and any archived profiles.
+
+```sh
+./dev.sh desktop --mock-gpu nvidia --scenario full
+./dev.sh desktop --mock-gpu intel --width 1440 --height 900
+./dev.sh desktop --headless --mock
+./dev.sh desktop
+```
+
+Requires Linux with unprivileged user namespaces, Bubblewrap (`bwrap`),
+dbus-run-session, KWin Wayland, Plasma 6 and kquitapp6. Run as a regular user.
+The launcher checks private PID, user, mount, IPC and network namespaces
+before starting KWin or Plasma. It provides a separate home, runtime directory
+and D-Bus session. Source directories are mounted read-only. Failed checks
+abort startup. Do not run the internal guest scripts in your login session.
+
+Live mode can read CPU, memory and selected hardware counters. Only guest
+processes and network devices are visible. Use simulated data for network
+and process views. Windowed mode connects to the parent Wayland socket.
+Headless mode creates a virtual output without a host display. Rendering uses
+software. Host system bus, audio services and accelerated graphics are
+unavailable. Use this environment for trusted widget development only.
+
 ## Development
 
 The launcher `monitor.py` starts `backend/service.py` (D-Bus) with
@@ -95,8 +137,10 @@ bash tests/check.sh
 bash tests/load.sh
 ```
 
-The last two tests use separate D-Bus sessions. They require Qt 6 Quick and Test
-development packages, pkg-config, g++, KWin Wayland and plasmawindowed.
+The Qt checks use Qt 6 Quick and Test development packages, pkg-config and g++.
+The load test uses the nested desktop dependencies above. It creates a
+temporary checkout to verify polling, reload, persistence and reset without
+disturbing a running development desktop.
 For service diagnostics use `journalctl --user -u panelscope.service`.
 
 ### GPU backends

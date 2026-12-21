@@ -1,10 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ ${1:-} != preview ]]; then
-    echo "Usage: ./dev.sh preview [gpu|cpu|memory|network|all] [--mock] [--help]"
-    [[ ${1:-} == --help ]]
-    exit
-fi
-shift
-exec dbus-run-session -- /usr/bin/python3 -m tools.preview "$@"
+case ${1:---help} in
+    preview)
+        shift
+        exec dbus-run-session -- /usr/bin/python3 -m tools.preview "$@" ;;
+    desktop|status|reload|stop|reset)
+        exec /usr/bin/python3 -m tools.desktop "$@" ;;
+    -h|--help)
+        echo "Usage: ./dev.sh preview [gpu|cpu|memory|network|all] [--mock] [--help]"
+        echo "       ./dev.sh desktop [--mock] [--headless] [--help]"
+        echo "       ./dev.sh status | reload | stop | reset" ;;
+    *) echo "Unknown command. Run ./dev.sh --help" >&2; exit 2 ;;
+esac

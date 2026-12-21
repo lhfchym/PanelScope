@@ -67,6 +67,49 @@ GPU 组件需要 AMDGPU 驱动提供 sysfs 计数器，其他组件可独立使�
 运行 `./dev.sh preview --help` 查看选项。安装 PyQt6 的 QtTest 模块后，
 可用 `bash tests/preview.sh` 测试场景切换、点击和截图。
 
+## 独立 KDE 测试桌面
+
+在 Wayland 桌面中打开一个嵌套的 KDE 窗口。使用真实的 KWin、Plasma 面板和
+右键菜单测试组件。顶栏预置 GPU、CPU、内存和网络。蓝色壁纸标明测试环境与
+数据来源。第一次建议用模拟数据，便于查看进程列表和完整曲线。
+
+```sh
+./dev.sh desktop --mock
+```
+
+命令在前台运行。在同一仓库的另一个终端中执行以下命令。
+
+| 命令 | 作用 |
+| --- | --- |
+| `./dev.sh status` | 查看测试面板、组件尺寸、数据来源、隔离空间内的进程编号及重载次数 |
+| `./dev.sh reload` | 重新打包组件并重启测试桌面的 Plasma Shell 和采集服务，保留配置 |
+| `./dev.sh stop` | 关闭测试桌面并保留配置 |
+| `./dev.sh reset` | 先停止测试桌面，再把测试主目录归档到 `build/desktop/previous-*`，下次启动使用默认布局 |
+
+关闭嵌套窗口也会结束测试。需要保存最近的布局修改时，建议使用 `stop`。
+同一仓库同时运行一个测试桌面。修改启动参数或测试工具本身后，停止再启动。
+测试文件位于 `build/desktop/profile/`，最近一次启动日志为
+`build/desktop/session.log`。这些文件和重置归档不进入 Git，清理 build 会移除它们。
+
+```sh
+./dev.sh desktop --mock-gpu nvidia --scenario full
+./dev.sh desktop --mock-gpu intel --width 1440 --height 900
+./dev.sh desktop --headless --mock
+./dev.sh desktop
+```
+
+需要 Linux、Bubblewrap（`bwrap`）、可用的非特权用户命名空间、dbus-run-session、
+KWin Wayland、Plasma 6 和 kquitapp6。使用普通用户运行。无窗口模式
+`--headless` 不连接宿主显示。启动器使用独立的进程、用户、挂载、IPC 和网络
+命名空间、临时运行目录、专用 D-Bus 会话和测试主目录。组件源码只读挂载。
+启动前检查隔离条件，失败即退出。请勿绕过检查或在宿主会话直接运行内部脚本。
+
+默认采集可见的 CPU、内存和只读硬件计数器。进程列表只含隔离环境中的进程，
+无法显示宿主网卡或宿主进程流量。验证这些界面时使用 `--mock`。
+窗口模式会连接宿主的 Wayland 显示套接字。测试桌面使用软件渲染，
+未接入宿主系统总线、音频服务或硬件加速。它适合调试本项目的组件，
+不适合运行来源不明的代码。
+
 ## 开发
 
 `monitor.py` 启动 `backend/service.py` 中的 D-Bus 服务。
