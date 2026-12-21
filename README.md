@@ -36,6 +36,9 @@ The script installs four packages in the user data directory and enables
 Log out and back in if Plasma still shows cached packages. Run the script again
 to update. To uninstall, remove the widgets from the panel and run
 `./uninstall.sh`. Saved traffic totals are retained. Use the original XDG directories for updates and removal. The installer checks its file inventory and stops on conflicts to preserve local edits.
+For legacy empty markers only known package files are adopted. In a custom
+XDG configuration directory, migration also requires the original service
+enablement link to verify the location.
 
 ## Native widget settings
 

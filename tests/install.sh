@@ -9,10 +9,17 @@ export PATH="$tmp/bin:$PATH"
 cat >"$tmp/bin/systemctl" <<'STUB'
 #!/bin/bash
 [[ "$1" == --user ]] || exit 1
+unit="$XDG_CONFIG_HOME/systemd/user/panelscope.service"
+link="$(dirname "$unit")/graphical-session.target.wants/panelscope.service"
 if [[ "$2" == show && "$3" == panelscope.service ]]; then
-    echo "${FRAGMENT:-$XDG_CONFIG_HOME/systemd/user/panelscope.service}"
+    if [[ -n ${FRAGMENT:-} ]]; then echo "$FRAGMENT"
+    elif [[ -e $unit ]]; then echo "${LATE_FRAGMENT:-$unit}"; fi
 fi
-if [[ "$2" == disable ]]; then touch "$HOME/disabled"; fi
+if [[ "$2" == enable ]]; then mkdir -p "$(dirname "$link")"; ln -sfn "$unit" "$link"; fi
+if [[ "$2" == disable ]]; then
+    touch "$HOME/disabled"
+    if [[ -L $link ]]; then unlink "$link"; fi
+fi
 if [[ "$2" == restart && ${FAIL_RESTART:-} ]]; then exit 1; fi
 STUB
 chmod +x "$tmp/bin/systemctl"
@@ -34,11 +41,31 @@ if ./install.sh; then exit 1; fi
 grep -qx mine "$catalog"
 test ! -e "$HOME/.local/lib/panelscope/.panelscope"
 mv "$catalog" "$tmp/original"
+if FRAGMENT="$tmp/other.service" ./install.sh; then exit 1; fi
+if LATE_FRAGMENT="$tmp/other.service" ./install.sh; then exit 1; fi
+test ! -e "$unit"
+test ! -e "$catalog"
+mkdir -p "$HOME/.local"
+if [[ -d "$HOME/.local/lib" ]]; then rmdir "$HOME/.local/lib"; fi
+touch "$HOME/.local/lib"
+if ./install.sh; then exit 1; fi
+test ! -e "$unit"
+test ! -e "$catalog"
+mv "$HOME/.local/lib" "$tmp/obstruction"
 if FAIL_RESTART=1 ./install.sh; then exit 1; fi
 test -s "$unit"
 ./uninstall.sh
 test ! -e "$unit"
 mv "$HOME/disabled" "$tmp/disabled"
+# Simulate interruption after journalling and writing only the unit.
+mkdir -p "$HOME/.local/lib/panelscope"
+/usr/bin/python3 -B - <<'PYTEST'
+from hashlib import sha256
+import runpy
+m = runpy.run_path("packaging/manage.py")
+m["save_inventory"]({}, {m["UNIT"]: sha256(m["targets"]()[m["UNIT"]].read_bytes()).hexdigest()})
+PYTEST
+cp packaging/panelscope.service "$unit"
 ./install.sh
 ./install.sh
 for id in org.panelscope.{cpu,memory,network,gpu}; do
@@ -55,6 +82,9 @@ echo mine >"$other"
 if XDG_CONFIG_HOME="$tmp/other" ./install.sh; then exit 1; fi
 if XDG_CONFIG_HOME="$tmp/other" ./uninstall.sh; then exit 1; fi
 if FRAGMENT="$other" ./uninstall.sh; then exit 1; fi
+mv "$unit" "$tmp/lost-unit"
+if ./uninstall.sh; then exit 1; fi
+mv "$tmp/lost-unit" "$unit"
 grep -qx mine "$other"
 cp "$catalog" "$tmp/saved"
 echo modified >"$catalog"
@@ -65,6 +95,9 @@ test ! -e "$HOME/disabled"
 cp "$tmp/saved" "$catalog"
 # Empty markers from previous releases migrate to a file inventory.
 : >"$HOME/.local/lib/panelscope/.panelscope"
+cp "$unit" "$other"
+if XDG_CONFIG_HOME="$tmp/other" ./uninstall.sh; then exit 1; fi
+test -s "$other"
 custom="$base/org.panelscope.cpu/contents/notes.txt"
 echo original >"$custom"
 main="$base/org.panelscope.cpu/contents/ui/main.qml"
@@ -84,8 +117,13 @@ rmdir "$base/org.panelscope.cpu/contents" "$base/org.panelscope.cpu"
 mkdir -p "$HOME/.local/lib/panelscope"
 touch "$HOME/.local/lib/panelscope/.panelscope"
 cp packaging/panelscope.service "$unit"
+ln -s "$unit" "$(dirname "$unit")/graphical-session.target.wants/panelscope.service"
 ./install.sh
+extra="$HOME/.local/lib/panelscope/__pycache__/monitor.backup.pyc"
+mkdir -p "$(dirname "$extra")"
+echo keep >"$extra"
 ./uninstall.sh
+grep -qx keep "$extra"
 test ! -e "$XDG_DATA_HOME/locale/zh_CN/LC_MESSAGES/panelscope.mo"
 test ! -e "$HOME/.local/lib/panelscope/backend"
 test ! -e "$HOME/.local/lib/panelscope/monitor.py"

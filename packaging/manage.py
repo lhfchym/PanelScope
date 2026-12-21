@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -73,6 +74,12 @@ def legacy_inventory():
         require(actual in hashes or (source and source.is_file() and actual == digest(source)), path)
         owned[path] = actual
 
+    # Empty markers do not tell us which custom systemd directory was used.
+    # The old installer enabled the service before starting it. In a custom
+    # directory require that installation link too, not merely identical bytes.
+    if UNIT.exists() and CONFIG.resolve() != (Path.home()/".config").resolve():
+        enabled = UNIT.parent/"graphical-session.target.wants"/UNIT.name
+        require(enabled.is_symlink() and enabled.resolve() == UNIT.resolve(), enabled)
     adopt(UNIT, [digest(ROOT/"packaging/panelscope.service")])
     adopt(CATALOG, known["catalog"])
     for folder in APPLETS:
@@ -98,28 +105,45 @@ def inventory(install):
         for p in [*APPLETS, UNIT, CATALOG]:
             require(not p.exists(), p)
         return {}
+    pending = {}
     raw = MARKER.read_text()
     if raw:
         record = json.loads(raw)
         require(record["roots"] == roots(), "use the original installation directories")
         owned = {Path(key): value for key, value in record["files"].items()}
+        pending = {Path(k): v for k, v in record.get("pending", {}).items()}
     else:
         owned = legacy_inventory()
-    for path, expected in owned.items():
+    for path in owned.keys() | pending.keys():
         require(".." not in path.parts and path != MARKER and
                 (path in (UNIT, CATALOG) or any(folder in path.parents for folder in [LIB, *APPLETS])), path)
         safe_parents(path)
-        require(not path.is_symlink() and (not path.exists() or digest(path) == expected), path)
+        require(not path.is_symlink(), path)
+        if path.exists():
+            actual = digest(path)
+            require(actual in (owned.get(path), pending.get(path)), path)
+            owned[path] = actual
     return owned
 
 
 def write(path, content, mode=0o644):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=path.parent, delete=False) as fp:
-        tmp = Path(fp.name)
-        fp.write(content)
-        os.fchmod(fp.fileno(), mode)
-    tmp.replace(path)
+    fp = NamedTemporaryFile(dir=path.parent, delete=False)
+    tmp = Path(fp.name)
+    try:
+        with fp:
+            fp.write(content)
+            os.fchmod(fp.fileno(), mode)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def save_inventory(owned, pending=None):
+    record = dict(roots=roots(), files={str(k): v for k, v in owned.items()})
+    if pending:
+        record["pending"] = {str(k): v for k, v in pending.items()}
+    write(MARKER, json.dumps(record, sort_keys=True).encode(), 0o600)
 
 
 def service(*args, capture=False):
@@ -127,8 +151,10 @@ def service(*args, capture=False):
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
-def check_unit():
+def check_unit(allow_missing=False):
     fragment = service("show", UNIT.name, "-p", "FragmentPath", "--value", capture=True).strip()
+    if not fragment and allow_missing:
+        return
     require(bool(fragment) and Path(fragment).resolve() == UNIT.resolve(), fragment or UNIT)
 
 
@@ -137,23 +163,41 @@ def install(owned):
     for path in files:
         require(not path.is_symlink() and (not path.exists() or path in owned), path)
         safe_parents(path)
+    check_unit(allow_missing=True)
+    contents = {path: src.read_bytes() if src else b"" for path, src in files.items()}
+    pending = {p: sha256(data).hexdigest() for p, data in contents.items()}
+    # Persist both possible digests before the first replacement. After a
+    # hard interruption, retry/removal can recognize just the files written.
+    save_inventory(owned, pending)
+    original = UNIT.read_bytes() if UNIT.exists() else None
+    write(UNIT, contents.pop(UNIT))
     try:
-        for path, src in files.items():
-            content = src.read_bytes() if src else b""
-            write(path, content)
-            owned[path] = sha256(content).hexdigest()
-    finally:
+        service("daemon-reload")
+        check_unit()
+    except (SystemExit, OSError, subprocess.CalledProcessError):
+        if UNIT.is_file() and digest(UNIT) == pending[UNIT]:
+            if original is None:
+                UNIT.unlink()
+            else:
+                write(UNIT, original)
         if owned:
-            record = dict(roots=roots(), files={str(k): v for k, v in owned.items()})
-            write(MARKER, json.dumps(record, sort_keys=True).encode(), 0o600)
-    service("daemon-reload")
+            save_inventory(owned)
+        else:
+            MARKER.unlink()
+            if not any(LIB.iterdir()):
+                LIB.rmdir()
+        raise
+    for path, content in contents.items():
+        write(path, content)
+    save_inventory({**owned, **pending})
     check_unit()
     for action in ("enable", "restart", "is-active"):
         service(action, UNIT.name)
 
 
 def uninstall(owned):
-    if UNIT in owned and UNIT.exists():
+    if UNIT in owned:
+        require(UNIT.is_file(), UNIT)
         check_unit()
         service("disable", "--now", UNIT.name)
     parents = set()
@@ -171,7 +215,8 @@ def uninstall(owned):
             cache = parent/"__pycache__"
             if cache.is_dir() and not cache.is_symlink():
                 for entry in cache.glob("*.pyc"):
-                    if parent/(entry.name.split(".")[0]+".py") in owned:
+                    match = re.fullmatch(r"([\w]+)\.cpython-\d+t?(?:\.opt-\d+)?\.pyc", entry.name)
+                    if match and parent/(match[1]+".py") in owned and entry.is_file():
                         entry.unlink()
                 if not any(cache.iterdir()):
                     cache.rmdir()
