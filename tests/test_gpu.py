@@ -1,7 +1,7 @@
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from gpu import GPU,calculate,collect_clients,parse_client
+from backend.gpu import GPU,calculate,collect_clients,parse_client
 
 PCI="0000:08:00.0"
 SAMPLE=f"""drm-driver: amdgpu
@@ -25,7 +25,7 @@ class Clients(unittest.TestCase):
         gpu.name="test"
         gpu.busy,gpu.used,gpu.total=59,4,16
         gpu.history.extend([[i,25] for i in range(60)])
-        with patch("gpu.number",return_value=17), patch("gpu.find_handles") as scan:
+        with patch("backend.gpu.number",return_value=17), patch("backend.gpu.find_handles") as scan:
             summary=gpu.summary()
             scan.assert_not_called()
         self.assertEqual(summary["history"],[[i,25] for i in range(35,60)])
@@ -39,7 +39,7 @@ class Clients(unittest.TestCase):
         self.assertIsNone(parse_client("pos: 0",PCI))
 
     def test_fd_aliases(self):
-        with patch("gpu.text",return_value=SAMPLE):
+        with patch("backend.gpu.text",return_value=SAMPLE):
             snap=collect_clients(PCI,[(55,"1"),(55,"2"),(56,"4")])
         self.assertEqual(len(snap),1)
         self.assertEqual(snap["11"][0],55)

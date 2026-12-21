@@ -3,7 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from monitor import Traffic, usage, delta, mem_info, interfaces
+from backend.network import Traffic, delta, interfaces
+from backend.system import usage, mem_info
 
 
 class Counters(unittest.TestCase):

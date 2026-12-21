@@ -1,0 +1,197 @@
+"""Physical interface counters and on-demand process traffic."""
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import time
+
+from gi.repository import GLib
+
+from .system import process_name, read
+
+
+def network_helper():
+    name = "ksgrd_network_helper"
+    for folder in ("libexec/ksysguard", "lib*/libexec/ksysguard",
+                   "lib/*/libexec/ksysguard", "lib*/ksysguard", "libexec"):
+        for path in Path("/usr").glob(folder + "/" + name):
+            if path.is_file() and os.access(path, os.X_OK):
+                return str(path)
+    return shutil.which(name) or name
+
+
+HELPER = network_helper()
+STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home()/".local/state"))/"panelscope"/"traffic.json"
+SYS = Path("/sys/class/net")
+
+
+def interfaces():
+    result = {}
+    for line in read("/proc/net/dev").splitlines()[2:]:
+        name, rest = line.rsplit(":", 1)
+        name = name.strip()
+        if name != "lo" and not name.startswith("veth"):
+            fields = rest.split()
+            result[name] = [int(fields[0]), int(fields[8])]
+    return result
+
+
+def delta(now, before):
+    return [n-p if n >= p else n for n,p in zip(now,before)]
+
+
+def add(a,b):
+    return [a[0]+b[0], a[1]+b[1]]
+
+
+class Traffic:
+    def __init__(self, path=STATE):
+        self.path = path
+        self.boot = read("/proc/sys/kernel/random/boot_id")
+        try:
+            self.state = json.loads(read(path))
+        except ValueError:
+            self.state = {}
+        self.prev = {}
+        self.last_save = 0
+
+    def update(self, totals, now, dt):
+        s = self.state
+        date = now.strftime("%Y-%m-%d")
+        if date != s.get("date"):
+            if date[:7] != s.get("date","")[:7]:
+                s["month"] = [0,0]
+            s.update(date=date, today=[0,0])
+        if self.boot != s.get("boot"):
+            s.update(boot=self.boot, last={})
+        rates = {}
+        for name,pair in totals.items():
+            prev = self.prev.get(name, pair)
+            rates[name] = [round(x/dt) for x in delta(pair,prev)]
+            change = delta(pair,s["last"].get(name,pair))
+            s["today"] = add(s["today"], change)
+            s["month"] = add(s["month"], change)
+        self.prev = totals
+        s["last"] = totals
+        if time.monotonic()-self.last_save >= 60:
+            self.save()
+        return rates
+
+    def save(self):
+        self.last_save = time.monotonic()
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.state))
+            tmp.replace(self.path)
+        except OSError as exc:
+            print("流量统计保存失败",exc,flush=True)
+
+
+class ProcessNetwork:
+    """Use KDE's installed PID/byte counter only while the network popup is in use."""
+    def __init__(self):
+        self.proc = None
+        self.active_until = self.retry = 0
+        self.clear()
+
+    def clear(self):
+        self.rows = {}
+        self.buffer = b""
+        self.stamp = ""
+        self.updated = 0
+
+    def activate(self):
+        now = time.monotonic()
+        self.active_until = now + 2.8
+        if self.proc is None and now >= self.retry:
+            self.clear()
+            try:
+                self.proc = subprocess.Popen([HELPER], stdin=subprocess.DEVNULL,
+                                             stdout=subprocess.PIPE, bufsize=0)
+                os.set_blocking(self.proc.stdout.fileno(), False)
+                GLib.io_add_watch(self.proc.stdout, GLib.PRIORITY_DEFAULT,
+                                  GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.consume)
+            except OSError:
+                self.retry = now+15
+
+    def consume(self, stream, event):
+        data = stream.read(65536)
+        if data:
+            *lines,self.buffer = (self.buffer+data).split(b"\n")
+            for line in lines:
+                fields = line.split(b"|")
+                if len(fields)==7 and fields[1:6:2]==[b"PID",b"IN",b"OUT"]:
+                    if self.stamp != fields[0]:
+                        self.rows = {}
+                        self.stamp = fields[0]
+                    pid,rx,tx = map(int,fields[2::2])
+                    self.rows[pid] = [rx,tx]
+                    self.updated = time.monotonic()
+            return True
+        if data is None and not event & (GLib.IO_HUP | GLib.IO_ERR):
+            return True
+        if self.proc and stream is self.proc.stdout:
+            if time.monotonic() < self.active_until:
+                self.retry = time.monotonic()+15
+            self.stop()
+        return False
+
+    def stop(self):
+        if self.proc:
+            p,self.proc = self.proc,None
+            if p.poll() is None:
+                p.terminate()
+            try:
+                p.wait(timeout=.3)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
+            self.clear()
+
+    def snapshot(self):
+        self.activate()
+        if time.monotonic()-self.updated > 2.5:
+            return []
+        result = []
+        for pid,(rx,tx) in self.rows.items():
+            if pid <= 0 or not (rx or tx):
+                continue
+            name = process_name(pid)
+            if name:
+                result.append([name,pid,rx,tx])
+        return result
+
+
+class Network:
+    def __init__(self):
+        self.traffic = Traffic()
+        self.processes = ProcessNetwork()
+
+    def tick(self, now, elapsed):
+        if now > self.processes.active_until:
+            self.processes.stop()
+        devices = interfaces()
+        self.physical = {n: v for n, v in devices.items() if (SYS/n/"device").exists()}
+        self.virtual = {n: v for n, v in devices.items() if n not in self.physical}
+        rates = self.traffic.update(self.physical, datetime.now(), elapsed)
+        self.rates = [sum(pair[i] for pair in rates.values()) for i in (0, 1)]
+
+    def snapshot(self):
+        routes = (line.split() for line in read("/proc/net/route").splitlines()[1:])
+        name = next((r[0] for r in routes if len(r) > 1 and r[1] == "00000000"
+                     and r[0] in self.physical), next(iter(self.physical), ""))
+        nic = SYS / name
+        speed = read(nic / "speed")
+        totals = [sum(pair[i] for pair in self.physical.values()) for i in (0, 1)]
+        return dict(rows=self.processes.snapshot(), error=time.monotonic() < self.processes.retry,
+                    nic=name, count=len(self.physical), speed=int(speed) if speed.isdecimal() else 0,
+                    duplex=read(nic / "duplex"), connected=read(nic / "operstate") == "up",
+                    rates=self.rates, totals=totals, virtual=self.virtual,
+                    today=self.traffic.state["today"], month=self.traffic.state["month"])
+
+    def close(self):
+        self.processes.stop()
+        self.traffic.save()

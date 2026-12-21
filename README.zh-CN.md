@@ -40,6 +40,10 @@ GPU 组件需要 AMDGPU 驱动提供 sysfs 计数器，其他组件可独立使�
 
 ## 开发
 
+`monitor.py` 启动 `backend/service.py` 中的 D-Bus 服务。
+`backend/collector.py` 调度系统、网络和 GPU 采集模块，管理历史数据。
+四个组件共用 `ui/` 目录，systemd 服务文件放在 `packaging/`。
+
 运行 `python3 stage.py` 可在 `build/stage/plasma/plasmoids` 生成四个组件包。
 测试命令和依赖见 [开发说明](README.md#development)。
 服务日志可通过 `journalctl --user -u panelscope.service` 查看。

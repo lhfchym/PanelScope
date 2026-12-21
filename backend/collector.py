@@ -1,0 +1,48 @@
+"""Coordinate lightweight one-second samples and on-demand detail requests."""
+from collections import deque
+import time
+
+from .gpu import GPU
+from .network import Network
+from .system import System, process_name
+
+
+class Collector:
+    def __init__(self):
+        self.system = System()
+        self.network = Network()
+        self.gpu = GPU()
+        self.history = deque(maxlen=60)
+        self.last = time.monotonic() - 1
+
+    def tick(self):
+        now = time.monotonic()
+        elapsed = max(.1, now - self.last)
+        self.last = now
+        if elapsed > 3:
+            self.history.clear()
+        self.system.tick()
+        self.network.tick(now, elapsed)
+        self.gpu.tick(reset=elapsed > 3)
+        self.history.append([self.system.cores[0], self.system.memory["percent"], *self.network.rates])
+
+    def snapshot(self, mode):
+        if mode == "gpuSummary":
+            return self.gpu.summary()
+        if mode == "gpu":
+            return self.gpu.snapshot(process_name)
+        if mode == "compact":
+            return dict(zip(("cpu", "ram", "down", "up"), self.history[-1]))
+        if mode not in ("cpu", "ram", "net"):
+            return {}
+        if mode == "net":
+            data = self.network.snapshot()
+            data["history"] = [row[2:] for row in self.history]
+        else:
+            data = self.system.snapshot(mode)
+            index = 0 if mode == "cpu" else 1
+            data["history"] = [[row[index]] for row in self.history]
+        return data
+
+    def close(self):
+        self.network.close()

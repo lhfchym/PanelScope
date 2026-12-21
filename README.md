@@ -46,6 +46,11 @@ to update. To uninstall, remove the widgets from the panel and run
 
 ## Development
 
+The launcher `monitor.py` starts `backend/service.py` (D-Bus) with
+`backend/collector.py` (sampling and history). System, network and GPU data
+come from separate backend modules. All widgets share `ui/`. The systemd
+unit lives under `packaging/`.
+
 Run these commands from the repository root. Staging generates packages under
 `build/stage/plasma/plasmoids` without installing them. The installation test
 uses temporary directories and a stub for systemctl.

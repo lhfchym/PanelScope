@@ -20,7 +20,9 @@ for id in org.panelscope.{cpu,memory,network,gpu}; do
 done
 test -s "$XDG_CONFIG_HOME/systemd/user/panelscope.service"
 test -s "$HOME/.local/lib/panelscope/monitor.py"
+(cd "$HOME/.local/lib/panelscope" && python3 -c "import monitor; from backend.collector import Collector")
 ./uninstall.sh
+test ! -e "$HOME/.local/lib/panelscope/backend"
 test ! -e "$HOME/.local/lib/panelscope/monitor.py"
 test ! -e "$XDG_CONFIG_HOME/systemd/user/panelscope.service"
 test "$(ls -A "$base")" = org.kde.netspeedWidget

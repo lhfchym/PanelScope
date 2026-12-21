@@ -20,8 +20,12 @@ if [[ -L "$lib" || ( ! -f "$lib/.panelscope" && ( -e "$lib" || -e "$units/panels
 fi
 mkdir -p "$base" "$lib" "$units"
 touch "$lib/.panelscope"
-install -m644 gpu.py monitor.py "$lib/"
-install -m644 panelscope.service "$units/"
+install -m644 monitor.py "$lib/"
+while IFS= read -r -d "" file; do
+    install -Dm644 "$file" "$lib/$file"
+done < <(find backend -type f -name "*.py" -print0)
+rm -f -- "$lib/gpu.py"
+install -m644 packaging/panelscope.service "$units/"
 systemctl --user daemon-reload
 systemctl --user enable panelscope.service
 systemctl --user restart panelscope.service
