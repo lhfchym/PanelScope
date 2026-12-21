@@ -8,7 +8,8 @@ Item {
     required property string mode
     property var sample: ({})
     property int style: 0
-    readonly property bool chart: style === 1 || style === 2
+    readonly property bool chart: style === 1
+    readonly property bool meter: style === 2
     property bool temperature: false
     property bool capacity: false
     property color foreground: Kirigami.Theme.textColor
@@ -18,8 +19,8 @@ Item {
     readonly property real value: sample[mode] ?? -1
     readonly property string percentage: value < 0 ? "—" : Math.round(value)+"%"
     readonly property string degrees: Number.isFinite(sample.temp) ? sample.temp+"°C" : "—"
-    readonly property int readoutWidth: chart && capacity ? 68 : chart || temperature ? 44 : 0
-    implicitWidth: (chart ? 48 : 30) + readoutWidth
+    readonly property int readoutWidth: meter ? 0 : chart && capacity ? 68 : chart || temperature ? 44 : 0
+    implicitWidth: meter ? 16 : (chart ? 48 : 30) + readoutWidth
     implicitHeight: 30
     Layout.minimumWidth: implicitWidth
     Layout.maximumWidth: implicitWidth
@@ -27,7 +28,7 @@ Item {
     Layout.preferredHeight: implicitHeight
 
     UsageRing {
-        visible: !face.chart
+        visible: !face.chart && !face.meter
         enabled: false
         height: parent.height
         foreground: face.foreground
@@ -37,12 +38,32 @@ Item {
     MiniTrend {
         visible: face.chart
         height: parent.height
-        bars: face.style === 2
-        history: {
-            const samples = face.sample.history || []
-            if (!bars || face.value < 0) return samples
-            // Keep the newest bar in sync with the readout at 0.5 s refresh.
-            return samples.slice(-15, -1).concat([[face.value]])
+        history: face.sample.history || []
+    }
+    Rectangle {
+        id: column
+        visible: face.meter
+        anchors.centerIn: parent
+        width: 10
+        height: Math.max(3, Math.floor(face.height) - 2)
+        readonly property bool available: Number.isFinite(face.value) && face.value >= 0
+        readonly property int level: available ? Math.round((height-1)*Math.min(100, face.value)/100) : 0
+        color: available ? "#bdd4e9" : "#d6d6d6"
+        border.color: available ? "#406daa" : "#909090"
+        Rectangle {
+            x: 1
+            y: column.height - 1 - height
+            width: column.width - 2
+            height: Math.min(column.height - 2, column.level)
+            color: "#709dcb"
+        }
+        Rectangle {
+            visible: column.available
+            x: -2
+            y: column.height - 1 - column.level
+            width: column.width + 4
+            height: 1
+            color: "#cf1548"
         }
     }
     Text {

@@ -14,11 +14,11 @@ KCM.SimpleKCM {
         Controls.ComboBox {
             id: style
             Kirigami.FormData.label: "顶栏样式"
-            model: ["圆环", "折线图", "柱状图"]
+            model: ["圆环", "折线图", "单柱"]
         }
         Controls.CheckBox {
             id: temperature
-            text: "在顶栏显示 CPU 温度"
+            text: page.cfg_systemStyle === 2 ? "悬停时显示 CPU 温度" : "在顶栏显示 CPU 温度"
         }
         SystemFace {
             Kirigami.FormData.label: "顶栏预览"

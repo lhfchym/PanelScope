@@ -13,11 +13,11 @@ KCM.SimpleKCM {
         Controls.ComboBox {
             id: style
             Kirigami.FormData.label: "顶栏样式"
-            model: ["圆环", "折线图", "柱状图"]
+            model: ["圆环", "折线图", "单柱"]
         }
         Controls.ComboBox {
             id: unit
-            Kirigami.FormData.label: "内存读数"
+            Kirigami.FormData.label: page.cfg_systemStyle === 2 ? "悬停读数" : "内存读数"
             model: ["使用百分比", "已用容量"]
         }
         SystemFace {

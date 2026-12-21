@@ -6,7 +6,6 @@ Canvas {
     property color primary: "#4464ac"
     property color secondary: "#89501d"
     property bool single: true
-    property bool bars: false
     implicitWidth: 48
     implicitHeight: 30
     antialiasing: true
@@ -14,7 +13,6 @@ Canvas {
     onPrimaryChanged: requestPaint()
     onSecondaryChanged: requestPaint()
     onSingleChanged: requestPaint()
-    onBarsChanged: requestPaint()
     onVisibleChanged: if (visible) requestPaint()
     onPaint: {
         const ctx = getContext("2d")
@@ -33,21 +31,6 @@ Canvas {
         const points = plot.history
         const count = points.length
         if (!count) return
-        if (plot.bars) {
-            // 15 two-pixel columns with one-pixel gaps fit the 44 px inset.
-            const bottom = height - 2
-            const fill = ctx.createLinearGradient(0, 2, 0, bottom)
-            fill.addColorStop(0, "#94a9d2")
-            fill.addColorStop(1, plot.primary)
-            ctx.fillStyle = fill
-            for (let i=0; i<Math.min(count, 15); ++i) {
-                const value = points[count-1-i][0]
-                if (!Number.isFinite(value) || value <= 0) continue
-                const h = Math.max(1, Math.round((height-4)*Math.min(100, value)/100))
-                ctx.fillRect(width-4-i*3, bottom-h, 2, h)
-            }
-            return
-        }
         ctx.lineJoin = "round"
         ctx.lineCap = "round"
         // Draw VRAM first to keep short core peaks legible at crossings.

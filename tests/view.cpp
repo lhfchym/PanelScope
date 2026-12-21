@@ -10,7 +10,8 @@
 int main(int argc,char **argv) {
     QGuiApplication app(argc,argv);
     QQuickView view;
-    if (QString(argv[2]).startsWith("trend")) view.setColor(QColor("#e6e6e6"));
+    if (QString(argv[2]).startsWith("trend") || QString(argv[2]).startsWith("meter"))
+        view.setColor(QColor("#e6e6e6"));
     view.rootContext()->setContextProperty("testMode",QString(argv[2]));
     view.setSource(QUrl::fromLocalFile(QFileInfo(argv[1]).absoluteFilePath()));
     if (view.status()!=QQuickView::Ready) return 1;
@@ -40,33 +41,50 @@ int main(int argc,char **argv) {
             if (root->property("ringOpen").toBool()) qFatal("CPU chart click");
             click(65,Qt::MiddleButton);
             if (root->property("launches").toInt()!=3) qFatal("CPU chart middle click");
-            root->setProperty("bars",true);
-            QTest::qWait(80);
-            const auto bars = view.grabWindow();
-            auto barHeight = [&](int x) {
-                int pixels=0;
-                for (int y=0; y<30; ++y) {
-                    const QColor c=bars.pixelColor(x,y);
-                    if (c.blue()-c.red()>35) ++pixels;
-                }
-                return pixels;
-            };
-            // Right-aligned 100%, 0%, 50% and the current 37% reading.
-            if (barHeight(35)!=26 || barHeight(38)!=0 || barHeight(41)!=13 ||
-                barHeight(43)!=0 || barHeight(44)!=10 || barHeight(45)!=10)
-                qFatal("bar chart scale, gap or current value");
-            click(20);
-            if (!root->property("ringOpen").toBool()) qFatal("bar chart click");
-            click(65);
-            if (root->property("ringOpen").toBool()) qFatal("bar chart readout click");
-            root->setProperty("bars",false);
             root->setProperty("direction",-1);
             QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(130,7));
             if (root->property("direction").toInt()!=1) qFatal("top row upload sort");
             QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(130,23));
             if (root->property("direction").toInt()!=0) qFatal("bottom row download sort");
             root->setProperty("stacked",false);
-            qInfo("Compact ring, CPU line and bar charts, and network controls passed");
+            qInfo("Compact ring, CPU chart and network controls passed");
+        });
+    }
+    if (QString(argv[2])=="meters") {
+        QTimer::singleShot(250,[&]{
+            auto *root=view.rootObject();
+            if (view.size()!=QSize(32,30)) qFatal("expected two compact meters");
+            auto checkMarkers = [&](int cpuY, int ramY) {
+                const auto image = view.grabWindow();
+                for (int x=0; x<32; ++x) {
+                    for (int y=0; y<30; ++y) {
+                        const QColor c=image.pixelColor(x,y);
+                        const bool marker=c.red()-c.blue()>80;
+                        const bool expected=x%16>=1 && x%16<=14 && y==(x<16 ? cpuY : ramY);
+                        if (marker!=expected) qFatal("incorrect marker at %d,%d",x,y);
+                    }
+                }
+            };
+            checkMarkers(14,17);
+            QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(1,15));
+            if (root->property("opened").toString()!="cpu") qFatal("CPU meter click");
+            QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(30,15));
+            if (root->property("opened").toString()!="ram") qFatal("memory meter click");
+            QTest::mouseClick(&view,Qt::MiddleButton,Qt::NoModifier,QPoint(21,15));
+            if (root->property("launches").toInt()!=1) qFatal("meter middle click");
+            root->setProperty("cpu",0);
+            root->setProperty("ram",100);
+            QTest::qWait(70);
+            checkMarkers(28,1);
+            const auto full = view.grabWindow();
+            if (full.pixelColor(8,15).lightness() <= full.pixelColor(24,15).lightness())
+                qFatal("meter fill direction");
+            root->setProperty("cpu",-1);
+            QTest::qWait(70);
+            checkMarkers(-1,1);
+            root->setProperty("cpu",52);
+            root->setProperty("ram",41);
+            qInfo("Independent usage meters, limits, missing data and clicks passed");
         });
     }
     if (QString(argv[2])=="trend") {
