@@ -38,7 +38,7 @@ def add(a,b):
     return [a[0]+b[0], a[1]+b[1]]
 
 
-def valid_state(state):
+def normalize_state(state):
     def pair(value):
         return (isinstance(value, list) and len(value) == 2 and
                 all(type(n) is int and 0 <= n < 2**128 for n in value))
@@ -46,7 +46,7 @@ def valid_state(state):
     if not isinstance(state, dict) or not isinstance(state.get("date"), str):
         return False
     try:
-        datetime.strptime(state["date"], "%Y-%m-%d")
+        state["date"] = datetime.strptime(state["date"], "%Y-%m-%d").date().isoformat()
     except ValueError:
         return False
     if not isinstance(state.get("boot"), str) or not all(pair(state.get(k)) for k in ("today", "month")):
@@ -76,7 +76,7 @@ class Traffic:
                 return {}
             try:
                 state = json.loads(raw)
-                if valid_state(state):
+                if normalize_state(state):
                     return state
             except (ValueError, RecursionError):
                 pass

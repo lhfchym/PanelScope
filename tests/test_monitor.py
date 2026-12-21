@@ -41,6 +41,17 @@ class Counters(unittest.TestCase):
         self.c.save()
         self.assertEqual(self.file.read_bytes(), b"invalid")
 
+    def test_unpadded_dates_preserve_daily_and_monthly_totals(self):
+        self.sample("2026-01-02", [12, 50])
+        self.sample("2026-01-02", [22, 70])
+        self.c.state["date"] = "2026-1-2"
+        self.c.save()
+        self.c = Traffic(self.file)
+        self.sample("2026-01-02", [22, 70])
+        self.assertEqual(self.c.state["date"], "2026-01-02")
+        self.assertEqual(self.c.state["today"], [10, 20])
+        self.assertEqual(self.c.state["month"], [10, 20])
+
     def test_restart(self):
         self.sample("2026-12-19",[5000,100])
         self.assertEqual(self.c.state["today"],[0,0])
