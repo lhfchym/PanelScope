@@ -16,6 +16,7 @@ KLocalizedQmlContext {
         case "gpu-absent": return i18n("No GPU detected")
         case "gpu-unsupported": return i18n("No supported graphics driver detected.")
         case "gpu-permission": return i18n("GPU counter permission denied")
+        case "gpu-details": return i18n("Could not read GPU process details")
         case "gpu-counters": return i18n("GPU usage counter unavailable")
         case "gpu-offline": return i18n("GPU offline. Waiting for new data…")
         default: return ""

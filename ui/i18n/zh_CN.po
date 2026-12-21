@@ -715,3 +715,6 @@ msgstr "显卡回放"
 
 msgid "Looping recording · Client names and IDs are simulated."
 msgstr "正在循环回放，进程名和编号均为模拟值。"
+
+msgid "Could not read GPU process details"
+msgstr "无法读取显卡进程详情"

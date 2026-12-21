@@ -32,7 +32,8 @@ def ranking(engine):
     panel = component.createWithInitialProperties({"mode": "net", "opened": False})
     feed = next(item for item in panel.children() if item.property("mode") == "net"
                 and item.property("snapshot") is not None)
-    for failure in ({"issue": "helper-failed", "error": True}, {"unavailable": True}, None):
+    for failure in ({"issue": "helper-failed", "error": True}, {"unavailable": True},
+                    {"issue": "gpu-details", "ready": False}, None):
         feed.setProperty("snapshot", {"rows": [["old", 1, 10, 20]]})
         panel.setProperty("hold", ["old"])
         panel.setProperty("expandedName", "old")

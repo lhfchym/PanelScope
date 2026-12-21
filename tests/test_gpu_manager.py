@@ -64,6 +64,7 @@ class GPUContract(unittest.TestCase):
         self.assertEqual(self.gpu.summary()["history"], [[12]])
         self.driver.details.side_effect = PermissionError
         self.assertEqual(self.gpu.snapshot(str)["rows"], [])
+        self.assertEqual(self.gpu.snapshot(str)["issue"], "gpu-permission")
         self.driver.sample.side_effect = OSError
         self.gpu.tick()
         self.assertEqual(self.gpu.summary(), {})

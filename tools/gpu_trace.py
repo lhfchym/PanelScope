@@ -36,7 +36,12 @@ def metric(value, maximum):
 def validate_frame(frame, version):
     if frame is None:  # device offline
         return
-    require(isinstance(frame, dict) and frame.keys() == {*LIMITS, *FLAGS, "engines", "rows"})
+    require(isinstance(frame, dict))
+    fields = {*LIMITS, *FLAGS, "engines", "rows"}
+    if "issue" in frame:
+        require(version == 2 and frame["issue"] in ("gpu-permission", "gpu-details"))
+        fields.add("issue")
+    require(frame.keys() == fields)
     require(all(type(frame[k]) is bool for k in FLAGS))
     require(all(metric(frame[k], limit) for k, limit in LIMITS.items()))
     engines = frame["engines"]
@@ -86,6 +91,8 @@ def redact(snapshot, aliases, groups):
     if snapshot.get("unavailable"):
         return None
     frame = {key: snapshot[key] for key in (*LIMITS, *FLAGS)}
+    if snapshot.get("issue"):
+        frame["issue"] = snapshot["issue"]
     frame["engines"] = {key: value for key, value in snapshot["engines"] if key in ENGINES}
     rows = sorted(snapshot["rows"], key=lambda row: (row[2] or 0, row[3] or 0), reverse=True)
     # Both dictionaries live only during this recording. Names and PIDs
@@ -161,7 +168,7 @@ class ReplayCard:
         rows = [(process_name(row[3] if len(row) == 4 else row[0]), *row[:3]) for row in f["rows"]]
         return Details(rows=rows, engines=list(f["engines"].items()), ready=f["ready"],
                        hot=f["hot"], mem_temp=f["memTemp"], cap=f["cap"], fan=f["fan"],
-                       core_mhz=f["coreMHz"], mem_mhz=f["memMHz"])
+                       core_mhz=f["coreMHz"], mem_mhz=f["memMHz"], issue=f.get("issue", ""))
 
 
 class Replay:

@@ -77,6 +77,16 @@ class Nvidia(unittest.TestCase):
         clock.return_value += 3_000_000_000
         self.assertIsNone(self.pool.snapshot("gpu", str)["rows"][0][2])
 
+    def test_detail_loss_does_not_mask_summary_or_look_like_warmup(self):
+        old = self.api.values["GraphicsRunningProcesses"]
+        self.api.values["GraphicsRunningProcesses"] = Error(15)
+        result = self.pool.snapshot("gpu", str)
+        self.assertEqual(result["issue"], "gpu-details")
+        self.assertEqual(result["rows"], [])
+        self.assertEqual(result["usage"], 35)
+        self.api.values["GraphicsRunningProcesses"] = old
+        self.assertFalse(self.pool.snapshot("gpu", str)["issue"])
+
     def test_old_driver_process_fallback(self):
         self.api.values.update(GraphicsRunningProcesses=Error(13),
                                GraphicsRunningProcesses_v2=[Record(pid=22, usedGpuMemory=234)])

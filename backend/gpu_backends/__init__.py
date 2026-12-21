@@ -89,9 +89,10 @@ class GPUManager:
             return {"unavailable": True, "rows": [], "history": []}
         try:
             extra = self.backend.details(process_name)
-        except OSError:
-            extra = Details()
+        except OSError as exc:
+            extra = Details(issue="gpu-permission" if isinstance(exc, PermissionError) else "gpu-details")
         return dict(self._data(60), rows=extra.rows, engines=extra.engines, ready=extra.ready,
+                    issue=extra.issue,
                     hot=extra.hot, memTemp=extra.mem_temp, cap=extra.cap, fan=extra.fan,
                     coreMHz=extra.core_mhz, memMHz=extra.mem_mhz)
 

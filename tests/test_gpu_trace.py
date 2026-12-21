@@ -112,6 +112,16 @@ class Recording(unittest.TestCase):
             with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
                 arguments(["--replay", str(self.path), *flags])
 
+    def test_detail_error_code_is_preserved_but_text_is_rejected(self):
+        frame = self.data["cards"][0]["frames"][0]
+        frame.update(issue="gpu-details", rows=[], ready=False)
+        replay = trace.Replay(trace.validate(self.data), 0)
+        replay.tick()
+        self.assertEqual(replay.snapshot("gpu")["issue"], "gpu-details")
+        frame["issue"] = "private"
+        with self.assertRaises(ValueError):
+            trace.validate(self.data)
+
     def test_untrusted_recordings(self):
         for change in (dict(usage=-1), dict(usage=True), dict(watts=float("nan")),
                        dict(temp=float("inf")), dict(name="private"), dict(rows=[["name", 1, 5]]),

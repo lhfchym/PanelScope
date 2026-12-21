@@ -37,6 +37,7 @@ class Details:
     fan: Optional[int] = None
     core_mhz: Optional[float] = None
     mem_mhz: Optional[float] = None
+    issue: str = ""
 
 
 class Backend(Protocol):
