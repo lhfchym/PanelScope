@@ -47,13 +47,19 @@ the initial totals period. Process rankings always cover the whole machine
 and use KiB/s in automatic mode. Existing aggregate counters are preserved.
 Per-interface daily and monthly counters start when first recorded.
 
+CPU and Memory can each show a ring or a 24-second line chart with a
+readout. CPU temperature is optional. Missing sensors show a dash.
+CPU process percentages can use the whole machine or one logical CPU
+as 100%. Memory can show a percentage or used capacity (abbreviated
+inside the ring). Graphs always show the utilization percentage.
+
 ## Controls and data
 
 - Click a widget to open details. Middle-click launches Plasma System Monitor.
   The network arrows choose download or upload sorting. Click the totals row
   to cycle through interface counters, today and this month.
 - Expand a process group to see individual PIDs. Hovering holds the order.
-  CPU percentages use all logical processors. Per-process memory estimates
+  The CPU panel always uses all logical processors. Per-process memory estimates
   private resident pages. System memory uses MemTotal minus MemAvailable.
 - The GPU graph shows core utilization and VRAM percentage over 24 seconds.
   The two readouts show core percentage and used GiB. Per-process GPU usage

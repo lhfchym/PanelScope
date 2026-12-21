@@ -99,13 +99,16 @@ class System:
         self.times = times
         self.memory = mem_info()
 
+    def temperature(self):
+        raw = read(self.temp) if self.temp else ""
+        return round(int(raw)/1000) if raw.isdecimal() else None
+
     def snapshot(self, mode):
         rows = self.processes.sample(mode, max(1, len(self.cores)-1))
         if mode == "ram":
             return dict(self.memory, rows=rows)
         mhz = [float(line.split(":")[1]) for line in read("/proc/cpuinfo").splitlines()
                if line.startswith("cpu MHz")]
-        raw = read(self.temp) if self.temp else ""
         return dict(rows=rows, usage=self.cores[0], cores=self.cores[1:], load=os.getloadavg(),
                     ghz=sum(mhz)/max(1, len(mhz))/1000,
-                    temp=round(int(raw)/1000) if raw.isdecimal() else 0)
+                    temp=self.temperature())

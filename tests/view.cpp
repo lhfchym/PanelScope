@@ -34,13 +34,19 @@ int main(int argc,char **argv) {
             if (root->property("launches").toInt()!=2) qFatal("middle click");
             root->setProperty("stacked",true);
             QTest::qWait(50);
+            click(65);
+            if (!root->property("ringOpen").toBool()) qFatal("CPU temperature readout click");
+            click(20);
+            if (root->property("ringOpen").toBool()) qFatal("CPU chart click");
+            click(65,Qt::MiddleButton);
+            if (root->property("launches").toInt()!=3) qFatal("CPU chart middle click");
             root->setProperty("direction",-1);
-            QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(80,7));
+            QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(130,7));
             if (root->property("direction").toInt()!=1) qFatal("top row upload sort");
-            QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(80,23));
+            QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(130,23));
             if (root->property("direction").toInt()!=0) qFatal("bottom row download sort");
             root->setProperty("stacked",false);
-            qInfo("Compact ring and network controls passed");
+            qInfo("Compact ring, CPU chart and network controls passed");
         });
     }
     if (QString(argv[2])=="trend") {

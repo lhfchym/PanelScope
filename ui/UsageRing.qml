@@ -7,6 +7,7 @@ Item {
     property color foreground: Kirigami.Theme.textColor
     property color accent: "#4464ac"
     property real value: -1
+    property string label: value < 0 ? "—" : Math.round(value)+"%"
     property bool expanded: false
     signal toggleRequested(bool open)
     signal monitorRequested()
@@ -42,7 +43,11 @@ Item {
     }
     Text {
         anchors.centerIn: parent
-        text: ring.value < 0 ? "—" : Math.round(ring.value)+"%"
+        text: ring.label
+        width: Math.max(1, dial.width - 7)
+        horizontalAlignment: Text.AlignHCenter
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 8
         font.pixelSize: text.length > 3 ? 9 : 11
         color: ring.foreground
     }

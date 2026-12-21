@@ -22,6 +22,11 @@ class MockTests(unittest.TestCase):
                 self.assertEqual(detail["history"][-25:], source.snapshot("gpuSummary")["history"])
             else:
                 self.assertEqual(detail["history"][-1], [compact[mode]])
+                summary = source.snapshot(mode+"Summary")
+                self.assertEqual(summary[mode], compact[mode])
+                self.assertEqual(summary["history"], detail["history"][-25:])
+                field = "temp" if mode == "cpu" else "used"
+                self.assertEqual(summary[field], detail[field])
 
     def test_profiles_and_scenarios(self):
         for profile in PROFILES:

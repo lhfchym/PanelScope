@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 DEST = ROOT / "build/stage/plasma/plasmoids"
 APPLETS = {
     "cpu": ("CPU", "CPU", "utilities-system-monitor"),
-    "memory": ("Memory", "内存", "media-memory"),
+    "memory": ("Memory", "内存", "memory"),
     "network": ("Network", "网络", "network-wired"),
     "gpu": ("GPU", "GPU", "video-display"),
 }
@@ -18,12 +18,16 @@ APPLETS = {
 COMMON = dict(refreshChoice=1, historyChoice=2, rankChoice=0,
               mergeProcesses=True, freezeRanking=True, middleClick=0)
 OPTIONS = {
+    "cpu": dict(systemStyle=0, showTemperature=False, cpuBasis=0),
+    "memory": dict(systemStyle=0, memoryUnit=0),
     "network": dict(interfaceName="", includeVirtual=False, rateUnit=0, digits=1,
                     uploadFirst=False, twoRows=False, defaultPeriod=0),
     "gpu": dict(gpuDevice="", gpuStyle=0, gpuReadout=True, gpuPercent=False,
                 coreColor="#4464ac", vramColor="#89501d", showEngines=True),
 }
 PAGES = {
+    "cpu": ("CPU", "utilities-system-monitor", "ConfigCpu"),
+    "memory": ("内存", "memory", "ConfigMemory"),
     "network": ("网络", "network-wired", "ConfigNetwork"),
     "gpu": ("显卡", "video-display", "ConfigGpu"),
 }

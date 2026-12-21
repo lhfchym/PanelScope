@@ -62,8 +62,10 @@ def exercise():
                 log = (lab / "session.log").read_text()
                 assert log.count("New-feed gpuSummary") >= 2
                 assert log.count("New-feed compact") >= 6
-                assert not re.search("error when loading applet|ReferenceError|TypeError|"
-                                     "Binding loop|Unable to assign|is not installed", log)
+                errors = [line for line in log.splitlines() if re.search(
+                    "error when loading applet|ReferenceError|TypeError|"
+                    "Binding loop|Unable to assign|is not installed", line)]
+                assert not errors, errors
                 run("stop")
             else:
                 assert first["panels"][0]["height"] == 44

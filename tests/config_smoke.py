@@ -1,6 +1,7 @@
 """Exercise Plasma's real configuration dialog in a disposable Bubblewrap session."""
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -28,7 +29,12 @@ EDIT = """
             let dialog = page
             while (dialog && !dialog.isConfigurationChanged) dialog = dialog.parent
             if (!dialog) throw new Error("Plasma configuration window missing")
-            dialog.grabToImage(result => result.saveToFile("/control/general.png"))
+            dialog.grabToImage(result => {
+                result.saveToFile("/control/general.png")
+                edit(dialog)
+            })
+        }
+        function edit(dialog) {
             if (page.cfg_refreshChoice !== 1) throw new Error("Unexpected default")
             page.cfg_refreshChoice = 0
             page.restoreDefaults()
@@ -45,6 +51,8 @@ EDIT = """
 
 
 SECTIONS = {
+    "cpu": ("ConfigCpu", {"systemStyle": 1, "showTemperature": True, "cpuBasis": 1}, 92),
+    "memory": ("ConfigMemory", {"systemStyle": 1, "memoryUnit": 1}, 116),
     "network": ("ConfigNetwork", {"interfaceName": "br0", "twoRows": True, "rateUnit": 3,
                                    "digits": 2, "uploadFirst": True, "defaultPeriod": 2}, 144),
     "gpu": ("ConfigGpu", {"gpuDevice": "mock1", "gpuStyle": 2, "gpuPercent": True,
@@ -64,6 +72,21 @@ DETAIL = """
                 const values = VALUES
                 for (let key of Object.keys(values)) page["cfg_"+key] = values[key]
                 if (!dialog.isConfigurationChanged()) throw new Error("Specific settings not dirty")
+                page.restoreDefaults()
+                if (dialog.isConfigurationChanged()) throw new Error("Reset of specific settings failed")
+                for (let key of Object.keys(values)) page["cfg_"+key] = values[key]
+                capture.start()
+            })
+        }
+    }
+    property Timer edited: Timer {
+        id: capture
+        interval: 350
+        onTriggered: {
+            let dialog = page
+            while (dialog && !dialog.isConfigurationChanged) dialog = dialog.parent
+            dialog.grabToImage(result => {
+                result.saveToFile("/control/NAME-edited.png")
                 dialog.saveConfig()
                 console.info("PanelScope-config-applied")
             })
@@ -84,6 +107,10 @@ def exercise(widget):
     original = inject("ui/main.qml", OPEN.replace('"gpu"', json.dumps(widget)))
     inject("ui/config/"+section+".qml", DETAIL.replace("NAME", widget).replace("VALUES", json.dumps(values)))
     inject("ui/config/ConfigGeneral.qml", EDIT)
+    feed = Path("ui/Feed.qml")
+    feed.write_text(feed.read_text().replace(
+        "snapshot = JSON.parse(reply.value)",
+        'snapshot = JSON.parse(reply.value)\n            console.info("PanelScope-feed", poll.mode, poll.refreshMs)'))
     child = subprocess.Popen(["./dev.sh", "desktop", "--headless", "--mock", "--scenario", "dual"])
     log = LAB/"session.log"
     try:
@@ -92,8 +119,16 @@ def exercise(widget):
             if "PanelScope-config-applied" in log.read_text():
                 break
             time.sleep(.1)
-        time.sleep(.5)
         assert "PanelScope-config-applied" in log.read_text()
+        expected = {"cpu": "cpuSummary", "memory": "ramSummary", "network": "netSummary:if:br0",
+                    "gpu": "gpuSummary:mock1"}[widget]
+        for _ in range(30):
+            if "PanelScope-feed "+expected+" 500" in log.read_text():
+                break
+            time.sleep(.1)
+        assert "PanelScope-feed "+expected+" 500" in log.read_text(), expected
+        live = json.loads(run("status").stdout)["panels"][0]["widgets"]
+        assert next(w["width"] for w in live if w["type"].endswith("."+widget)) == width, live
         Path("ui/main.qml").write_text(original)
         status = json.loads(run("reload").stdout)
         assert status["generation"] == 2
@@ -105,8 +140,8 @@ def exercise(widget):
             assert key+"="+value in cfg, key
         widgets = status["panels"][0]["widgets"]
         assert next(w["width"] for w in widgets if w["type"].endswith("."+widget)) == width
-        if widget == "gpu":
-            assert "mock1" in cfg
+        assert not re.search("error when loading applet|ReferenceError|TypeError|"
+                             "Binding loop|Unable to assign|is not installed", log.read_text())
         print(widget, "native configuration and persistence passed")
     finally:
         if child.poll() is None:
@@ -114,7 +149,7 @@ def exercise(widget):
         child.wait(timeout=12)
         if log.exists():
             for line in log.read_text().splitlines():
-                if any(x in line for x in ("qml:", ".qml", "KConfig")) and "portal" not in line:
+                if any(x in line for x in ("qml:", ".qml", "KConfig")) and "portal" not in line and "PanelScope-feed" not in line:
                     print(line)
         for image in (LAB/"control").glob("*.png"):
             (ROOT/"build").mkdir(exist_ok=True)

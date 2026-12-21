@@ -8,6 +8,20 @@ function bytes(n, digits=1) {
     return n.toFixed(u ? digits : 0) + " " + ["B","KiB","MiB","GiB","TiB"][u]
 }
 
+function compactCapacity(n) {
+    if (!Number.isFinite(n)) return "—"
+    let index = 0
+    while (n >= 1024 && index < 4) {
+        n /= 1024
+        ++index
+    }
+    return n.toFixed(n < 10 && index ? 1 : 0) + "BKMGT"[index]
+}
+
+function cpuPercent(value, coreCount, perCore) {
+    return (value * (perCore ? Math.max(1, coreCount) : 1)).toFixed(1) + "%"
+}
+
 function rateUnit(unit) {
     return ["", "KiB/s", "MiB/s", "Mbit/s"][unit] || "KiB/s"
 }

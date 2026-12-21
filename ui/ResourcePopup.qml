@@ -8,6 +8,7 @@ Rectangle {
     id: panel
     required property string mode
     property string query: mode
+    property bool perCore: false
     property bool showEngines: true
     property color firstColor: "#4464ac"
     property color secondColor: "#89501d"
@@ -139,7 +140,7 @@ Rectangle {
             height:panel.rh*2+6
             Kirigami.Icon {
                 source: panel.net ? "network-wired" : panel.gpu ? "video-display"
-                      : panel.cpu ? "utilities-system-monitor" : "media-memory"
+                      : panel.cpu ? "utilities-system-monitor" : "memory"
                 width:32; height:32
                 x:2
                 anchors.verticalCenter:parent.verticalCenter
@@ -197,7 +198,7 @@ Rectangle {
             Row {
                 id:head
                 Heading { index:0; caption:panel.net ? "整机进程 ("+Rank.rateUnit(panel.rateUnit)+")" : "进程" }
-                Heading { index:1; caption:panel.gpu ? "GPU" : panel.net ? "下载" : panel.cpu ? "整机占比" : "私有驻留" }
+                Heading { index:1; caption:panel.gpu ? "GPU" : panel.net ? "下载" : panel.cpu ? (panel.perCore ? "单核基准" : "整机占比") : "私有驻留" }
                 Heading { index:2; caption:panel.gpu ? (d.shared ? "共享内存" : "显存") : panel.net ? "上传" : "相对首位" }
             }
             ListView {
@@ -247,7 +248,8 @@ Rectangle {
                         minimumPixelSize:10
                         color:row.hot ? "white" : "#111"
                         text:panel.gpu ? (d.ready ? panel.gpuPercent(row.r.a) : "—")
-                            : panel.net ? Rank.rate(row.r.a, panel.rateUnit, panel.digits, true) : panel.cpu ? row.r.a.toFixed(1)+"%" : Rank.bytes(row.r.a)
+                            : panel.net ? Rank.rate(row.r.a, panel.rateUnit, panel.digits, true)
+                            : panel.cpu ? Rank.cpuPercent(row.r.a, panel.cores.length, panel.perCore) : Rank.bytes(row.r.a)
                     }
                     Label {
                         visible:panel.sortable

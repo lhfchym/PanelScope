@@ -36,6 +36,12 @@ class Collector:
             return self.gpu.snapshot(mode, process_name)
         if mode == "compact":
             return dict(zip(("cpu", "ram", "down", "up"), self.current))
+        if mode == "cpuSummary":
+            return dict(cpu=self.current[0], temp=self.system.temperature(),
+                        history=[[r[0]] for r in list(self.history)[-25:]])
+        if mode == "ramSummary":
+            return dict(ram=self.current[1], used=self.system.memory["used"],
+                        history=[[r[1]] for r in list(self.history)[-25:]])
         if mode == "netDevices":
             return self.network.catalog()
         if mode.startswith(("net:", "netSummary:")):

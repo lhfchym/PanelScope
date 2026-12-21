@@ -28,8 +28,13 @@ PlasmoidItem {
     Feed {
         id: summary
         refreshMs: root.refreshMs
-        mode: root.mode === "gpu" ? "gpuSummary" + root.deviceSuffix :
-              root.mode === "net" && root.deviceSuffix ? "netSummary" + root.deviceSuffix : "compact"
+        mode: {
+            if (root.mode === "gpu") return "gpuSummary" + root.deviceSuffix
+            if (root.mode === "net") return root.deviceSuffix ? "netSummary" + root.deviceSuffix : "compact"
+            if (root.prefs.systemStyle === 1 || (root.mode === "cpu" ? root.prefs.showTemperature : root.prefs.memoryUnit === 1))
+                return root.mode + "Summary"
+            return "compact"
+        }
         running: true
     }
     toolTipMainText: root.mode === "gpu" && info.name ? "GPU · " + info.name : Plasmoid.title
@@ -46,10 +51,15 @@ PlasmoidItem {
             return "↓ "+Rank.rate(info.down, prefs.rateUnit, prefs.digits)
                 +"　↑ "+Rank.rate(info.up, prefs.rateUnit, prefs.digits)
         }
-        return Number.isFinite(info[mode]) ? info[mode].toFixed(1)+"%" : "—"
+        if (!Number.isFinite(info[mode])) return "—"
+        const percent = info[mode].toFixed(1)+"%"
+        if (mode === "ram" && prefs.memoryUnit === 1) return percent+"　"+Rank.bytes(info.used)+" 已用"
+        if (mode === "cpu" && prefs.showTemperature && Number.isFinite(info.temp))
+            return percent+"　"+info.temp+" °C"
+        return percent
     }
     preferredRepresentation: compactRepresentation
-    compactRepresentation: mode === "gpu" ? gpuFace : mode === "net" ? networkFace : ringFace
+    compactRepresentation: mode === "gpu" ? gpuFace : mode === "net" ? networkFace : systemFace
     Component {
         id: gpuFace
         GpuTrend {
@@ -65,9 +75,13 @@ PlasmoidItem {
         }
     }
     Component {
-        id: ringFace
-        UsageRing {
-            value: root.info[root.mode] ?? -1
+        id: systemFace
+        SystemFace {
+            mode: root.mode
+            sample: root.info
+            chart: root.prefs.systemStyle === 1
+            capacity: root.mode === "ram" && root.prefs.memoryUnit === 1
+            temperature: root.mode === "cpu" && root.prefs.showTemperature
             expanded: root.expanded
             onToggleRequested: open => root.expanded = open
             onMonitorRequested: root.middleClick()
@@ -96,6 +110,7 @@ PlasmoidItem {
     }
     fullRepresentation: ResourcePopup {
         query: root.mode + root.deviceSuffix
+        perCore: cpu && root.prefs.cpuBasis === 1
         rateUnit: net ? root.prefs.rateUnit : 0
         digits: net ? root.prefs.digits : 1
         defaultPeriod: net ? root.prefs.defaultPeriod : 0

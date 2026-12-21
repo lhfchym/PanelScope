@@ -139,12 +139,13 @@ Rectangle {
                 }
                 Repeater {
                     model: ["cpu", "ram"]
-                    UsageRing {
+                    SystemFace {
                         required property string modelData
                         visible: settings.widget === "all" || settings.widget === modelData
                         height: strip.height
                         foreground: window.ink
-                        value: compact.snapshot[modelData] ?? -1
+                        mode: modelData
+                        sample: compact.snapshot
                         expanded: window.selected === modelData
                         onToggleRequested: window.showMetric(modelData)
                     }

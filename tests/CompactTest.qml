@@ -7,8 +7,11 @@ Row {
     property int direction: -1
     property bool ringOpen: false
     property int launches: 0
-    UsageRing {
-        value: 37
+    SystemFace {
+        mode: "cpu"
+        sample: ({cpu: 37, temp: 54, history: [[25],[31],[37]]})
+        chart: panel.stacked
+        temperature: panel.stacked
         expanded: panel.ringOpen
         onToggleRequested: open => panel.ringOpen = open
         onMonitorRequested: panel.launches++

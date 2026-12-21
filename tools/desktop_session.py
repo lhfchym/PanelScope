@@ -15,7 +15,9 @@ PANEL = ("org.kde.plasma.kickoff", "org.kde.plasma.taskmanager", "org.kde.plasma
          "org.panelscope.gpu", "org.panelscope.cpu", "org.panelscope.memory",
          "org.panelscope.network", "org.kde.plasma.digitalclock")
 LAYOUT = """
-var info = {desktops: desktops().length, wallpaper: desktops()[0].wallpaperPlugin, panels: []};
+// The D-Bus name can appear before Plasma creates the first desktop.
+var spaces = desktops();
+var info = {desktops: spaces.length, wallpaper: spaces.length ? spaces[0].wallpaperPlugin : "", panels: []};
 for (var panel of panels()) {
     var entry = {edge: panel.location, height: panel.height, widgets: []};
     for (var widget of panel.widgets()) {

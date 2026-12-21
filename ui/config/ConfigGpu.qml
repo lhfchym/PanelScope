@@ -55,7 +55,6 @@ KCM.SimpleKCM {
         }
         GpuTrend {
             Kirigami.FormData.label: "顶栏预览"
-            enabled: false
             height: 30
             style: page.cfg_gpuStyle
             showReadout: page.cfg_gpuReadout

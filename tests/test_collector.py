@@ -7,6 +7,24 @@ from backend.gpu_backends import GPUManager
 
 
 class Snapshots(unittest.TestCase):
+    def test_panel_graphs_are_lightweight(self):
+        with patch("backend.collector.Network"):
+            source = Collector(gpu=GPUManager(None))
+            source.network.rates = [0, 0]
+            with patch.object(source.system.processes, "sample") as processes:
+                source.tick()
+                source.history.extend([[i, 2*i, 0, 0] for i in range(30)])
+                source.system.temp = None
+                cpu = source.snapshot("cpuSummary")
+                ram = source.snapshot("ramSummary")
+                self.assertEqual(cpu["history"], [[i] for i in range(5, 30)])
+                self.assertEqual(ram["history"], [[2*i] for i in range(5, 30)])
+                self.assertEqual(cpu["cpu"], source.snapshot("compact")["cpu"])
+                self.assertIsNone(cpu["temp"])
+                self.assertEqual(ram["used"], source.system.memory["used"])
+                processes.assert_not_called()
+                source.close()
+
     def test_compact_and_on_demand_modes(self):
         with patch("backend.collector.Network") as network:
             source = Collector(gpu=GPUManager(None))
