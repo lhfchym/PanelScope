@@ -36,7 +36,14 @@ Rectangle {
     readonly property bool gpu: mode === "gpu"
     readonly property bool sortable: net || gpu
     readonly property var d: feed.snapshot
-    readonly property var rows: Rank.group(d.rows || [], sortable && upload, hold, expandedName, gpu, limit, merge)
+    readonly property bool sourceFailed: feed.failed || !!d.unavailable || !!d.error || !!d.issue
+    function resetRanking() {
+        hold = []
+        expandedName = ""
+    }
+    onSourceFailedChanged: if (sourceFailed) resetRanking()
+    onQueryChanged: resetRanking()
+    readonly property var rows: sourceFailed ? [] : Rank.group(d.rows || [], sortable && upload, hold, expandedName, gpu, limit, merge)
     readonly property var totals: [d.totals,d.today,d.month][period] || [undefined,undefined]
     readonly property var cores: d.cores || []
     readonly property int busiest: cores.length ? cores.indexOf(Math.max(...cores)) : -1
@@ -66,8 +73,7 @@ Rectangle {
     onOpenedChanged: {
         if (opened && net) period = defaultPeriod
         if (opened && list) list.positionViewAtBeginning()
-        hold = []
-        expandedName = ""
+        resetRanking()
         extra = false
     }
     function sortBy(up) {
@@ -218,7 +224,7 @@ Rectangle {
                 model:panel.rows.length
                 Controls.ScrollBar.vertical: Controls.ScrollBar { width:6; policy: list.contentHeight>list.height ? Controls.ScrollBar.AsNeeded : Controls.ScrollBar.AlwaysOff }
                 HoverHandler {
-                    onHoveredChanged: panel.hold = hovered && panel.freeze && (!panel.gpu || d.ready) ? panel.rows.filter(r=>!r.pid).map(r=>r.key) : []
+                    onHoveredChanged: panel.hold = hovered && panel.freeze && !panel.sourceFailed && (!panel.gpu || d.ready) ? panel.rows.filter(r=>!r.pid).map(r=>r.key) : []
                 }
                 Label {
                     anchors.centerIn:parent

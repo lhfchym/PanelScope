@@ -27,7 +27,35 @@ def thresholds(engine):
     print("Alert controls match settings in either assignment order")
 
 
+def ranking(engine):
+    component = load(engine, "ui/ResourcePopup.qml")
+    panel = component.createWithInitialProperties({"mode": "net", "opened": False})
+    feed = next(item for item in panel.children() if item.property("mode") == "net"
+                and item.property("snapshot") is not None)
+    for failure in ({"issue": "helper-failed", "error": True}, {"unavailable": True}, None):
+        feed.setProperty("snapshot", {"rows": [["old", 1, 10, 20]]})
+        panel.setProperty("hold", ["old"])
+        panel.setProperty("expandedName", "old")
+        if failure is None:
+            feed.setProperty("failed", True)
+        else:
+            feed.setProperty("snapshot", dict(failure, rows=[]))
+        assert panel.property("sourceFailed")
+        assert panel.property("rows").toVariant() == []
+        assert panel.property("hold").toVariant() == []
+        assert not panel.property("expandedName")
+        feed.setProperty("failed", False)
+        feed.setProperty("snapshot", {"rows": [["new", 2, 10, 20]]})
+        assert panel.property("rows").toVariant()[0]["name"] == "new"
+    panel.setProperty("hold", ["new"])
+    panel.setProperty("expandedName", "new")
+    panel.setProperty("query", "net:if:eth0")
+    assert not panel.property("hold").toVariant() and not panel.property("expandedName")
+    print("Errors and device switches clear frozen rankings")
+
+
 if __name__ == "__main__":
     app = QGuiApplication([])
     engine = QQmlEngine()
     thresholds(engine)
+    ranking(engine)
