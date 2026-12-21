@@ -90,7 +90,15 @@ def estimate(current, previous, elapsed):
                 continue
             last, base, count = old.counters[engine]
             interval = elapsed if total is None else total - base
-            if interval <= 0 or busy < last or count != capacity:
+            if interval == 0 and count == capacity:
+                client.counters[engine] = old.counters[engine]
+                continue
+            if interval <= 0 or count != capacity:
+                continue
+            if busy < last:
+                # Keep the previous busy count in the next baseline while
+                # advancing the Xe clock. A clock reset starts a new epoch.
+                client.counters[engine] = (last, total, capacity)
                 continue
             value = 100 * (busy - last) / (interval * capacity)
             loads[pid][engine] += value

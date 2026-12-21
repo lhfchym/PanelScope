@@ -49,6 +49,21 @@ drm-resident-vram1: 3 KiB""")
         for old in (sample(3000, 100), sample(1000, 1100), sample(4000, 100)):
             self.assertIsNone(intel.estimate({1: sample(3000, 1050)}, {1: old}, SECOND)[0])
 
+    def test_transient_counter_regression_and_new_clock(self):
+        for xe in (False, True):
+            previous = {}
+            loads = []
+            for i, ms in enumerate((900, 100, 900, 1000), start=1):
+                total = i * SECOND if xe else None
+                current = {1: intel.Client(3, None, 0, {"gfx": (ms*10**6, total, 1)})}
+                loads.append(intel.estimate(current, previous, SECOND)[0])
+                previous = current
+            self.assertEqual(loads, [None, None, 0, 10])
+        reset = {1: intel.Client(3, None, 0, {"gfx": (0, 0, 1)})}
+        self.assertIsNone(intel.estimate(reset, previous, SECOND)[0])
+        next_frame = {1: intel.Client(3, None, 0, {"gfx": (100000000, SECOND, 1)})}
+        self.assertEqual(intel.estimate(next_frame, reset, SECOND)[0], 10)
+
     def test_invalid_or_reused_descriptors_and_missing_data(self):
         one = raw("i915", 8, "drm-engine-render: 1000 ns")
         for invalid in ("", one.replace(PCI, "other"), one.replace("i915", "xe"),

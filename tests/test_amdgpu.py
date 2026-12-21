@@ -38,6 +38,17 @@ class Clients(unittest.TestCase):
         self.assertEqual(rows,[(22,20,vram)])
         self.assertEqual(calculate(snap,{},10**9,True)[0],[(22,0,vram)])
 
+    def test_transient_regression_does_not_recount_work(self):
+        old = {}
+        loads = []
+        for ms in (900, 100, 900, 1000):
+            current = {"a": (2, 10, {"gfx": ms*10**6})}
+            _, totals = calculate(current, old, 10**9, False)
+            loads.append(totals.get("gfx"))
+            old = current
+        self.assertEqual(loads, [None, 0, 0, 10])
+        self.assertFalse(calculate({"a": (3, 0, {"gfx": 2*10**9})}, old, 10**9, False)[1])
+
     def test_counter_reset_and_parallel_engines(self):
         prev={"a":(2,0,{"gfx":90000000}),"b":(2,0,{})}
         now={"a":(2,123,{"gfx":100,"dec":200000000}),"b":(2,40,{"enc":300000000})}

@@ -37,13 +37,17 @@ def calculate(current, previous, elapsed_ns, unified):
     for cid, (pid, vram, counters) in current.items():
         proc = by_pid[pid]
         proc[0] += vram
-        if cid not in previous or elapsed_ns <= 0:
+        if cid not in previous or previous[cid][0] != pid or elapsed_ns <= 0:
             continue
         before = previous[cid][2]
         for key, value in counters.items():
             # VCN 4 shares the same queue for hardware decode and encode.
             engine = "video" if unified and key in ("enc", "dec", "vcn") else key
-            change = max(0, value - before.get(key, 0))
+            # DRM may briefly report a smaller cumulative value. The caller
+            # retains current as its next baseline, so preserve the high mark.
+            last = before.get(key, 0)
+            counters[key] = max(last, value)
+            change = counters[key] - last
             proc[1][engine] += change
             totals[engine] += change
 
