@@ -4,23 +4,13 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import time
 
 from gi.repository import GLib
 
+from .doctor import network_helper
 from .system import process_name, read
-
-
-def network_helper():
-    name = "ksgrd_network_helper"
-    for folder in ("libexec/ksysguard", "lib*/libexec/ksysguard",
-                   "lib/*/libexec/ksysguard", "lib*/ksysguard", "libexec"):
-        for path in Path("/usr").glob(folder + "/" + name):
-            if path.is_file() and os.access(path, os.X_OK):
-                return str(path)
-    return shutil.which(name) or name
 
 
 HELPER = network_helper()

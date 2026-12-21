@@ -4,8 +4,17 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data"
-systemctl() { [[ "$1" == --user ]]; }
-export -f systemctl
+mkdir "$tmp/bin"
+export PATH="$tmp/bin:$PATH"
+cat >"$tmp/bin/systemctl" <<'STUB'
+#!/bin/bash
+[[ "$1" == --user ]]
+STUB
+chmod +x "$tmp/bin/systemctl"
+./install.sh --check
+test ! -e "$XDG_DATA_HOME"
+test ! -e "$XDG_CONFIG_HOME"
+test ! -e "$HOME"
 base="$XDG_DATA_HOME/plasma/plasmoids"
 mkdir -p "$base/org.panelscope.network"
 if ./install.sh; then exit 1; fi

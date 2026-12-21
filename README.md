@@ -19,6 +19,13 @@ gettext (`msgfmt`) to build and use the shared translation catalog. Process traf
 `ksgrd_network_helper` with the permissions supplied by your distribution.
 GPU metrics require AMDGPU sysfs counters. Other widgets work without a GPU.
 
+Run `./install.sh --check` for a read-only preflight. Installation also runs
+these checks before writing files. Missing required Python or Qt modules
+and an unreachable user service manager stop installation. The AMDGPU and
+network helper checks are advisory. A file capability is a hint, and actual
+traffic visibility depends on the session. An inactive collector is expected
+on a new installation.
+
 Run `./install.sh` from a checkout, then search for **PanelScope** in Add Widgets.
 The script installs four packages in the user data directory and enables
 `panelscope.service`. It leaves existing panel layouts and KDE widgets alone.

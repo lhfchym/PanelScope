@@ -1,0 +1,101 @@
+"""Read-only installation checks. Keep imports usable before dependencies exist."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import sysconfig
+
+
+QML = ("QtQuick", "QtQuick.Layouts", "QtQuick.Controls", "QtQuick.Dialogs",
+       "org.kde.ki18n", "org.kde.kirigami", "org.kde.kcmutils", "org.kde.kquickcontrols",
+       "org.kde.plasma.core", "org.kde.plasma.configuration", "org.kde.plasma.plasmoid",
+       "org.kde.plasma.plasma5support", "org.kde.plasma.workspace.dbus")
+
+
+def run(*args):
+    try:
+        return subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              timeout=4, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def qml_roots():
+    dirs = os.environ.get("QML_IMPORT_PATH", "").split(os.pathsep)
+    dirs.append(run("qtpaths6", "--query", "QT_INSTALL_QML"))
+    arch = sysconfig.get_config_var("MULTIARCH")
+    dirs.extend(f"{prefix}/{lib}/qt6/qml" for prefix in ("/usr", "/usr/local")
+                for lib in ("lib", "lib64", f"lib/{arch}"))
+    return [Path(d) for d in dirs if d and Path(d).is_absolute()]
+
+
+def network_helper():
+    name = "ksgrd_network_helper"
+    for folder in ("libexec/ksysguard", "lib*/libexec/ksysguard",
+                   "lib/*/libexec/ksysguard", "lib*/ksysguard", "libexec"):
+        for path in Path("/usr").glob(folder + "/" + name):
+            if path.is_file():
+                return str(path)
+    return shutil.which(name) or name
+
+
+def helper_status(path):
+    if not os.path.isfile(path):
+        return "missing"
+    if not os.access(path, os.X_OK):
+        return "permission"
+    try:
+        # Linux file capabilities, low permitted word. Other grant mechanisms
+        # are possible, so an absent flag only produces an advisory.
+        data = os.getxattr(path, "security.capability")
+        if int.from_bytes(data[4:8], "little") & (1 << 13):
+            return "cap_net_raw"
+    except OSError:
+        pass
+    return "unverified"
+
+
+def inspect():
+    required = {"Python >= 3.9": sys.version_info >= (3, 9)}
+    for name in ("dbus", "gi.repository.GLibUnix", "gi.repository.GLib"):
+        try:
+            __import__(name)
+            required[name] = True
+        except (ImportError, ValueError, OSError):
+            required[name] = False
+    for tool in ("plasmashell", "msgfmt", "systemctl"):
+        required[tool] = bool(shutil.which(tool))
+    required["systemd --user"] = run("systemctl", "--user", "show", "-p", "Version", "--value") is not None
+    roots = qml_roots()
+    for module in QML:
+        required[module] = any((root/module.replace(".", "/")/"qmldir").is_file() for root in roots)
+    from .gpu_backends import amdgpu
+    return dict(required=required, network=helper_status(network_helper()),
+                gpu=bool(amdgpu.probe()), service=run("systemctl", "--user", "is-active",
+                                                      "panelscope.service") == "active")
+
+
+def report(data):
+    missing = [key for key, value in data["required"].items() if not value]
+    zh = (os.getenv("LANGUAGE") or os.getenv("LC_ALL") or os.getenv("LC_MESSAGES")
+          or os.getenv("LANG", "")).startswith("zh")
+    if missing:
+        print(("缺少必需项 " if zh else "Missing requirements ") + ", ".join(missing), file=sys.stderr)
+    else:
+        print("必需依赖检查通过" if zh else "Required dependencies found")
+    print("panelscope.service " + ("active" if data["service"] else "inactive / not installed"))
+    print("ksgrd_network_helper " + data["network"])
+    if data["network"] != "cap_net_raw":
+        print("请检查发行版提供的进程流量工具和权限。网卡统计仍可使用。" if zh else
+              "Check the distribution's helper and permissions. Interface totals still work.")
+    if not data["gpu"]:
+        print("未检测到可读取的 AMDGPU，其他组件仍可使用。" if zh else
+              "No readable AMDGPU card. Other widgets still work.")
+    else:
+        print("AMDGPU OK")
+    return int(bool(missing))
+
+
+if __name__ == "__main__":
+    sys.exit(report(inspect()))

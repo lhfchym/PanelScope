@@ -16,6 +16,11 @@ systemd 用户会话，以及带 dbus-python 和 PyGObject（含 GLibUnix）的�
 进程流量依赖发行版配置好权限的 KDE 工具 `ksgrd_network_helper`。
 GPU 组件需要 AMDGPU 驱动提供 sysfs 计数器，其他组件可独立使用。
 
+运行 `./install.sh --check` 可只读检查环境。安装前也会自动检查，缺少必需依赖或
+无法访问 systemd 用户会话时停止。首次安装时服务未运行是正常现象。
+显卡或进程流量工具不可用仅提示，不阻止安装。工具权限检查读取文件能力，
+实际能否统计进程流量取决于当前会话。
+
 在源码目录执行 `./install.sh`，然后在“添加部件”中搜索 **PanelScope**。
 脚本将四个组件安装到当前用户的数据目录，并启用 `panelscope.service`。
 原有桌面组件和面板布局保持不变。遇到缓存问题时，可注销后重新登录。
