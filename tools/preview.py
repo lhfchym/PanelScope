@@ -18,7 +18,8 @@ def arguments(argv):
     parser.add_argument("--mock", action="store_true", help="use synthetic data for every widget")
     parser.add_argument("--mock-gpu", choices=PROFILES, help="implies --mock")
     parser.add_argument("--scenario", choices=SCENARIOS, help="GPU test case, implies --mock")
-    parser.add_argument("--device", type=int, choices=(0, 1), default=0, help="device in dual scenario")
+    parser.add_argument("--replay", type=Path, help="loop a local gpu-capture recording")
+    parser.add_argument("--device", type=int, default=0, help="device index in replay or dual scenario")
     parser.add_argument("--theme", choices=("classic", "dark"), default="classic", help="panel background")
     parser.add_argument("--panel-height", type=int, default=30, metavar="PX")
     parser.add_argument("--expand", action="store_true", help="start with details expanded")
@@ -26,19 +27,33 @@ def arguments(argv):
     args = parser.parse_args(argv)
     if not 24 <= args.panel_height <= 56:
         parser.error("panel height must be between 24 and 56 pixels")
-    if args.device and args.scenario != "dual":
-        parser.error("--device 1 requires --scenario dual")
+    if args.replay is not None:
+        from .gpu_trace import load
+        if args.widget not in ("all", "gpu") or args.mock or args.mock_gpu or args.scenario:
+            parser.error("replay requires GPU preview without simulated data")
+        args.widget = "gpu"
+        try:
+            args.replay = load(args.replay)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+        if not 0 <= args.device < len(args.replay["cards"]):
+            parser.error("device index outside recording")
+    elif args.device not in (0, 1) or (args.device and args.scenario != "dual"):
+        parser.error("use --device 0 or --scenario dual --device 1")
     if args.screenshot and args.screenshot.exists():
         parser.error("screenshot already exists")
     return args
 
 
-def collect(pipe, profile, scenario, device, state):
+def collect(pipe, profile, scenario, device, state, replay):
     os.environ["XDG_STATE_HOME"] = state
     from gi.repository import GLib
     from backend.service import serve
 
-    if profile is None:
+    if replay is not None:
+        from .gpu_trace import Replay
+        source = Replay(replay, device)
+    elif profile is None:
         from backend.collector import Collector
         source = Collector()
     else:
@@ -88,7 +103,7 @@ def create_view(args, profile, sender, worker):
     context = view.rootContext()
     context.setContextProperty("controls", controls)
     context.setContextProperty("settings", dict(
-        widget=MODES[args.widget], simulated=profile is not None,
+        widget=MODES[args.widget], simulated=profile is not None, replay=args.replay is not None,
         profiles=list(PROFILES), profile=profile or "amd",
         scenarios=list(SCENARIOS), scenario=args.scenario or "normal", device=args.device,
         dark=args.theme == "dark", panelHeight=args.panel_height, expand=args.expand))
@@ -138,7 +153,7 @@ def session(args):
         os.environ["XDG_DATA_DIRS"] = state + ":" + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share")
         receiver, sender = ctx.Pipe(duplex=False)
         worker = ctx.Process(target=collect, args=(
-            receiver, profile, args.scenario or "normal", args.device, state))
+            receiver, profile, args.scenario or "normal", args.device, state, args.replay))
         worker.start()
         receiver.close()
         try:

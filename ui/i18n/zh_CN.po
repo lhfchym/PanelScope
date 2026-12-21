@@ -709,3 +709,9 @@ msgstr "NVIDIA 驱动或 NVML 不可用"
 
 msgid "Video enhance"
 msgstr "视频增强"
+
+msgid "GPU replay"
+msgstr "显卡回放"
+
+msgid "Looping recording · Client names and IDs are simulated."
+msgstr "正在循环回放，进程名和编号均为模拟值。"

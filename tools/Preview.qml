@@ -17,7 +17,7 @@ Rectangle {
         && !compact.failed && !graphics.failed
     readonly property bool dual: settings.scenarios[scenario.currentIndex] === "dual"
 
-    Feed { id: compact; running: true; mode: "compact" }
+    Feed { id: compact; running: !settings.replay; mode: "compact" }
     Feed { id: graphics; running: true; mode: "gpuSummary" }
 
     function showMetric(metric, up = false) {
@@ -65,7 +65,7 @@ Rectangle {
             Caption {
                 text: ({cpu:"CPU", ram:Tr.i18n("Memory"), net:Tr.i18n("Network"), gpu:"GPU", all:Tr.i18n("All widgets")})[settings.widget]
             }
-            Caption { text: settings.simulated ? Tr.i18n("Simulated") : Tr.i18n("Live"); color: "#784118"; font.bold: true }
+            Caption { text: settings.replay ? Tr.i18n("GPU replay") : settings.simulated ? Tr.i18n("Simulated") : Tr.i18n("Live"); color: "#784118"; font.bold: true }
             Item { Layout.fillWidth: true }
             Caption { text: Tr.i18n("Panel height") }
             C.SpinBox {
@@ -204,7 +204,8 @@ Rectangle {
         }
         Caption {
             Layout.margins: 8
-            text: window.selected ? Tr.i18n("Select a widget or click a process group to see its PIDs.")
+            text: settings.replay ? Tr.i18n("Looping recording · Client names and IDs are simulated.")
+                : window.selected ? Tr.i18n("Select a widget or click a process group to see its PIDs.")
                                   : Tr.i18n("Click a widget or network arrow for details.")
         }
     }

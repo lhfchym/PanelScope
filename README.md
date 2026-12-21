@@ -167,6 +167,33 @@ or close details. The preview does not launch applications on middle click.
 options. To exercise the preview and its controls, run `bash tests/preview.sh`
 with PyQt6 QtTest installed.
 
+### Record and replay GPU samples
+
+From a checkout on the test machine, run a workload and capture 1–60 seconds
+of readings. This works without installing the widgets. Allow two extra
+seconds for the first counter deltas.
+
+```bash
+mkdir -p build
+./dev.sh gpu-capture --samples 15 --output build/gpu-sample.json
+./dev.sh preview gpu --replay build/gpu-sample.json --device 0 --expand
+```
+
+Omit `--output` to create a unique file under `build/`. A specified directory
+must already exist. The command prints the local path and device indices.
+It creates a private file, never overwrites a file and sends nothing.
+Review the JSON before sharing it. Version 1 stores the driver family,
+normalized sensor and engine values, availability flags and up to 64 busy
+clients per card per second. Temporary client numbers replace real PIDs.
+The capture excludes names, PCI addresses, timestamps, paths and raw logs.
+Memory capacity and workload patterns may still reveal hardware characteristics.
+
+Preview loops the samples on a private D-Bus session with no GPU probe.
+It exercises the charts, missing values, sorting and details. It cannot
+verify a driver's raw counters or reproduce access failures on the original
+machine. For hardware feedback, include the driver version, workload type
+and any differences you observed in a separate note.
+
 ## Nested KDE test desktop
 
 On Wayland run `./dev.sh desktop --mock` to open a separate KWin window with

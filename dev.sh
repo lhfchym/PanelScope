@@ -5,6 +5,9 @@ case ${1:---help} in
     diagnose)
         shift
         exec /usr/bin/python3 -B -m backend.diagnostics "$@" ;;
+    gpu-capture)
+        shift
+        exec /usr/bin/python3 -B -m tools.gpu_trace "$@" ;;
     benchmark)
         shift
         exec dbus-run-session -- /usr/bin/python3 -m tools.benchmark "$@" ;;
@@ -15,6 +18,8 @@ case ${1:---help} in
         exec /usr/bin/python3 -m tools.desktop "$@" ;;
     -h|--help)
         echo "Usage: ./dev.sh preview [gpu|cpu|memory|network|all] [--mock] [--help]"
+        echo "       ./dev.sh gpu-capture [--samples 10] [--output FILE]"
+        echo "       ./dev.sh preview gpu --replay FILE [--device 0] [--expand]"
         echo "       ./dev.sh diagnose [--output FILE]"
         echo "       ./dev.sh benchmark [--seconds 15] [--copies 1] [--details]"
         echo "       ./dev.sh desktop [--mock] [--headless] [--help]"

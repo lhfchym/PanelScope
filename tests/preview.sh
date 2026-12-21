@@ -8,3 +8,14 @@ trap 'rm -rf -- "$tmp"' EXIT
 ./dev.sh preview all --mock-gpu intel --scenario memory-full --panel-height 36 \
     --theme dark --expand --screenshot "$tmp/snapshot.png"
 test -s "$tmp/snapshot.png"
+
+# Replay goes through the same service and widgets, without querying host GPUs.
+PYTHONPATH="$PWD:$PWD/tests" /usr/bin/python3 - "$tmp/gpu.json" <<'PY'
+from pathlib import Path
+import sys
+from test_gpu_trace import fixture
+from tools.gpu_trace import save
+save(fixture(), Path(sys.argv[1]))
+PY
+./dev.sh preview gpu --replay "$tmp/gpu.json" --expand --screenshot "$tmp/replay.png"
+test -s "$tmp/replay.png"
