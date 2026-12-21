@@ -101,9 +101,11 @@ class Traffic:
         if self.boot != s.get("boot"):
             s.update(boot=self.boot, last={})
         rates = {}
+        self.changes = {}
         for name,pair in totals.items():
             prev = self.prev.get(name, pair)
-            rates[name] = [round(x/dt) for x in delta(pair,prev)]
+            self.changes[name] = delta(pair, prev)
+            rates[name] = [round(x/dt) for x in self.changes[name]]
             change = delta(pair,s["last"].get(name,pair))
             for period in ("today", "month"):
                 # Preserve pre-upgrade aggregate counters, including removed NICs.
@@ -228,6 +230,8 @@ class Network:
         self.traffic = Traffic()
         self.processes = ProcessNetwork()
         self.history = deque(maxlen=60)
+        self.pending_bytes = {}
+        self.pending_seconds = 0
 
     def tick(self, now, elapsed, intermediate=False):
         if now > self.processes.active_until:
@@ -239,8 +243,20 @@ class Network:
         self.rates = self.aggregate(self.by_name, self.physical)
         if elapsed > 3:
             self.history.clear()
+            self.pending_bytes.clear()
+            self.pending_seconds = 0
+        # Keep subsecond rates live. History uses all bytes in the interval,
+        # including counter resets between ticks, with one final rounding.
+        self.pending_seconds += elapsed
+        for name, pair in self.traffic.changes.items():
+            self.pending_bytes[name] = add(self.pending_bytes.get(name, [0, 0]), pair)
         if not intermediate or not self.history:
-            self.history.append(self.by_name)
+            period = {name: [round(x/self.pending_seconds) for x in pair]
+                      for name, pair in self.pending_bytes.items()}
+            self.history.append(period)
+            self.history_rates = self.aggregate(period, self.physical)
+            self.pending_bytes.clear()
+            self.pending_seconds = 0
 
     @staticmethod
     def aggregate(values, names):

@@ -26,7 +26,7 @@ class Snapshots(unittest.TestCase):
     def test_panel_graphs_are_lightweight(self):
         with patch("backend.collector.Network"):
             source = Collector(gpu=GPUManager(None))
-            source.network.rates = [0, 0]
+            source.network.rates = source.network.history_rates = [0, 0]
             with patch.object(source.system.processes, "sample") as processes:
                 source.tick()
                 source.history.extend([[i, 2*i, 0, 0] for i in range(30)])
@@ -48,10 +48,36 @@ class Snapshots(unittest.TestCase):
                 processes.assert_not_called()
                 source.close()
 
+    def test_fast_refresh_preserves_whole_intervals(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"eth0/device").mkdir(parents=True)
+            totals = [{"eth0": [n, 0]} for n in (0, 1024, 1024, 1024, 2048, 2304)]
+            cpu = [[item] for item in ((0,0),(10,10),(15,10),(20,15),(22,17),(30,17),(40,27))]
+            with (patch("backend.network.Traffic", return_value=Traffic(root/"traffic.json")),
+                  patch("backend.network.SYS", root),
+                  patch("backend.network.interfaces", side_effect=totals),
+                  patch("backend.system.cpu_times", side_effect=cpu),
+                  patch("backend.collector.time.monotonic", return_value=1000) as clock):
+                source = Collector(gpu=GPUManager(None))
+                for ms, fast in ((0, False), (500, True), (1000, False),
+                                 (1200, True), (2000, False), (3000, False)):
+                    clock.return_value = 1000 + ms/1000
+                    source.tick(intermediate=fast)
+                    if ms == 500:
+                        self.assertEqual(source.snapshot("compact")["down"], 2048)
+                        self.assertEqual(source.snapshot("compact")["cpu"], 100)
+                self.assertEqual(source.snapshot("cpuSummary")["history"], [[0], [50], [80], [0]])
+                with patch.object(source.network.processes, "snapshot", return_value=[]):
+                    for mode in ("net", "net:all", "net:if:eth0"):
+                        self.assertEqual(source.snapshot(mode)["history"],
+                                         [[0, 0], [1024, 0], [1024, 0], [256, 0]])
+                source.close()
+
     def test_compact_and_on_demand_modes(self):
         with patch("backend.collector.Network") as network:
             source = Collector(gpu=GPUManager(None))
-            source.network.rates = [123, 456]
+            source.network.rates = source.network.history_rates = [123, 456]
             source.network.snapshot.return_value = {"rows": []}
             with patch.object(source.system.processes, "sample", return_value=[]) as processes:
                 source.tick()
@@ -69,7 +95,7 @@ class Snapshots(unittest.TestCase):
                     expected = [123, 456] if mode == "net" else [compact[mode]]
                     self.assertEqual(data["history"][-1], expected)
                 self.assertEqual(source.snapshot("unknown"), {})
-                source.network.rates = [1, 2]
+                source.network.rates = source.network.history_rates = [1, 2]
                 source.subtick()
                 self.assertEqual(source.snapshot("compact")["down"], 1)
                 self.assertEqual(len(source.history), 2)

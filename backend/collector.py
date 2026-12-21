@@ -24,12 +24,13 @@ class Collector:
         self.last = now
         if elapsed > 3:
             self.history.clear()
-        self.system.tick()
+        intermediate = intermediate and bool(self.history)
+        self.system.tick(intermediate)
         self.network.tick(now, elapsed, intermediate)
         self.gpu.tick(reset=elapsed > 3, intermediate=intermediate)
         self.current = [self.system.cores[0], self.system.memory["percent"], *self.network.rates]
-        if not intermediate or not self.history:
-            self.history.append(self.current)
+        if not intermediate:
+            self.history.append([self.system.history_cpu, self.current[1], *self.network.history_rates])
 
     def snapshot(self, mode):
         if mode.startswith("gpu"):

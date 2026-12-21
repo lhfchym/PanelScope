@@ -92,9 +92,13 @@ class System:
         self.processes = Processes()
         self.temp = temperature_path()
         self.times = cpu_times()
+        self.history_time = self.times[0]
 
-    def tick(self):
+    def tick(self, intermediate=False):
         times = cpu_times()
+        if not intermediate:
+            self.history_cpu = usage(times[0], self.history_time)
+            self.history_time = times[0]
         self.cores = [usage(n, p) for n, p in zip(times, self.times)]
         self.times = times
         self.memory = mem_info()
