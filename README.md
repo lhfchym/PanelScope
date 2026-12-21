@@ -6,9 +6,20 @@ Four panel widgets for KDE Plasma 6 on Linux. Add CPU, memory, network and GPU
 individually. Each opens a history chart with a sortable or expandable process
 list. All four use one local Python service.
 
-This development snapshot supports horizontal and vertical panels. The widgets follow KDE language
-preferences with Simplified Chinese translations and an English fallback. Testing has focused on Plasma 6.6.7 with AMDGPU. A project
-license and a broader compatibility review are pending before public release.
+This development snapshot supports horizontal and vertical panels. The widgets
+follow KDE language preferences with Simplified Chinese translations and an
+English fallback. Testing has focused on Plasma 6.6.7 with AMDGPU.
+
+## License
+
+Copyright © 2026 PanelScope contributors. You may redistribute and modify
+PanelScope under the [GNU General Public License](LICENSE) as published by
+the Free Software Foundation, either version 3 or, at your option, any later
+version (`GPL-3.0-or-later`). PanelScope comes without warranty.
+
+This covers the project's code, translations and documentation. External
+dependencies, including KDE, Qt, Python bindings and GPU drivers, are
+provided separately under their own licenses.
 
 ## Install for the current user
 

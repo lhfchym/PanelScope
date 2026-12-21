@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Common Linux DRM device and descriptor helpers."""
 import os
 

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """CPU, memory and process counters from procfs and hwmon."""
 import os
 from pathlib import Path

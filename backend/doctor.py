@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Read-only installation checks. Keep imports usable before dependencies exist."""
 import os
 from pathlib import Path

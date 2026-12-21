@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Offscreen state transitions in the real shared QML controls."""
 from pathlib import Path
 

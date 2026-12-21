@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Measure the collector alone on a disposable session bus, never the login service."""
 import argparse
 import json

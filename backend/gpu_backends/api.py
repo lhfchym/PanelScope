@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Contract for a single GPU. Units are %, bytes, °C, W, RPM and MHz."""
 from dataclasses import dataclass, field
 from typing import Callable, Optional, Protocol

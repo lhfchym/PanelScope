@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 import unittest
 from unittest.mock import patch
 from backend.gpu_backends.amd_clients import calculate, collect_clients, parse_client

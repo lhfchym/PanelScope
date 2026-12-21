@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PanelScope contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 /* Test-only Linux NVML subset. Omit the compute v3 symbol to test fallback. */
 #include <string.h>
 typedef unsigned int u32;

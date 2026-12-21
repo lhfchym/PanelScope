@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PanelScope contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 const vm = require("node:vm")
 const fs = require("node:fs")
 const assert = require("node:assert/strict")

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Capture a bounded, de-identified GPU stream for the isolated preview."""
 import argparse
 import json

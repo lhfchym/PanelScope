@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Private side of ./dev.sh desktop. Must never run Plasma in the host PID space."""
 import json
 import os

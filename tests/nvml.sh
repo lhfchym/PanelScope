@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Optional integration test with a real nvidia-ml-py binding and a disposable fake driver.
 set -euo pipefail
 cd "$(dirname "$0")/.."

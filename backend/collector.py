@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Coordinate lightweight one-second samples and on-demand detail requests."""
 from collections import deque
 import time

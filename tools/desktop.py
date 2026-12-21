@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Host side of the development desktop. Only Bubblewrap starts guest programs."""
 import argparse
 import fcntl

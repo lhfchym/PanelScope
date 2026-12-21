@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Build an allowlisted support report without serializing telemetry or log lines."""
 import argparse
 from collections import Counter

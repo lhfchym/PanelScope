@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import tempfile

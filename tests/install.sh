@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Exercise the file layout and upgrade path without contacting the desktop session.
 set -euo pipefail
 tmp=$(mktemp -d)
@@ -75,6 +78,7 @@ done
 test -s "$XDG_DATA_HOME/locale/zh_CN/LC_MESSAGES/panelscope.mo"
 test -s "$XDG_CONFIG_HOME/systemd/user/panelscope.service"
 test -s "$HOME/.local/lib/panelscope/monitor.py"
+cmp LICENSE "$HOME/.local/lib/panelscope/LICENSE"
 (cd "$HOME/.local/lib/panelscope" && python3 -c "import monitor; from backend.collector import Collector")
 other="$tmp/other/systemd/user/panelscope.service"
 mkdir -p "$(dirname "$other")"
@@ -95,6 +99,11 @@ test ! -e "$HOME/disabled"
 cp "$tmp/saved" "$catalog"
 # Empty markers from previous releases migrate to a file inventory.
 : >"$HOME/.local/lib/panelscope/.panelscope"
+# Old installations did not ship a license file. Never overwrite an unrelated one.
+echo mine >"$HOME/.local/lib/panelscope/LICENSE"
+if ./install.sh; then exit 1; fi
+grep -qx mine "$HOME/.local/lib/panelscope/LICENSE"
+mv "$HOME/.local/lib/panelscope/LICENSE" "$tmp/unmanaged-license"
 cp "$unit" "$other"
 if XDG_CONFIG_HOME="$tmp/other" ./uninstall.sh; then exit 1; fi
 test -s "$other"
@@ -117,7 +126,9 @@ grep -qx modified "$main"
 cp "$tmp/main" "$main"
 ./install.sh
 test -s "$HOME/.local/lib/panelscope/.panelscope"
+cmp LICENSE "$HOME/.local/lib/panelscope/LICENSE"
 ./uninstall.sh
+test ! -e "$HOME/.local/lib/panelscope/LICENSE"
 grep -qx original "$custom"
 mv "$custom" "$tmp/notes"
 rmdir "$base/org.panelscope.cpu/contents" "$base/org.panelscope.cpu"

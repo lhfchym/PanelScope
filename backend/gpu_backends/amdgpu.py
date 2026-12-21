@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """AMDGPU device discovery, sysfs telemetry and optional process details."""
 from pathlib import Path
 import time

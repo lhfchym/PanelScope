@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Experimental NVML backend. Only import the optional binding on NVIDIA hosts."""
 from pathlib import Path
 import re

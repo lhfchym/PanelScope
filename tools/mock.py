@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Synthetic fixtures for previewing widgets, without querying the host."""
 from collections import deque
 from math import sin

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Own only files installed by PanelScope, including across XDG root changes."""
 from hashlib import sha256
 import json
@@ -31,7 +34,7 @@ def digest(path):
 
 def targets():
     files = {UNIT: ROOT/"packaging/panelscope.service", CATALOG: STAGE/CATALOG.relative_to(DATA),
-             LIB/"monitor.py": ROOT/"monitor.py"}
+             LIB/"monitor.py": ROOT/"monitor.py", LIB/"LICENSE": ROOT/"LICENSE"}
     for src in (ROOT/"backend").rglob("*.py"):
         files[LIB/src.relative_to(ROOT)] = src
     for applet in APPLETS:

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Common GPU sampling, history and PanelScope wire format."""
 from collections import deque
 from math import isfinite

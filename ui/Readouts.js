@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PanelScope contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Reading IDs stay stable when the secondary picker filters out the primary.
 function choices(cpu) {
     return cpu ? [Tr.i18n("Usage"), Tr.i18n("Temp"), Tr.i18n("Average clock")] : [Tr.i18n("Usage"), Tr.i18n("Used memory"), Tr.i18n("Available memory")]

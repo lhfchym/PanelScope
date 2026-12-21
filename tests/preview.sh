@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 set -euo pipefail
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 export PYTHONPATH="$PWD"

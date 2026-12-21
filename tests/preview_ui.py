@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Run through tests/preview.sh in a private D-Bus session."""
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QGuiApplication

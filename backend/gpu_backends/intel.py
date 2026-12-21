@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Experimental Intel i915 and Xe estimates from visible DRM clients."""
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor

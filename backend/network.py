@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Per-interface counters and on-demand process traffic."""
 from collections import deque
 from datetime import datetime
