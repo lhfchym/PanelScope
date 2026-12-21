@@ -24,7 +24,7 @@ RowLayout {
         Accessible.name: Tr.i18n("Warning threshold")
         from: 1
         to: row.criticalLevel-1
-        value: row.warningLevel
+        value: Math.min(row.warningLevel, to)
         onValueModified: row.warningLevel = value
     }
     Controls.Label { text: Tr.i18n("Red"); enabled: row.active }
@@ -32,7 +32,7 @@ RowLayout {
         Accessible.name: Tr.i18n("Critical threshold")
         from: row.warningLevel+1
         to: 100
-        value: row.criticalLevel
+        value: Math.max(row.criticalLevel, from)
         onValueModified: row.criticalLevel = value
     }
 }
