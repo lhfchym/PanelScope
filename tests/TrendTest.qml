@@ -11,7 +11,7 @@ GpuTrend {
         id: feed
         running: testMode==="trend-live"
         mode: "gpuSummary"
-        onSnapshotChanged: if (snapshot.history) root.samples++
+        onSnapshotChanged: root.samples++
     }
     sample: testMode==="trend-live" ? feed.snapshot : ({
         usage: 0, used: 0,

@@ -47,3 +47,11 @@ GPU 组件需要 AMDGPU 驱动提供 sysfs 计数器，其他组件可独立使�
 运行 `python3 stage.py` 可在 `build/stage/plasma/plasmoids` 生成四个组件包。
 测试命令和依赖见 [开发说明](README.md#development)。
 服务日志可通过 `journalctl --user -u panelscope.service` 查看。
+
+### GPU 接口
+
+后端遵循 `backend/gpu_backends/api.py` 的 `Backend` 接口。每秒读取一次
+`Sample`，打开详情时再读取 `Details`，采样中断时用 `reset()` 清除进程差值。
+服务按顺序选择第一个可用的后端。没有合适的显卡时，其他三个组件仍可使用。
+`GPUManager` 统一管理历史记录与 D-Bus 输出。缺失的传感器返回 `None`，
+无法计算内存占比时只绘制核心使用率。

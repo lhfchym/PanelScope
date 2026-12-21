@@ -1,0 +1,73 @@
+"""Common GPU sampling, history and PanelScope wire format."""
+from collections import deque
+from math import isfinite
+from typing import Iterable, Optional
+
+from .api import Backend, Details, Probe, Sample
+
+
+class GPUManager:
+    def __init__(self, backend: Optional[Backend]):
+        self.backend = backend
+        self.current: Optional[Sample] = None
+        self.history = deque(maxlen=60)
+
+    @classmethod
+    def detect(cls, probes: Iterable[Probe]):
+        """Choose the first available device in probe order."""
+        for probe in probes:
+            try:
+                backend = probe()
+            except OSError:
+                continue
+            if backend is not None:
+                return cls(backend)
+        return cls(None)
+
+    def reset(self):
+        self.current = None
+        self.history.clear()
+        if self.backend is not None:
+            self.backend.reset()
+
+    def tick(self, reset=False):
+        if self.backend is None:
+            return
+        if reset:
+            self.reset()
+        try:
+            reading = self.backend.sample()
+        except OSError:
+            reading = None
+        if reading is None or not isfinite(reading.usage) or not 0 <= reading.usage <= 100:
+            if self.current is not None:
+                self.reset()
+            return
+        point = [reading.usage]
+        if reading.total and reading.total > 0 and reading.used is not None:
+            point.append(round(min(100, max(0, reading.used * 100 / reading.total)), 2))
+        if self.history and len(point) != len(self.history[-1]):
+            self.history.clear()
+        self.current = reading
+        self.history.append(point)
+
+    def _data(self, length):
+        sample = self.current
+        return dict(name=sample.name, usage=sample.usage, used=sample.used, total=sample.total,
+                    temp=sample.temp, watts=sample.watts, shared=sample.shared,
+                    history=list(self.history)[-length:])
+
+    def summary(self):
+        # Include both endpoints of the 24-second chart. No extra sensor reads.
+        return self._data(25) if self.current else {}
+
+    def snapshot(self, process_name):
+        if self.current is None:
+            return {"unavailable": True, "rows": [], "history": []}
+        try:
+            extra = self.backend.details(process_name)
+        except OSError:
+            extra = Details()
+        return dict(self._data(60), rows=extra.rows, engines=extra.engines, ready=extra.ready,
+                    hot=extra.hot, memTemp=extra.mem_temp, cap=extra.cap, fan=extra.fan,
+                    coreMHz=extra.core_mhz, memMHz=extra.mem_mhz)

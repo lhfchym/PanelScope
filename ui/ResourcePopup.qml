@@ -162,7 +162,7 @@ Rectangle {
                         color:panel.sortable ? "#774619" : "#252932"
                         font.bold:panel.sortable
                         text:!d.history || feed.failed || d.unavailable ? "" :
-                            panel.gpu ? "显存 "+(d.used/1073741824).toFixed(1)+" / "+Math.round(d.total/1073741824)+" GiB" :
+                            panel.gpu ? (d.shared ? "共享内存 " : "显存 ")+Rank.bytes(d.used)+" / "+Rank.bytes(d.total || undefined) :
                             panel.net ? "↑ "+Rank.bytes(d.rates[1])+"/s"
                             : panel.cpu ? (d.ghz ? d.ghz.toFixed(2)+" GHz" : "")+(d.temp ? "   "+d.temp+" °C" : "")
                             : Rank.bytes(d.available)+" 可用"
@@ -185,7 +185,7 @@ Rectangle {
                 id:head
                 Heading { index:0; caption:panel.net ? "进程 (KiB/s)" : "进程" }
                 Heading { index:1; caption:panel.gpu ? "GPU" : panel.net ? "下载" : panel.cpu ? "整机占比" : "私有驻留" }
-                Heading { index:2; caption:panel.gpu ? "显存" : panel.net ? "上传" : "相对首位" }
+                Heading { index:2; caption:panel.gpu ? (d.shared ? "共享内存" : "显存") : panel.net ? "上传" : "相对首位" }
             }
             ListView {
                 id:list

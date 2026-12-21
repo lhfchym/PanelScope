@@ -43,7 +43,7 @@ Item {
             ctx.lineJoin = "round"
             ctx.lineCap = "round"
             // Draw VRAM first to keep short core peaks legible at crossings.
-            for (let series=1; series>=0; --series) {
+            for (let series=points[0].length-1; series>=0; --series) {
                 ctx.strokeStyle = series ? "#89501d" : "#4464ac"
                 ctx.lineWidth = series ? 1.45 : 1.55
                 ctx.beginPath()

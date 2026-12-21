@@ -67,3 +67,13 @@ bash tests/load.sh
 The last two tests use separate D-Bus sessions. They require Qt 6 Quick and Test
 development packages, pkg-config, g++, KWin Wayland and plasmawindowed.
 For service diagnostics use `journalctl --user -u panelscope.service`.
+
+### GPU backends
+
+Implement the `Backend` protocol in `backend/gpu_backends/api.py`. Return a
+`Sample` once per second, collect `Details` only on demand and invalidate
+process deltas in `reset()`. Probes return a backend or `None`. The first
+available backend is selected. A missing device leaves the other widgets
+operational. `GPUManager` owns history, gap handling and the common D-Bus
+response. Optional fields use `None`. Without a memory budget the graph draws
+only the utilization series.

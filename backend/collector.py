@@ -3,15 +3,16 @@ from collections import deque
 import time
 
 from .gpu import GPU
+from .gpu_backends import GPUManager
 from .network import Network
 from .system import System, process_name
 
 
 class Collector:
-    def __init__(self):
+    def __init__(self, gpu=None):
         self.system = System()
         self.network = Network()
-        self.gpu = GPU()
+        self.gpu = gpu if gpu is not None else GPUManager.detect([GPU.probe])
         self.history = deque(maxlen=60)
         self.last = time.monotonic() - 1
 

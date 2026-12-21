@@ -15,13 +15,13 @@ PlasmoidItem {
         mode: root.mode === "gpu" ? "gpuSummary" : "compact"
         running: true
     }
-    toolTipMainText: root.mode === "gpu" ? "GPU · " + (info.name || "AMD Radeon") : Plasmoid.title
+    toolTipMainText: root.mode === "gpu" && info.name ? "GPU · " + info.name : Plasmoid.title
     toolTipSubText: {
         if (summary.failed) return "采集服务暂不可用"
         if (mode === "gpu")
-            return !info.total ? "正在等待显卡数据" :
-                "核心 "+info.usage+"%　显存 "+Rank.bytes(info.used)+" / "+Rank.bytes(info.total)
-                +" ("+Math.round(info.used*100/info.total)+"%)"
+            return !Number.isFinite(info.usage) ? "正在等待显卡数据" :
+                "核心 "+info.usage+"%　"+(info.shared ? "共享内存 " : "显存 ")+Rank.bytes(info.used)+" / "+Rank.bytes(info.total)
+                +(info.total && Number.isFinite(info.used) ? " ("+Math.round(info.used*100/info.total)+"%)" : "")
                 +(Number.isFinite(info.temp) ? "　"+info.temp+" °C" : "")
                 +(Number.isFinite(info.watts) ? "　"+info.watts+" W" : "")
         if (mode === "net") return "↓ "+Rank.bytes(info.down)+"/s　↑ "+Rank.bytes(info.up)+"/s"

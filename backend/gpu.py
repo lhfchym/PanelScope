@@ -1,8 +1,10 @@
 """Read AMDGPU sysfs metrics and per-client DRM accounting without extra privileges."""
-from collections import defaultdict, deque
+from collections import defaultdict
 import os
 from pathlib import Path
 import time
+
+from .gpu_backends.api import Details, Sample
 
 
 def text(path):
@@ -100,14 +102,21 @@ def calculate(current, previous, elapsed_ns, unified):
 
 class GPU:
     def __init__(self):
-        self.history = deque(maxlen=60)
+        self.device = None
+        self.reset()
+        self.discover()
+
+    @classmethod
+    def probe(cls):
+        card = cls()
+        return card if card.device else None
+
+    def reset(self):
         self.past = {}
         self.last = 0
         self.scan_time = 0
         self.handles = []
-        self.device = None
-        self.result = {}
-        self.discover()
+        self.result = Details()
 
     def discover(self):
         for card in sorted(Path("/sys/class/drm").glob("card[0-9]*")):
@@ -127,35 +136,22 @@ class GPU:
                           for p in self.hw.glob("temp*_label")}
             return
 
-    def tick(self,reset=False):
-        if reset:
-            self.history.clear()
-        if self.handles and time.monotonic_ns()-self.last > 3_500_000_000:
-            self.handles.clear()
-            self.past.clear()
-            self.result.clear()
-        if self.device is None:
-            return
-        d = self.device
-        self.busy = number(d/"gpu_busy_percent")
-        self.used = number(d/"mem_info_vram_used")
-        self.total = number(d/"mem_info_vram_total")
-        if self.busy is None or self.used is None or not self.total:
-            self.history.clear()
-            return
-        self.history.append([self.busy,round(self.used*100/self.total,2)])
+    def temperature(self, key):
+        return number(self.temps[key], 1000) if key in self.temps else None
 
-    def summary(self):
-        if not self.history:
-            return {}
-        # Both endpoints of the 24-second window, without scanning process FDs.
-        return dict(name=self.name,usage=self.busy,used=self.used,total=self.total,
-                    history=list(self.history)[-25:],watts=number(self.hw/"power1_average",1_000_000),
-                    temp=number(self.temps["edge"],1000) if "edge" in self.temps else None)
+    def sample(self):
+        if self.handles and time.monotonic_ns() - self.last > 3_500_000_000:
+            self.reset()
+        busy = number(self.device / "gpu_busy_percent")
+        if busy is None:
+            return None
+        return Sample(name=self.name, usage=busy,
+                      used=number(self.device / "mem_info_vram_used"),
+                      total=number(self.device / "mem_info_vram_total"),
+                      temp=self.temperature("edge"),
+                      watts=number(self.hw / "power1_average", 1_000_000))
 
-    def snapshot(self, process_name):
-        if not self.history:
-            return {"unavailable":True,"rows":[],"history":[]}
+    def details(self, process_name):
         now = time.monotonic_ns()
         if now-self.last < 500_000_000:
             return self.result
@@ -171,12 +167,12 @@ class GPU:
         for pid,busy,mem in data:
             name = process_name(pid)
             if name and (busy or mem):
-                rows.append([name,pid,busy,mem])
+                rows.append((name,pid,busy,mem))
         ready = bool(previous and current)
         engines = []
         def add(key,label,hardware=None):
             value = hardware if hardware is not None else totals.get(key,0) if ready else None
-            engines.append([label,value])
+            engines.append((label,value))
         add("gfx","3D 渲染")
         add("compute","计算")
         if self.unified:
@@ -187,13 +183,11 @@ class GPU:
         add("dma","数据拷贝")
         if "jpeg" in totals:
             add("jpeg","JPEG 解码")
-        def temp(key):
-            return number(self.temps[key],1000) if key in self.temps else None
         h = self.hw
-        self.result = dict(name=self.name,usage=self.busy,used=self.used,total=self.total,
-            history=list(self.history),rows=rows,engines=engines,ready=ready,
-            temp=temp("edge"),hot=temp("junction"),memTemp=temp("mem"),
-            watts=number(h/"power1_average",1_000_000),cap=number(h/"power1_cap",1_000_000),
-            fan=number(h/"fan1_input"),coreMHz=number(h/"freq1_input",1_000_000),
-            memMHz=number(h/"freq2_input",1_000_000))
+        self.result = Details(rows=rows, engines=engines, ready=ready,
+                              hot=self.temperature("junction"), mem_temp=self.temperature("mem"),
+                              cap=number(h / "power1_cap", 1_000_000),
+                              fan=number(h / "fan1_input"),
+                              core_mhz=number(h / "freq1_input", 1_000_000),
+                              mem_mhz=number(h / "freq2_input", 1_000_000))
         return self.result

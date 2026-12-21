@@ -3,18 +3,21 @@ import unittest
 from unittest.mock import patch
 
 from backend.collector import Collector
+from backend.gpu_backends import GPUManager
 
 
 class Snapshots(unittest.TestCase):
     def test_compact_and_on_demand_modes(self):
         with patch("backend.collector.Network") as network:
-            source = Collector()
+            source = Collector(gpu=GPUManager(None))
             source.network.rates = [123, 456]
             source.network.snapshot.return_value = {"rows": []}
             with patch.object(source.system.processes, "sample", return_value=[]) as processes:
                 source.tick()
                 source.tick()
                 compact = source.snapshot("compact")
+                self.assertTrue(source.snapshot("gpu")["unavailable"])
+                self.assertEqual(source.snapshot("gpuSummary"), {})
                 self.assertEqual(set(compact), {"cpu", "ram", "down", "up"})
                 self.assertEqual(compact["up"], 456)
                 network.return_value.snapshot.assert_not_called()
