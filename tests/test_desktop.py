@@ -1,13 +1,35 @@
+import json
 import os
+import dbus
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, Mock, patch
 
 from tools.desktop import NAMESPACES, parse_args, sandbox
-from tools.desktop_session import verify_isolation
+from tools.desktop_session import Session, verify_isolation
 
 
 class Isolation(unittest.TestCase):
+    def test_status_failure_preserves_control_loop(self):
+        for error in (dbus.DBusException("timeout"), ValueError("bad JSON"), TimeoutError()):
+            session = Mock()
+            session.launch.return_value = {"generation": 1}
+            session.status.side_effect = [error, {"generation": 1}]
+            session.wm.poll.return_value = None
+            session.shell.poll.return_value = session.collector.poll.return_value = None
+            clients = [MagicMock() for _ in range(3)]
+            for client, action in zip(clients, (b"status", b"status", b"stop")):
+                client.recv.return_value = action
+            with patch("tools.desktop_session.socket.socket") as sock, patch("builtins.print"):
+                listener = sock.return_value.__enter__.return_value
+                listener.accept.side_effect = [(client, None) for client in clients]
+                Session.run(session, False)
+            replies = [json.loads(c.sendall.call_args.args[0]) for c in clients]
+            self.assertIn("error", replies[0])
+            self.assertEqual(replies[1:], [{"generation": 1}, {"stopped": True}])
+            session.launch.assert_called_once()
+            session.close_apps.assert_called_once()
+
     def test_current_pid_namespace_rejected(self):
         host = {key: os.readlink("/proc/self/ns/" + key) for key in NAMESPACES}
         with self.assertRaisesRegex(RuntimeError, "private pid"):

@@ -146,6 +146,8 @@ class Session:
         info = json.loads(shell.evaluateScript(LAYOUT, dbus_interface="org.kde.PlasmaShell", timeout=3))
         feed = self.bus.get_object("org.panelscope.Monitor", "/Panel", introspect=False)
         gpu = json.loads(feed.Snapshot("gpuSummary", dbus_interface="org.panelscope.Monitor", timeout=3))
+        if not isinstance(info, dict) or not isinstance(gpu, dict):
+            raise ValueError("Unexpected desktop status response")
         fake = self.options["mock_gpu"]
         info.update(pid_namespace=os.readlink("/proc/self/ns/pid"), generation=self.generation,
                     headless=self.options["headless"], mode="mock" if fake else "live",
@@ -184,7 +186,12 @@ class Session:
                     except (TimeoutError, ConnectionResetError):
                         continue
                     if action == b"status":
-                        reply = self.status()
+                        import dbus
+                        try:
+                            reply = self.status()
+                        except (dbus.DBusException, ValueError, TypeError, TimeoutError):
+                            # A slow or malformed reply must not end the guest session.
+                            reply = {"error": "Desktop status temporarily unavailable. Try again."}
                     elif action in (b"reload", b"stop"):
                         self.close_apps()
                         reply = self.launch() if action == b"reload" else {"stopped": True}
