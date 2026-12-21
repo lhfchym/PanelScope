@@ -27,6 +27,10 @@ class MockTests(unittest.TestCase):
                 self.assertEqual(summary["history"], detail["history"][-25:])
                 field = "temp" if mode == "cpu" else "used"
                 self.assertEqual(summary[field], detail[field])
+                if mode == "cpu":
+                    self.assertEqual(source.snapshot("cpuSummary:frequency")["ghz"], detail["ghz"])
+                else:
+                    self.assertEqual(summary["available"], detail["available"])
 
     def test_profiles_and_scenarios(self):
         for profile in PROFILES:

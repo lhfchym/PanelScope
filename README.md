@@ -47,14 +47,28 @@ the initial totals period. Process rankings always cover the whole machine
 and use KiB/s in automatic mode. Existing aggregate counters are preserved.
 Per-interface daily and monthly counters start when first recorded.
 
-CPU and Memory can each show a ring, a 24-second line chart or a single
-vertical meter. Each meter takes 16 pixels of panel width. The blue fill
-and red marker show current utilization. Hover for exact readings, including
-optional CPU temperature or used memory. A gray meter without a marker
-indicates missing data. The ring and line chart keep their numeric readouts.
-CPU process percentages can use the whole machine or one logical CPU
-as 100%. Memory can show a percentage or used capacity (abbreviated
-inside the ring). Graphs always show the utilization percentage.
+### CPU and memory readouts
+
+Choose a 16 px vertical meter or a 48 px, 24-second line chart. Set the layout
+independently on each widget and check the preview before applying. Fresh
+installs use the meter with a name and value. Upgrades keep previous rings,
+plain meters and chart readings. Test migration with `python3 tests/readout_upgrade.py`.
+
+| Layout | Display beside the graph |
+| --- | --- |
+| Graph only | Hover for readings |
+| Large number | One primary value |
+| Name and value | CPU or memory above the primary value |
+| Two readings | Primary value above a different metric |
+
+CPU offers utilization and temperature, plus average frequency as a secondary
+reading. Memory offers utilization, used memory and available memory (余).
+A compact value of 14.0G means 14.0 GiB. Unavailable readings show a dash.
+Rings keep a centered reading and optional CPU temperature alongside.
+
+Graphs always represent utilization. Optional color alerts turn the graph
+orange at 80% and red at 95% by default. Both thresholds are adjustable.
+CPU process percentages can use the whole machine or one logical CPU as 100%.
 
 ## Controls and data
 

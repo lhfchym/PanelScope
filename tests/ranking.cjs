@@ -35,3 +35,22 @@ assert.equal(units.compactCapacity(3.5*1024**3),"3.5G")
 assert.equal(units.compactCapacity(undefined),"—")
 assert.equal(units.cpuPercent(12.5,16,false),"12.5%")
 assert.equal(units.cpuPercent(12.5,16,true),"200.0%")
+
+const readings = vm.runInNewContext(fs.readFileSync("ui/Readouts.js","utf8")+
+    ";({choices, second, legacyLayout, text, width})")
+const metrics = {cpu:0,ram:54,temp:61,ghz:3.74,used:17.3*1024**3,available:14.7*1024**3}
+assert.equal(readings.legacyLayout(2,true),0)
+assert.equal(readings.legacyLayout(1,false),1)
+assert.equal(readings.legacyLayout(1,true),3)
+assert.equal(readings.text(true,0,metrics),"0%")
+assert.equal(readings.text(true,1,metrics),"61°C")
+assert.equal(readings.text(true,2,metrics),"3.74 GHz")
+assert.equal(readings.text(false,0,metrics),"54%")
+assert.equal(readings.text(false,1,metrics),"17.3G")
+assert.equal(readings.text(false,2,metrics),"余14.7G")
+for (const cpu of [false,true]) {
+    for (let metric=0;metric<3;++metric) {
+        assert.notEqual(readings.second(metric,metric),metric)
+        assert.equal(readings.text(cpu,metric,{}),"—")
+    }
+}

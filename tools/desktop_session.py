@@ -120,7 +120,8 @@ class Session:
     def launch(self):
         from stage import prepare
         prepare_wallpaper(self.options)
-        prepare(Path(os.environ["XDG_DATA_HOME"]) / "plasma/plasmoids")
+        packages = Path(os.environ["XDG_DATA_HOME"]) / "plasma/plasmoids"
+        prepare(packages, installed=packages)
         self.collector = subprocess.Popen([sys.executable, "-m", "tools.desktop_session",
                                            "collector", json.dumps(self.options)])
         self.shell = subprocess.Popen(["plasmashell", "--no-respawn"])

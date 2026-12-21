@@ -98,17 +98,24 @@ class System:
         self.cores = [usage(n, p) for n, p in zip(times, self.times)]
         self.times = times
         self.memory = mem_info()
+        self._ghz = None
 
     def temperature(self):
         raw = read(self.temp) if self.temp else ""
         return round(int(raw)/1000) if raw.isdecimal() else None
 
+    def frequency(self):
+        # Only read cpuinfo when a visible reading needs it, once per sample.
+        if self._ghz is None:
+            mhz = [float(line.split(":")[1]) for line in read("/proc/cpuinfo").splitlines()
+                   if line.startswith("cpu MHz")]
+            self._ghz = sum(mhz)/len(mhz)/1000 if mhz else 0
+        return self._ghz or None
+
     def snapshot(self, mode):
         rows = self.processes.sample(mode, max(1, len(self.cores)-1))
         if mode == "ram":
             return dict(self.memory, rows=rows)
-        mhz = [float(line.split(":")[1]) for line in read("/proc/cpuinfo").splitlines()
-               if line.startswith("cpu MHz")]
         return dict(rows=rows, usage=self.cores[0], cores=self.cores[1:], load=os.getloadavg(),
-                    ghz=sum(mhz)/max(1, len(mhz))/1000,
+                    ghz=self.frequency(),
                     temp=self.temperature())

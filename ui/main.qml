@@ -3,6 +3,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
 import "Rank.js" as Rank
+import "Readouts.js" as Readouts
 
 PlasmoidItem {
     id: root
@@ -20,6 +21,20 @@ PlasmoidItem {
         return ""
     }
     property bool sortUpload: false
+    readonly property bool systemWidget: mode === "cpu" || mode === "ram"
+    readonly property bool graph: systemWidget && prefs.systemStyle !== 0
+    readonly property bool frequency: mode === "cpu" && graph && prefs.readoutLayout === 3 && prefs.secondaryReading === 2
+
+    Component.onCompleted: {
+        // A negative layout only exists on an installation upgraded from the old schema.
+        if (systemWidget && prefs.readoutLayout < 0) {
+            if (mode === "ram" && prefs.memoryUnit === 1) {
+                prefs.primaryReading = 1
+                prefs.secondaryReading = 0
+            }
+            prefs.readoutLayout = Readouts.legacyLayout(prefs.systemStyle, mode === "cpu" && prefs.showTemperature)
+        }
+    }
 
     function middleClick() {
         if (prefs.middleClick === 0) launch.connectSource("plasma-systemmonitor")
@@ -31,7 +46,8 @@ PlasmoidItem {
         mode: {
             if (root.mode === "gpu") return "gpuSummary" + root.deviceSuffix
             if (root.mode === "net") return root.deviceSuffix ? "netSummary" + root.deviceSuffix : "compact"
-            if (root.prefs.systemStyle === 1 || (root.mode === "cpu" ? root.prefs.showTemperature : root.prefs.memoryUnit === 1))
+            if (root.frequency) return "cpuSummary:frequency"
+            if (root.graph || (root.mode === "cpu" ? root.prefs.showTemperature : root.prefs.memoryUnit === 1))
                 return root.mode + "Summary"
             return "compact"
         }
@@ -53,9 +69,11 @@ PlasmoidItem {
         }
         if (!Number.isFinite(info[mode])) return "—"
         const percent = info[mode].toFixed(1)+"%"
-        if (mode === "ram" && prefs.memoryUnit === 1) return percent+"　"+Rank.bytes(info.used)+" 已用"
-        if (mode === "cpu" && prefs.showTemperature && Number.isFinite(info.temp))
-            return percent+"　"+info.temp+" °C"
+        if (mode === "ram" && (graph || prefs.memoryUnit === 1))
+            return percent+"　已用 "+Rank.bytes(info.used)+(graph ? "　可用 "+Rank.bytes(info.available) : "")
+        if (mode === "cpu" && (graph || prefs.showTemperature))
+            return percent+(Number.isFinite(info.temp) ? "　"+info.temp+" °C" : "")
+                        +(frequency && info.ghz ? "　"+info.ghz.toFixed(2)+" GHz" : "")
         return percent
     }
     preferredRepresentation: compactRepresentation
@@ -80,6 +98,12 @@ PlasmoidItem {
             mode: root.mode
             sample: root.info
             style: root.prefs.systemStyle
+            readoutLayout: root.prefs.readoutLayout
+            primaryReading: root.prefs.primaryReading
+            secondaryReading: root.prefs.secondaryReading
+            alertColors: root.prefs.alertColors
+            warningLevel: root.prefs.warningLevel
+            criticalLevel: root.prefs.criticalLevel
             capacity: root.mode === "ram" && root.prefs.memoryUnit === 1
             temperature: root.mode === "cpu" && root.prefs.showTemperature
             expanded: root.expanded

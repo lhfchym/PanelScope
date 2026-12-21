@@ -11,6 +11,7 @@ Row {
         mode: "cpu"
         sample: ({cpu: 37, temp: 54, history: [[25],[31],[37]]})
         style: panel.stacked ? 1 : 0
+        readoutLayout: 3
         temperature: panel.stacked
         expanded: panel.ringOpen
         onToggleRequested: open => panel.ringOpen = open

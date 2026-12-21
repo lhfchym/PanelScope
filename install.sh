@@ -7,7 +7,6 @@ units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 packages=(org.panelscope.{cpu,memory,network,gpu})
 
 /usr/bin/python3 -c 'import dbus, gi; from gi.repository import GLibUnix'
-/usr/bin/python3 stage.py
 for id in "${packages[@]}"; do
     if [[ -L "$base/$id" || ( -e "$base/$id" && ! -f "$base/$id/.panelscope" ) ]]; then
         echo "Unmanaged applet already exists at $base/$id" >&2
@@ -18,6 +17,7 @@ if [[ -L "$lib" || ( ! -f "$lib/.panelscope" && ( -e "$lib" || -e "$units/panels
     echo "Unmanaged PanelScope service or files already exist" >&2
     exit 1
 fi
+/usr/bin/python3 stage.py "$base"
 mkdir -p "$base" "$lib" "$units"
 touch "$lib/.panelscope"
 install -m644 monitor.py "$lib/"

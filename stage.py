@@ -3,6 +3,7 @@
 from pathlib import Path
 import json
 import shutil
+import sys
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
@@ -17,9 +18,11 @@ APPLETS = {
 
 COMMON = dict(refreshChoice=1, historyChoice=2, rankChoice=0,
               mergeProcesses=True, freezeRanking=True, middleClick=0)
+DISPLAY = dict(systemStyle=2, readoutLayout=2, primaryReading=0, secondaryReading=1,
+               alertColors=False, warningLevel=80, criticalLevel=95)
 OPTIONS = {
-    "cpu": dict(systemStyle=0, showTemperature=False, cpuBasis=0),
-    "memory": dict(systemStyle=0, memoryUnit=0),
+    "cpu": dict(DISPLAY, showTemperature=False, cpuBasis=0),
+    "memory": dict(DISPLAY, memoryUnit=0),
     "network": dict(interfaceName="", includeVirtual=False, rateUnit=0, digits=1,
                     uploadFirst=False, twoRows=False, defaultPeriod=0),
     "gpu": dict(gpuDevice="", gpuStyle=0, gpuReadout=True, gpuPercent=False,
@@ -33,7 +36,16 @@ PAGES = {
 }
 
 
-def write_config(folder, key):
+def legacy_defaults(folder):
+    """Keep old implicit rings and distinguish pre-layout settings on upgrades."""
+    schema = folder / "contents/config/main.xml"
+    if not schema.is_file():
+        return False
+    layout = ET.parse(schema).find(".//{*}entry[@name='readoutLayout']/{*}default")
+    return layout is None or layout.text == "-1"
+
+
+def write_config(folder, key, legacy=False):
     """Build one native KConfig schema per applet from its own settings."""
     dest = folder / "contents/config"
     dest.mkdir()
@@ -42,6 +54,9 @@ def write_config(folder, key):
     group = ET.SubElement(root, "group", name="General")
     types = {bool: "Bool", int: "Int", str: "String"}
     options = {**COMMON, **OPTIONS.get(key, {})}
+    if legacy:
+        # Old installations did not persist the default ring in the panel config.
+        options.update(systemStyle=0, readoutLayout=-1)
     for name, default in options.items():
         entry = ET.SubElement(group, "entry", name=name, type=types[type(default)])
         ET.SubElement(entry, "default").text = str(default).lower() if type(default) is bool else str(default)
@@ -62,7 +77,10 @@ def write_config(folder, key):
                 wrapper.append(f"    property var cfg_{field}")
         wrapper.append("    function restoreDefaults() {")
         for field in own:
-            wrapper.append(f"        cfg_{field} = cfg_{field}Default")
+            default = f"cfg_{field}Default"
+            if legacy and field == "readoutLayout":
+                default = str(DISPLAY[field])
+            wrapper.append(f"        cfg_{field} = {default}")
         wrapper.extend(["    }", "}", ""])
         page = folder / "contents/ui/config" / f"{file}Page.qml"
         page.write_text("\n".join(wrapper), encoding="utf-8")
@@ -70,14 +88,15 @@ def write_config(folder, key):
     (dest / "config.qml").write_text("\n".join(model + ["}", ""]), encoding="utf-8")
 
 
-def prepare(dest=DEST):
+def prepare(dest=DEST, installed=None):
     for key, (name, local_name, icon) in APPLETS.items():
         plugin = "org.panelscope." + key
         folder = dest / plugin
+        legacy = key in ("cpu", "memory") and installed is not None and legacy_defaults(installed / plugin)
         if folder.exists():
             shutil.rmtree(folder)
         shutil.copytree(ROOT / "ui", folder / "contents/ui")
-        write_config(folder, key)
+        write_config(folder, key, legacy)
         metadata = {
             "KPackageStructure": "Plasma/Applet",
             "KPlugin": {
@@ -93,4 +112,4 @@ def prepare(dest=DEST):
 
 
 if __name__ == "__main__":
-    prepare()
+    prepare(installed=Path(sys.argv[1]) if len(sys.argv)>1 else None)

@@ -12,6 +12,7 @@ g++ tests/view.cpp -o build/view $(pkg-config --libs --cflags Qt6Quick Qt6Test)
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 build/view tests/CompactTest.qml compact 700 build/compact.png
 build/view tests/MeterTest.qml meters 800 build/meters.png
+build/view tests/ReadoutTest.qml readouts 750 build/readouts.png
 build/view tests/TrendTest.qml trend 900
 build/view tests/TrendTest.qml trend-live 2600 build/gpu-trend.png
 pids=()

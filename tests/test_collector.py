@@ -22,6 +22,13 @@ class Snapshots(unittest.TestCase):
                 self.assertEqual(cpu["cpu"], source.snapshot("compact")["cpu"])
                 self.assertIsNone(cpu["temp"])
                 self.assertEqual(ram["used"], source.system.memory["used"])
+                self.assertEqual(ram["available"], source.system.memory["available"])
+                with patch("backend.system.read", return_value="cpu MHz : 3700\ncpu MHz : 4100") as read:
+                    source.snapshot("cpuSummary")
+                    read.assert_not_called()
+                    for _ in range(2):
+                        self.assertEqual(source.snapshot("cpuSummary:frequency")["ghz"], 3.9)
+                    read.assert_called_once_with("/proc/cpuinfo")
                 processes.assert_not_called()
                 source.close()
 

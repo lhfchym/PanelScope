@@ -11,6 +11,8 @@ Row {
     SystemFace {
         mode: "cpu"
         style: 2
+        readoutLayout: 0
+        objectName: "meterCpu"
         temperature: true
         sample: ({cpu: panel.cpu, temp: 54})
         expanded: panel.opened === mode
@@ -20,6 +22,7 @@ Row {
     SystemFace {
         mode: "ram"
         style: 2
+        readoutLayout: 0
         capacity: true
         sample: ({ram: panel.ram, used: 14*1073741824})
         expanded: panel.opened === mode

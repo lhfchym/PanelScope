@@ -32,7 +32,7 @@ def verify(data):
     assert panel["edge"] == "top"
     widgets = panel["widgets"]
     assert [w["type"].split(".")[-1] for w in widgets] == ["gpu", "cpu", "memory", "network"]
-    assert [w["width"] for w in widgets] == [88, 30, 30, 288]
+    assert [w["width"] for w in widgets] == [88, 58, 58, 288]
     assert all(w["height"] > 0 for w in widgets)
 
 
@@ -61,7 +61,8 @@ def exercise():
                 time.sleep(2.2)
                 log = (lab / "session.log").read_text()
                 assert log.count("New-feed gpuSummary") >= 2
-                assert log.count("New-feed compact") >= 6
+                for mode in ("compact", "cpuSummary", "ramSummary"):
+                    assert log.count("New-feed "+mode) >= 2
                 errors = [line for line in log.splitlines() if re.search(
                     "error when loading applet|ReferenceError|TypeError|"
                     "Binding loop|Unable to assign|is not installed", line)]

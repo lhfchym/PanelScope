@@ -101,10 +101,12 @@ class MockCollector:
             return self.gpu.snapshot(mode, str)
         if mode == "compact":
             return dict(cpu=cpu, ram=ram, down=down, up=up)
-        if mode == "cpuSummary":
-            return dict(cpu=cpu, temp=54, history=[[r[0]] for r in list(self.history)[-25:]])
+        if mode in ("cpuSummary", "cpuSummary:frequency"):
+            return dict(cpu=cpu, temp=54, ghz=3.74 if mode.endswith(":frequency") else None,
+                        history=[[r[0]] for r in list(self.history)[-25:]])
         if mode == "ramSummary":
-            return dict(ram=ram, used=round(32*GIB*ram/100),
+            used = round(32*GIB*ram/100)
+            return dict(ram=ram, used=used, available=32*GIB-used,
                         history=[[r[1]] for r in list(self.history)[-25:]])
         if mode == "cpu":
             return dict(usage=cpu, cores=self.cores, ghz=3.74, temp=54, load=[2.3, 1.8, 2.5],

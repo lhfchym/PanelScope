@@ -7,6 +7,16 @@
 #include <QQmlEngine>
 #include <QFileInfo>
 #include <QImage>
+
+// Repeater delegates live in the visual tree, not the QObject ownership tree.
+static QQuickItem *visualChild(QQuickItem *parent, const QString &name) {
+    for (auto *item:parent->childItems()) {
+        if (item->objectName()==name) return item;
+        if (auto *child=visualChild(item,name)) return child;
+    }
+    return nullptr;
+}
+
 int main(int argc,char **argv) {
     QGuiApplication app(argc,argv);
     QQuickView view;
@@ -54,18 +64,19 @@ int main(int argc,char **argv) {
         QTimer::singleShot(250,[&]{
             auto *root=view.rootObject();
             if (view.size()!=QSize(32,30)) qFatal("expected two compact meters");
-            auto checkMarkers = [&](int cpuY, int ramY) {
+            auto checkLevels = [&](int cpu, int ram) {
                 const auto image = view.grabWindow();
                 for (int x=0; x<32; ++x) {
                     for (int y=0; y<30; ++y) {
                         const QColor c=image.pixelColor(x,y);
-                        const bool marker=c.red()-c.blue()>80;
-                        const bool expected=x%16>=1 && x%16<=14 && y==(x<16 ? cpuY : ramY);
-                        if (marker!=expected) qFatal("incorrect marker at %d,%d",x,y);
+                        if (c.red()-c.blue()>50) qFatal("unexpected red line");
+                        const bool filled=c.blue()-c.red()>35;
+                        const bool expected=x%16>=3 && x%16<=12 && y<28 && y>=28-(x<16 ? cpu : ram);
+                        if (filled!=expected) qFatal("incorrect fill at %d,%d",x,y);
                     }
                 }
             };
-            checkMarkers(14,17);
+            checkLevels(14,11);
             QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(1,15));
             if (root->property("opened").toString()!="cpu") qFatal("CPU meter click");
             QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(30,15));
@@ -75,16 +86,58 @@ int main(int argc,char **argv) {
             root->setProperty("cpu",0);
             root->setProperty("ram",100);
             QTest::qWait(70);
-            checkMarkers(28,1);
+            checkLevels(0,26);
             const auto full = view.grabWindow();
             if (full.pixelColor(8,15).lightness() <= full.pixelColor(24,15).lightness())
                 qFatal("meter fill direction");
             root->setProperty("cpu",-1);
             QTest::qWait(70);
-            checkMarkers(-1,1);
+            checkLevels(0,26);
+            auto *cpu=root->findChild<QQuickItem *>("meterCpu");
+            cpu->setProperty("alertColors",true);
+            for (const auto level : {79,80,95}) {
+                root->setProperty("cpu",level);
+                auto ink=cpu->property("accent").value<QColor>();
+                if (ink!=QColor(level<80 ? "#4464ac" : level<95 ? "#be681b" : "#bc3531"))
+                    qFatal("alert boundary");
+            }
             root->setProperty("cpu",52);
             root->setProperty("ram",41);
             qInfo("Independent usage meters, limits, missing data and clicks passed");
+        });
+    }
+    if (QString(argv[2])=="readouts") {
+        QTimer::singleShot(300,[&]{
+            auto *root=view.rootObject();
+            for (int layout=0; layout<4; ++layout) {
+                for (int col=0; col<4; ++col) {
+                    auto name=QString("system-%1-%2").arg(layout).arg(col);
+                    auto *face=visualChild(root,name);
+                    if (!face) qFatal("missing face");
+                    auto *main=face->findChild<QQuickItem *>("mainReading");
+                    auto *extra=face->findChild<QQuickItem *>("extraReading");
+                    if (!main || !extra || main->isVisible()!=(layout!=0) ||
+                        extra->isVisible()!=(layout>=2)) qFatal("wrong reading count");
+                    const bool cpu=col%2==0;
+                    if (layout>0 && main->property("text").toString()!=(cpu?"38%":"54%"))
+                        qFatal("main value");
+                    if (layout==2 && extra->property("text").toString()!=(cpu?"CPU":"内存"))
+                        qFatal("name missing");
+                    if (layout==3 && extra->property("text").toString()!=(cpu?"61°C":"17.3G"))
+                        qFatal("secondary reading");
+                    const int width=face->width();
+                    const QPoint pos=face->mapToScene(QPointF(width-3,14)).toPoint();
+                    QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,pos);
+                    QTest::mouseClick(&view,Qt::MiddleButton,Qt::NoModifier,pos);
+                    root->setProperty("load",100);
+                    if (face->width()!=width || (cpu && layout && main->property("text").toString()!="100%"))
+                        qFatal("unstable width or percent");
+                    root->setProperty("load",38);
+                }
+            }
+            if (root->property("opens").toInt()!=16 || root->property("launches").toInt()!=16)
+                qFatal("readout click area");
+            qInfo("Four layouts on both graphs for CPU and memory passed");
         });
     }
     if (QString(argv[2])=="trend") {

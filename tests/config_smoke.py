@@ -51,13 +51,38 @@ EDIT = """
 
 
 SECTIONS = {
-    "cpu": ("ConfigCpu", {"systemStyle": 2, "showTemperature": True, "cpuBasis": 1}, 16),
-    "memory": ("ConfigMemory", {"systemStyle": 2, "memoryUnit": 1}, 16),
+    "cpu": ("ConfigSystem", {"systemStyle": 1, "readoutLayout": 3, "primaryReading": 1,
+                         "secondaryReading": 2, "cpuBasis": 1, "alertColors": True,
+                         "warningLevel": 35, "criticalLevel": 85}, 118),
+    "memory": ("ConfigSystem", {"readoutLayout": 3, "primaryReading": 2,
+                                "alertColors": True, "warningLevel": 40, "criticalLevel": 50}, 82),
     "network": ("ConfigNetwork", {"interfaceName": "br0", "twoRows": True, "rateUnit": 3,
                                    "digits": 2, "uploadFirst": True, "defaultPeriod": 2}, 144),
     "gpu": ("ConfigGpu", {"gpuDevice": "mock1", "gpuStyle": 2, "gpuPercent": True,
                          "coreColor": "#317435", "showEngines": False}, 30),
 }
+
+DISPLAY_CHECK = """
+                if (style.currentIndex !== 2 || layoutChoice.currentIndex !== 2)
+                    throw new Error("Unexpected graph defaults")
+                for (const graph of [1, 2]) {
+                    style.currentIndex = graph
+                    for (const layout of [0, 1, 2, 3]) {
+                        layoutChoice.currentIndex = layout
+                        if (primary.visible !== (layout !== 0) || secondary.visible !== (layout === 3))
+                            throw new Error("Wrong reading controls")
+                    }
+                }
+                primary.activated(1)
+                if (primary.currentIndex !== 1 || secondary.currentIndex !== 0 || secondary.count !== 2)
+                    throw new Error("Secondary reading did not follow primary")
+                secondary.activated(1)
+                if (page.cfg_secondaryReading !== 2) throw new Error("Secondary selection failed")
+                style.currentIndex = 0
+                if (layoutChoice.visible || primary.visible || secondary.visible)
+                    throw new Error("Ring should not have graph layout controls")
+                page.restoreDefaults()
+"""
 
 DETAIL = """
     property Timer tester: Timer {
@@ -69,6 +94,7 @@ DETAIL = """
             if (!dialog) throw new Error("Missing settings page")
             dialog.grabToImage(result => {
                 result.saveToFile("/control/NAME.png")
+                DISPLAY_CHECK
                 const values = VALUES
                 for (let key of Object.keys(values)) page["cfg_"+key] = values[key]
                 if (!dialog.isConfigurationChanged()) throw new Error("Specific settings not dirty")
@@ -105,7 +131,8 @@ def inject(name, code):
 def exercise(widget):
     section, values, width = SECTIONS[widget]
     original = inject("ui/main.qml", OPEN.replace('"gpu"', json.dumps(widget)))
-    inject("ui/config/"+section+".qml", DETAIL.replace("NAME", widget).replace("VALUES", json.dumps(values)))
+    detail = DETAIL.replace("DISPLAY_CHECK", DISPLAY_CHECK if section == "ConfigSystem" else "")
+    inject("ui/config/"+section+".qml", detail.replace("NAME", widget).replace("VALUES", json.dumps(values)))
     inject("ui/config/ConfigGeneral.qml", EDIT)
     feed = Path("ui/Feed.qml")
     feed.write_text(feed.read_text().replace(
@@ -120,7 +147,7 @@ def exercise(widget):
                 break
             time.sleep(.1)
         assert "PanelScope-config-applied" in log.read_text()
-        expected = {"cpu": "cpuSummary", "memory": "ramSummary", "network": "netSummary:if:br0",
+        expected = {"cpu": "cpuSummary:frequency", "memory": "ramSummary", "network": "netSummary:if:br0",
                     "gpu": "gpuSummary:mock1"}[widget]
         for _ in range(30):
             if "PanelScope-feed "+expected+" 500" in log.read_text():
