@@ -14,7 +14,7 @@ KCM.SimpleKCM {
         Controls.ComboBox {
             id: style
             Kirigami.FormData.label: "顶栏样式"
-            model: ["圆环", "折线图"]
+            model: ["圆环", "折线图", "柱状图"]
         }
         Controls.CheckBox {
             id: temperature
@@ -24,7 +24,7 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "顶栏预览"
             height: 30
             mode: "cpu"
-            chart: page.cfg_systemStyle === 1
+            style: page.cfg_systemStyle
             temperature: page.cfg_showTemperature
             sample: ({cpu: 32, temp: 54,
                       history: Array.from({length:25}, (_,i) => [32+24*Math.sin((i-24)*.8)])})

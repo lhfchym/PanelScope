@@ -40,13 +40,33 @@ int main(int argc,char **argv) {
             if (root->property("ringOpen").toBool()) qFatal("CPU chart click");
             click(65,Qt::MiddleButton);
             if (root->property("launches").toInt()!=3) qFatal("CPU chart middle click");
+            root->setProperty("bars",true);
+            QTest::qWait(80);
+            const auto bars = view.grabWindow();
+            auto barHeight = [&](int x) {
+                int pixels=0;
+                for (int y=0; y<30; ++y) {
+                    const QColor c=bars.pixelColor(x,y);
+                    if (c.blue()-c.red()>35) ++pixels;
+                }
+                return pixels;
+            };
+            // Right-aligned 100%, 0%, 50% and the current 37% reading.
+            if (barHeight(35)!=26 || barHeight(38)!=0 || barHeight(41)!=13 ||
+                barHeight(43)!=0 || barHeight(44)!=10 || barHeight(45)!=10)
+                qFatal("bar chart scale, gap or current value");
+            click(20);
+            if (!root->property("ringOpen").toBool()) qFatal("bar chart click");
+            click(65);
+            if (root->property("ringOpen").toBool()) qFatal("bar chart readout click");
+            root->setProperty("bars",false);
             root->setProperty("direction",-1);
             QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(130,7));
             if (root->property("direction").toInt()!=1) qFatal("top row upload sort");
             QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(130,23));
             if (root->property("direction").toInt()!=0) qFatal("bottom row download sort");
             root->setProperty("stacked",false);
-            qInfo("Compact ring, CPU chart and network controls passed");
+            qInfo("Compact ring, CPU line and bar charts, and network controls passed");
         });
     }
     if (QString(argv[2])=="trend") {

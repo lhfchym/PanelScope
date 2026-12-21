@@ -31,7 +31,7 @@ PlasmoidItem {
         mode: {
             if (root.mode === "gpu") return "gpuSummary" + root.deviceSuffix
             if (root.mode === "net") return root.deviceSuffix ? "netSummary" + root.deviceSuffix : "compact"
-            if (root.prefs.systemStyle === 1 || (root.mode === "cpu" ? root.prefs.showTemperature : root.prefs.memoryUnit === 1))
+            if (root.prefs.systemStyle > 0 || (root.mode === "cpu" ? root.prefs.showTemperature : root.prefs.memoryUnit === 1))
                 return root.mode + "Summary"
             return "compact"
         }
@@ -79,7 +79,7 @@ PlasmoidItem {
         SystemFace {
             mode: root.mode
             sample: root.info
-            chart: root.prefs.systemStyle === 1
+            style: root.prefs.systemStyle
             capacity: root.mode === "ram" && root.prefs.memoryUnit === 1
             temperature: root.mode === "cpu" && root.prefs.showTemperature
             expanded: root.expanded

@@ -4,13 +4,14 @@ import "../ui"
 Row {
     id: panel
     property bool stacked: false
+    property bool bars: false
     property int direction: -1
     property bool ringOpen: false
     property int launches: 0
     SystemFace {
         mode: "cpu"
-        sample: ({cpu: 37, temp: 54, history: [[25],[31],[37]]})
-        chart: panel.stacked
+        sample: ({cpu: 37, temp: 54, history: [[100],[0],[50],[10]]})
+        style: panel.bars ? 2 : panel.stacked ? 1 : 0
         temperature: panel.stacked
         expanded: panel.ringOpen
         onToggleRequested: open => panel.ringOpen = open

@@ -47,8 +47,10 @@ the initial totals period. Process rankings always cover the whole machine
 and use KiB/s in automatic mode. Existing aggregate counters are preserved.
 Per-interface daily and monthly counters start when first recorded.
 
-CPU and Memory can each show a ring or a 24-second line chart with a
-readout. CPU temperature is optional. Missing sensors show a dash.
+CPU and Memory can each show a ring, a 24-second line chart or a 15-second
+bar chart. Each bar represents one second, with the latest reading on the
+right. Both charts include a numeric readout. CPU temperature is optional.
+Missing sensors show a dash.
 CPU process percentages can use the whole machine or one logical CPU
 as 100%. Memory can show a percentage or used capacity (abbreviated
 inside the ring). Graphs always show the utilization percentage.

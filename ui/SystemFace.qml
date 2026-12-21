@@ -7,7 +7,8 @@ Item {
     id: face
     required property string mode
     property var sample: ({})
-    property bool chart: false
+    property int style: 0
+    readonly property bool chart: style === 1 || style === 2
     property bool temperature: false
     property bool capacity: false
     property color foreground: Kirigami.Theme.textColor
@@ -36,7 +37,13 @@ Item {
     MiniTrend {
         visible: face.chart
         height: parent.height
-        history: face.sample.history || []
+        bars: face.style === 2
+        history: {
+            const samples = face.sample.history || []
+            if (!bars || face.value < 0) return samples
+            // Keep the newest bar in sync with the readout at 0.5 s refresh.
+            return samples.slice(-15, -1).concat([[face.value]])
+        }
     }
     Text {
         visible: face.readoutWidth > 0

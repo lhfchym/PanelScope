@@ -13,7 +13,7 @@ KCM.SimpleKCM {
         Controls.ComboBox {
             id: style
             Kirigami.FormData.label: "顶栏样式"
-            model: ["圆环", "折线图"]
+            model: ["圆环", "折线图", "柱状图"]
         }
         Controls.ComboBox {
             id: unit
@@ -24,14 +24,14 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "顶栏预览"
             height: 30
             mode: "ram"
-            chart: page.cfg_systemStyle === 1
+            style: page.cfg_systemStyle
             capacity: page.cfg_memoryUnit === 1
             sample: ({ram: 43.75, used: 14*1073741824,
                       history: Array.from({length:25}, (_,i) => [43.75+9*Math.sin((i-24)*.3)])})
         }
         Controls.Label {
             opacity: .75
-            text: "已用容量按总内存减去可用内存计算。\n圆环和折线始终表示使用比例。"
+            text: "已用容量按总内存减去可用内存计算。\n图形始终表示使用比例。"
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.Button {

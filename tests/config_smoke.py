@@ -51,8 +51,8 @@ EDIT = """
 
 
 SECTIONS = {
-    "cpu": ("ConfigCpu", {"systemStyle": 1, "showTemperature": True, "cpuBasis": 1}, 92),
-    "memory": ("ConfigMemory", {"systemStyle": 1, "memoryUnit": 1}, 116),
+    "cpu": ("ConfigCpu", {"systemStyle": 2, "showTemperature": True, "cpuBasis": 1}, 92),
+    "memory": ("ConfigMemory", {"systemStyle": 2, "memoryUnit": 1}, 116),
     "network": ("ConfigNetwork", {"interfaceName": "br0", "twoRows": True, "rateUnit": 3,
                                    "digits": 2, "uploadFirst": True, "defaultPeriod": 2}, 144),
     "gpu": ("ConfigGpu", {"gpuDevice": "mock1", "gpuStyle": 2, "gpuPercent": True,
