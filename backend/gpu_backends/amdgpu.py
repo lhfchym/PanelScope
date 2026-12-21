@@ -3,7 +3,7 @@ from pathlib import Path
 import time
 
 from ..system import read
-from .api import Details, Sample
+from .api import Details, PanelSensors, Sample
 from .amd_clients import calculate, collect_clients, find_handles
 
 DRM = Path("/sys/class/drm")
@@ -79,6 +79,11 @@ class AMDGPU:
                       temp=self.temperature("edge"),
                       watts=number(self.hw / "power1_average", 1_000_000))
 
+    def panel_sensors(self):
+        return PanelSensors(hot=self.temperature("junction"),
+                            fan=number(self.hw / "fan1_input"),
+                            core_mhz=number(self.hw / "freq1_input", 1_000_000))
+
     def engines(self, totals, ready):
         def usage(key):
             return totals.get(key, 0) if ready else None
@@ -113,11 +118,11 @@ class AMDGPU:
             if name and (busy or mem):
                 rows.append((name, pid, busy, mem))
         ready = bool(previous.keys() & current.keys())
+        sensors = self.panel_sensors()
         self.result = Details(
             rows=rows, engines=self.engines(totals, ready), ready=ready,
-            hot=self.temperature("junction"), mem_temp=self.temperature("mem"),
+            hot=sensors.hot, mem_temp=self.temperature("mem"),
             cap=number(self.hw / "power1_cap", 1_000_000),
-            fan=number(self.hw / "fan1_input"),
-            core_mhz=number(self.hw / "freq1_input", 1_000_000),
+            fan=sensors.fan, core_mhz=sensors.core_mhz,
             mem_mhz=number(self.hw / "freq2_input", 1_000_000))
         return self.result

@@ -12,20 +12,22 @@ from desktop_smoke import ready, run
 def verify():
     lab = Path("build/desktop")
     profile = lab/"profile"
-    for key in ("cpu", "memory"):
+    for key in ("cpu", "memory", "gpu"):
         config = profile/".local/share/plasma/plasmoids"/("org.panelscope."+key)/"contents/config"
         config.mkdir(parents=True)
-        (config/"main.xml").write_text('<kcfg><group name="General"><entry name="systemStyle" type="Int">'
-                                       '<default>0</default></entry></group></kcfg>')
+        entry = ('<entry name="gpuReadout" type="Bool"><default>true</default>' if key == "gpu"
+                 else '<entry name="systemStyle" type="Int"><default>0</default>')
+        (config/"main.xml").write_text(f'<kcfg><group name="General">{entry}</entry></group></kcfg>')
     layout = profile/".config/plasma-org.kde.plasma.desktop-appletsrc"
     layout.parent.mkdir(parents=True)
     with layout.open("w") as fp:
         print("[Containments][1]\nformfactor=2\nlastScreen=0\nlocation=3\nplugin=org.kde.panel",file=fp)
-        print("\n[Containments][1][General]\nAppletOrder=2;3;4;5",file=fp)
+        print("\n[Containments][1][General]\nAppletOrder=2;3;4;5;6;7",file=fp)
         for index, (key, values) in enumerate((
             ("cpu", ""), ("memory", "systemStyle=2"),
             ("cpu", "systemStyle=1\nshowTemperature=true"),
             ("memory", "systemStyle=1\nmemoryUnit=1"),
+            ("gpu", "gpuReadout=false"), ("gpu", "gpuPercent=true"),
         ), 2):
             group = f"[Containments][1][Applets][{index}]"
             print(f"\n{group}\nplugin=org.panelscope.{key}\n\n{group}[Configuration][General]\n{values}", file=fp)
@@ -34,11 +36,13 @@ def verify():
         first = ready(child)
         for status in (first, json.loads(run("reload").stdout)):
             widths = [w["width"] for w in status["panels"][0]["widgets"]]
-            assert widths == [30, 16, 98, 110], widths
+            assert widths == [30, 16, 98, 110, 48, 88], widths
         saved = layout.read_text()
         for key in ("readoutLayout=0", "readoutLayout=1", "readoutLayout=3", "primaryReading=1"):
             assert key in saved, key
-        print("Legacy ring, plain meter, temperature and used memory survived reload")
+        gpu = saved.split("[Containments][1][Applets][7][Configuration][General]")[1].split("\n[")[0]
+        assert "secondaryReading=1" in gpu and "readoutLayout=3" in gpu, gpu
+        print("Legacy system layouts, hidden GPU readings and VRAM percentage survived reload")
     finally:
         if child.poll() is None:
             run("stop", check=False)

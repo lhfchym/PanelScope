@@ -3,7 +3,7 @@ from collections import deque
 from math import sin
 
 from backend.gpu_backends import GPUDevices, GPUManager
-from backend.gpu_backends.api import Details, Sample
+from backend.gpu_backends.api import Details, PanelSensors, Sample
 
 GIB = 1024**3
 PROFILES = ("amd", "nvidia", "intel")
@@ -50,6 +50,14 @@ class MockGPU:
             shared=self.profile == "intel")
         return self.current
 
+    def panel_sensors(self):
+        s = self.current
+        if s.temp is None:
+            return PanelSensors()
+        return PanelSensors(hot=None if s.shared else s.temp+11,
+                            fan=None if s.shared else 780+s.usage*8,
+                            core_mhz=600+14*s.usage)
+
     def details(self, process_name):
         s = self.current
         engines = [("3D 渲染", s.usage), ("计算", round(s.usage*.38, 1))]
@@ -58,11 +66,12 @@ class MockGPU:
         else:
             engines.extend([("视频解码", 12), ("视频编码", 6)])
         engines.append(("数据拷贝", 9))
-        metrics = {}
+        sensors = self.panel_sensors()
+        metrics = dict(hot=sensors.hot, fan=sensors.fan, core_mhz=sensors.core_mhz)
         if s.temp is not None:
-            metrics = dict(core_mhz=600+14*s.usage, cap=50 if s.shared else 250)
+            metrics.update(cap=50 if s.shared else 250)
             if not s.shared:
-                metrics.update(hot=s.temp+11, mem_temp=s.temp+4, fan=780+s.usage*8, mem_mhz=2200)
+                metrics.update(mem_temp=s.temp+4, mem_mhz=2200)
         return Details(rows=processes(s.usage, s.used), engines=engines, ready=True, **metrics)
 
 

@@ -35,8 +35,8 @@ one-second samples. The five-second view keeps sampling process deltas
 between repaints. Test the actual Plasma dialog with `python3 tests/config_smoke.py`
 in a disposable test desktop.
 
-The GPU page selects a device by PCI address, chart style, optional numeric
-readout, memory units, colors and visibility of engine details. A missing
+The GPU page selects a device by PCI address, dual or core-only chart, core
+ring, graph colors and visibility of engine details. A missing
 selected card stays unavailable until rediscovered on service restart.
 Color selection needs org.kde.kquickcontrols and QtQuick.Dialogs.
 
@@ -47,24 +47,32 @@ the initial totals period. Process rankings always cover the whole machine
 and use KiB/s in automatic mode. Existing aggregate counters are preserved.
 Per-interface daily and monthly counters start when first recorded.
 
-### CPU and memory readouts
+### CPU, memory and GPU readouts
 
-Choose a 16 px vertical meter or a 48 px, 24-second line chart. Set the layout
-independently on each widget and check the preview before applying. Fresh
-installs use the meter with a name and value. Upgrades keep previous rings,
-plain meters and chart readings. Test migration with `python3 tests/readout_upgrade.py`.
+Choose a layout for each CPU or memory meter, CPU or memory chart and either
+GPU chart. Check the preview before applying. Fresh installs use a 16 px meter
+with a name and value for CPU and memory, and an 88×30 dual chart with two
+readings for GPU. Upgrades preserve existing graph and readout choices.
+Test migration with `python3 tests/readout_upgrade.py`.
 
 | Layout | Display beside the graph |
 | --- | --- |
 | Graph only | Hover for readings |
 | Large number | One primary value |
-| Name and value | CPU or memory above the primary value |
+| Name and value | A short label above the primary value |
 | Two readings | Primary value above a different metric |
 
 CPU offers utilization and temperature, plus average frequency as a secondary
 reading. Memory offers utilization, used memory and available memory (余).
 A compact value of 14.0G means 14.0 GiB. Unavailable readings show a dash.
 Rings keep a centered reading and optional CPU temperature alongside.
+
+Both GPU readings can show core utilization, VRAM percentage, used or available
+VRAM, core or hotspot temperature, power, core clock or fan speed. Core usage
+and memory values follow their series colors. Other readings use the theme
+text color. Core and VRAM alerts have independent switches and thresholds.
+VRAM alerts use the percentage of memory in use even when showing capacity.
+They stay inactive if the total is unknown.
 
 Graphs always represent utilization. Optional color alerts turn the graph
 orange at 80% and red at 95% by default. Both thresholds are adjustable.
@@ -78,8 +86,8 @@ CPU process percentages can use the whole machine or one logical CPU as 100%.
 - Expand a process group to see individual PIDs. Hovering holds the order.
   The CPU panel always uses all logical processors. Per-process memory estimates
   private resident pages. System memory uses MemTotal minus MemAvailable.
-- The GPU graph shows core utilization and VRAM percentage over 24 seconds.
-  The two readouts show core percentage and used GiB. Per-process GPU usage
+- The default GPU graph shows core utilization and VRAM percentage over 24 seconds.
+  The default readings are core percentage and used GiB. Per-process GPU usage
   estimates the busiest engine. Shared buffers can appear in multiple clients.
 - Physical interfaces contribute by default. Bridges may double-count. Applications,
   proxies and virtual devices can give different process totals. If the KDE
@@ -191,7 +199,10 @@ For service diagnostics use `journalctl --user -u panelscope.service`.
 
 Implement the `Backend` protocol in `backend/gpu_backends/api.py`. Return a
 `Sample` once per second, collect `Details` only on demand and invalidate
-process deltas in `reset()`. Probes return a backend or `None`. The first
+process deltas in `reset()`. When the panel displays hotspot temperature, core
+clock or fan speed, `panel_sensors()` supplies those readings without scanning
+processes. Panel requests share the result until the next sample.
+Probes return a backend or `None`. The first
 available backend is selected. A missing device leaves the other widgets
 operational. `GPUManager` owns history, gap handling and the common D-Bus
 response. Optional fields use `None`. Without a memory budget the graph draws

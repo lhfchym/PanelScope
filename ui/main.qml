@@ -27,6 +27,10 @@ PlasmoidItem {
 
     Component.onCompleted: {
         // A negative layout only exists on an installation upgraded from the old schema.
+        if (mode === "gpu" && prefs.readoutLayout < 0) {
+            prefs.secondaryReading = prefs.gpuPercent ? 1 : 2
+            prefs.readoutLayout = prefs.gpuReadout ? 3 : 0
+        }
         if (systemWidget && prefs.readoutLayout < 0) {
             if (mode === "ram" && prefs.memoryUnit === 1) {
                 prefs.primaryReading = 1
@@ -44,7 +48,11 @@ PlasmoidItem {
         id: summary
         refreshMs: root.refreshMs
         mode: {
-            if (root.mode === "gpu") return "gpuSummary" + root.deviceSuffix
+            if (root.mode === "gpu") {
+                const p = root.prefs
+                const extra = Readouts.gpuNeedsSensors(p.gpuStyle, p.readoutLayout, p.primaryReading, p.secondaryReading)
+                return (extra ? "gpuSummarySensors" : "gpuSummary") + root.deviceSuffix
+            }
             if (root.mode === "net") return root.deviceSuffix ? "netSummary" + root.deviceSuffix : "compact"
             if (root.frequency) return "cpuSummary:frequency"
             if (root.graph || (root.mode === "cpu" ? root.prefs.showTemperature : root.prefs.memoryUnit === 1))
@@ -82,8 +90,15 @@ PlasmoidItem {
         id: gpuFace
         GpuTrend {
             style: root.prefs.gpuStyle
-            showReadout: root.prefs.gpuReadout
-            memoryPercent: root.prefs.gpuPercent
+            readoutLayout: root.prefs.readoutLayout
+            primaryReading: root.prefs.primaryReading
+            secondaryReading: root.prefs.secondaryReading
+            coreAlerts: root.prefs.coreAlerts
+            coreWarningLevel: root.prefs.coreWarningLevel
+            coreCriticalLevel: root.prefs.coreCriticalLevel
+            vramAlerts: root.prefs.vramAlerts
+            vramWarningLevel: root.prefs.vramWarningLevel
+            vramCriticalLevel: root.prefs.vramCriticalLevel
             coreColor: root.prefs.coreColor
             vramColor: root.prefs.vramColor
             sample: root.info
@@ -139,8 +154,10 @@ PlasmoidItem {
         digits: net ? root.prefs.digits : 1
         defaultPeriod: net ? root.prefs.defaultPeriod : 0
         showEngines: !gpu || root.prefs.showEngines
-        firstColor: gpu ? root.prefs.coreColor : "#4464ac"
-        secondColor: gpu ? root.prefs.vramColor : "#89501d"
+        firstColor: gpu ? Readouts.alertColor(root.prefs.coreColor, d.usage, root.prefs.coreAlerts,
+            root.prefs.coreWarningLevel, root.prefs.coreCriticalLevel) : "#4464ac"
+        secondColor: gpu ? Readouts.alertColor(root.prefs.vramColor, Readouts.vramPercent(d), root.prefs.vramAlerts,
+            root.prefs.vramWarningLevel, root.prefs.vramCriticalLevel) : "#89501d"
         refreshMs: root.refreshMs
         historySeconds: [15, 30, 60][root.prefs.historyChoice] ?? 60
         limit: [5, 10, 15][root.prefs.rankChoice] ?? 5

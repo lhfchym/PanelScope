@@ -16,6 +16,14 @@ class Sample:
 
 
 @dataclass(frozen=True)
+class PanelSensors:
+    """Optional readings requested without enumerating graphics clients."""
+    hot: Optional[float] = None
+    fan: Optional[int] = None
+    core_mhz: Optional[float] = None
+
+
+@dataclass(frozen=True)
 class Details:
     """Only requested while a detail view is open."""
     # Per process: executable name, PID, busiest engine %, resident bytes.
@@ -33,6 +41,10 @@ class Details:
 class Backend(Protocol):
     def sample(self) -> Optional[Sample]:
         """Return None if unavailable. Never enumerate processes here."""
+        ...
+
+    def panel_sensors(self) -> PanelSensors:
+        """Read the optional panel counters without collecting process details."""
         ...
 
     def details(self, process_name: Callable[[int], str]) -> Details:

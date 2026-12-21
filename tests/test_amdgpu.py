@@ -77,6 +77,9 @@ class Device(unittest.TestCase):
         with patch.object(amdgpu, "find_handles") as scan:
             gpu.tick()
             summary = gpu.summary()
+            extended = gpu.summary(sensors=True)
+            self.assertEqual(extended["coreMHz"], 1800)
+            self.assertIsNone(extended["fan"])
             scan.assert_not_called()
         self.assertEqual(summary["name"], "Radeon Test")
         self.assertEqual(summary["temp"], 52)

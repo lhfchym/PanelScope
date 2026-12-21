@@ -38,3 +38,63 @@ function width(cpu, metric, large) {
     if (metric === 2) return cpu ? 70 : large ? 80 : 66
     return large ? 62 : 50
 }
+
+function layouts() {
+    return ["仅图形", "单行大字", "名称＋大字", "上下双行"]
+}
+
+function alertColor(normal, value, enabled, warning, critical) {
+    if (!enabled || !Number.isFinite(value) || value < warning) return normal
+    return value >= critical ? "#bc3531" : "#be681b"
+}
+
+// IDs are saved in KConfig. Append new metrics without reordering these entries.
+function gpuChoices() {
+    return ["核心使用率", "显存使用率", "已用显存", "可用显存", "核心温度",
+            "热点温度", "GPU 功耗", "核心频率", "风扇转速"]
+}
+
+function gpuLabel(metric, shared) {
+    const memory = shared ? "共享" : "显存"
+    return ["GPU", memory, memory, "可用", "温度", "热点", "功耗", "频率", "风扇"][metric]
+}
+
+function gpuNeedsSensors(style, layout, primary, secondary) {
+    const needs = metric => metric === 5 || metric === 7 || metric === 8
+    return style !== 2 && layout > 0 && (needs(primary) || (layout === 3 && needs(secondary)))
+}
+
+function vramPercent(data) {
+    if (!Number.isFinite(data.used) || data.used < 0 || !Number.isFinite(data.total) || data.total <= 0)
+        return null
+    return Math.min(100, data.used*100/data.total)
+}
+
+function gpuText(metric, data) {
+    function number(value, unit) {
+        return Number.isFinite(value) ? Math.round(value)+unit : "—"
+    }
+    function capacity(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return "—"
+        const gib = bytes/1073741824
+        return gib.toFixed(gib < 100 ? 1 : 0)+"G"
+    }
+    switch (metric) {
+    case 0: return number(data.usage, "%")
+    case 1: return number(vramPercent(data), "%")
+    case 2: return capacity(data.used)
+    case 3: return vramPercent(data) === null ? "—" : "余"+capacity(Math.max(0, data.total-data.used))
+    case 4: return number(data.temp, "°C")
+    case 5: return Number.isFinite(data.hot) ? "热"+number(data.hot, "°C") : "—"
+    case 6: return number(data.watts, " W")
+    case 7: return number(data.coreMHz, " MHz")
+    case 8: return number(data.fan, " RPM")
+    default: return "—"
+    }
+}
+
+function gpuWidth(metric, layout) {
+    if (layout === 1) return [50, 50, 62, 80, 62, 80, 70, 96, 98][metric]
+    if (layout === 3 && metric <= 2) return 40
+    return [42, 42, 50, 66, 50, 64, 58, 78, 82][metric]
+}

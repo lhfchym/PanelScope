@@ -53,6 +53,9 @@ class MockTests(unittest.TestCase):
                     if scenario == "missing-sensors":
                         for field in ("temp", "hot", "watts", "fan", "memTemp", "cap", "coreMHz"):
                             self.assertIsNone(detail[field])
+                        panel = source.snapshot("gpuSummarySensors")
+                        for field in ("temp", "hot", "watts", "fan", "coreMHz"):
+                            self.assertIsNone(panel[field])
                     if scenario == "dual":
                         other = MockCollector(profile, scenario, 1).snapshot("gpu")
                         self.assertNotEqual(other["name"], detail["name"])
@@ -70,6 +73,11 @@ class MockTests(unittest.TestCase):
         self.assertEqual([v["key"] for v in source.snapshot("gpuDevices")["devices"]], ["mock0", "mock1"])
         self.assertTrue(source.snapshot("gpu:mock1")["shared"])
         self.assertFalse(source.snapshot("gpuSummary:mock0")["shared"])
+        intel = source.snapshot("gpuSummarySensors:mock1")
+        self.assertTrue(intel["shared"])
+        self.assertIsNone(intel["fan"])
+        self.assertGreater(intel["coreMHz"], 0)
+        self.assertEqual(source.snapshot("gpuSummarySensors:absent"), {})
         self.assertFalse(source.snapshot("gpu")["shared"])
         self.assertEqual(source.snapshot("gpuSummary:absent"), {})
         self.assertTrue(source.snapshot("gpu:absent")["unavailable"])

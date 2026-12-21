@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import Mock
 
 from backend.gpu_backends import GPUManager
-from backend.gpu_backends.api import Backend, Details, Sample
+from backend.gpu_backends.api import Backend, Details, PanelSensors, Sample
 
 
 class GPUContract(unittest.TestCase):
@@ -40,6 +40,22 @@ class GPUContract(unittest.TestCase):
         self.assertEqual(detail["coreMHz"], 1500)
         self.assertEqual(detail["rows"][0], ["test", 3, 8, 100])
         self.driver.details.assert_called_once_with(str)
+
+    def test_panel_sensors_are_optional_and_cached_until_the_next_sample(self):
+        self.driver.panel_sensors.side_effect = [PanelSensors(hot=68, fan=0, core_mhz=1800), OSError]
+        self.gpu.tick()
+        self.assertNotIn("hot", self.gpu.summary())
+        self.driver.panel_sensors.assert_not_called()
+        first = self.gpu.summary(sensors=True)
+        self.assertEqual((first["hot"], first["fan"], first["coreMHz"]), (68, 0, 1800))
+        self.assertEqual(first, self.gpu.summary(sensors=True))
+        self.driver.panel_sensors.assert_called_once()
+        self.gpu.tick()
+        next_sample = self.gpu.summary(sensors=True)
+        self.assertIsNone(next_sample["hot"])
+        self.assertEqual(next_sample["usage"], 42)
+        self.assertEqual(self.driver.panel_sensors.call_count, 2)
+        self.driver.details.assert_not_called()
 
     def test_partial_metrics_and_device_loss(self):
         self.gpu.tick()

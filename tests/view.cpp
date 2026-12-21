@@ -140,19 +140,78 @@ int main(int argc,char **argv) {
             qInfo("Four layouts on both graphs for CPU and memory passed");
         });
     }
+    if (QString(argv[2])=="gpu-readouts") {
+        QTimer::singleShot(300,[&]{
+            auto *root=view.rootObject();
+            const char *values[]={"47%","65°C","84%","96%"};
+            const char *names[]={"GPU","温度","GPU","显存"};
+            const char *secondary[]={"9.3G","143 W","58%","47%"};
+            for (int layout=0;layout<4;++layout) {
+                for (int col=0;col<4;++col) {
+                    auto *face=visualChild(root,QString("gpu-%1-%2").arg(layout).arg(col));
+                    if (!face) qFatal("missing GPU face");
+                    auto *main=visualChild(face,"mainReading");
+                    auto *extra=visualChild(face,"extraReading");
+                    if (!main || !extra || main->isVisible()!=(layout>0) || extra->isVisible()!=(layout>=2))
+                        qFatal("GPU layout visibility");
+                    if ((layout==0 && face->width()!=48) ||
+                        (layout>0 && main->property("text").toString()!=values[col]) ||
+                        (layout==2 && extra->property("text").toString()!=names[col]) ||
+                        (layout==3 && extra->property("text").toString()!=secondary[col]))
+                        qFatal("wrong GPU reading in layout %d column %d",layout,col);
+                    const QPoint pos=face->mapToScene(QPointF(face->width()-3,14)).toPoint();
+                    QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,pos);
+                    QTest::mouseClick(&view,Qt::MiddleButton,Qt::NoModifier,pos);
+                }
+            }
+            if (root->property("opens").toInt()!=16 || root->property("launches").toInt()!=16)
+                qFatal("GPU readout click area");
+            auto check=[&](int col,const char *core,const char *vram) {
+                auto *face=visualChild(root,QString("gpu-3-%1").arg(col));
+                if (face->property("coreAccent").value<QColor>()!=QColor(core) ||
+                    face->property("vramAccent").value<QColor>()!=QColor(vram))
+                    qFatal("GPU alert colors, column %d",col);
+            };
+            check(2,"#be681b","#89501d");
+            check(3,"#4464ac","#bc3531");
+            root->setProperty("load",100);
+            root->setProperty("memory",80);
+            check(0,"#4464ac","#89501d");
+            check(2,"#be681b","#be681b");
+            check(3,"#bc3531","#bc3531");
+            root->setProperty("memory",-1);
+            check(2,"#be681b","#89501d");
+            if (visualChild(visualChild(root,"gpu-3-2"),"extraReading")->property("text").toString()!="—")
+                qFatal("missing VRAM reading");
+            root->setProperty("load",47);
+            root->setProperty("memory",58);
+            auto *dual=visualChild(root,"gpu-3-0");
+            auto *primary=visualChild(dual,"mainReading");
+            dual->setProperty("coreColor",QColor("yellow"));
+            if (primary->property("color").value<QColor>().greenF()>.45)
+                qFatal("bright GPU text on light panel");
+            dual->setProperty("foreground",QColor("white"));
+            dual->setProperty("coreColor",QColor("black"));
+            if (primary->property("color").value<QColor>().lightnessF()<.65)
+                qFatal("dark GPU text on dark panel");
+            dual->setProperty("coreColor",QColor("#4464ac"));
+            dual->setProperty("foreground",QColor("#171c25"));
+            qInfo("GPU layouts, click areas, independent core and VRAM alerts passed");
+        });
+    }
     if (QString(argv[2])=="trend") {
         QTimer::singleShot(400,[&]{
             auto *root=view.rootObject();
             auto checkText=[&](const char *name,const QString &text) {
                 auto *label=root->findChild<QQuickItem *>(name);
                 if (!label || label->property("text").toString()!=text ||
-                    label->x()!=48 || label->width()!=40 ||
+                    label->mapToScene(QPointF(0,0)).x()!=48 || label->width()!=40 ||
                     label->property("contentWidth").toReal()>38 ||
                     label->property("truncated").toBool() || view.size()!=QSize(88,30))
                     qFatal("GPU readout sizing or value: %s",name);
             };
-            checkText("coreReadout","0%");
-            checkText("vramReadout","0.0G");
+            checkText("mainReading","0%");
+            checkText("extraReading","0.0G");
             QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(1,1));
             if (!root->property("expanded").toBool()) qFatal("GPU open");
             QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(84,26));
@@ -179,8 +238,8 @@ int main(int argc,char **argv) {
             int start=peak(view.grabWindow());
             QMetaObject::invokeMethod(root,"advance");
             QTest::qWait(150);
-            checkText("coreReadout","100%");
-            checkText("vramReadout","15.6G");
+            checkText("mainReading","100%");
+            checkText("extraReading","15.6G");
             int end=peak(view.grabWindow());
             if (end>=start || start-end>3) qFatal("wrong scrolling direction or stride");
             qInfo("GPU chart, 88x30 layout, 0-100%% readouts, scrolling and clicks passed");

@@ -3,7 +3,7 @@ from collections import deque
 from math import isfinite
 from typing import Iterable, Optional
 
-from .api import Backend, Details, Probe, Sample
+from .api import Backend, Details, PanelSensors, Probe, Sample
 
 
 class GPUManager:
@@ -11,6 +11,7 @@ class GPUManager:
         self.backend = backend
         self.current: Optional[Sample] = None
         self.history = deque(maxlen=60)
+        self._sensors = None
 
     @classmethod
     def detect(cls, probes: Iterable[Probe]):
@@ -32,6 +33,7 @@ class GPUManager:
     def reset(self):
         self.current = None
         self.history.clear()
+        self._sensors = None
         if self.backend is not None:
             self.backend.reset()
 
@@ -53,6 +55,7 @@ class GPUManager:
             point.append(round(min(100, max(0, reading.used * 100 / reading.total)), 2))
         if self.history and len(point) != len(self.history[-1]):
             self.history.clear()
+        self._sensors = None
         self.current = reading
         if not intermediate or not self.history:
             self.history.append(point)
@@ -63,9 +66,18 @@ class GPUManager:
                     temp=sample.temp, watts=sample.watts, shared=sample.shared,
                     history=list(self.history)[-length:])
 
-    def summary(self):
-        # Include both endpoints of the 24-second chart. No extra sensor reads.
-        return self._data(25) if self.current else {}
+    def summary(self, sensors=False):
+        if self.current is None:
+            return {}
+        data = self._data(25)
+        if sensors:
+            if self._sensors is None:
+                try:
+                    self._sensors = self.backend.panel_sensors()
+                except OSError:
+                    self._sensors = PanelSensors()
+            data.update(hot=self._sensors.hot, fan=self._sensors.fan, coreMHz=self._sensors.core_mhz)
+        return data
 
     def snapshot(self, process_name):
         if self.current is None:
@@ -104,8 +116,8 @@ class GPUDevices:
             ]}
         command, _, key = mode.partition(":")
         card = self.cards.get(key or self.default, self.missing)
-        if command == "gpuSummary":
-            return card.summary()
+        if command in ("gpuSummary", "gpuSummarySensors"):
+            return card.summary(sensors=command == "gpuSummarySensors")
         if command == "gpu":
             return card.snapshot(process_name)
         return {}

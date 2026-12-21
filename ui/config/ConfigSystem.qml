@@ -12,21 +12,15 @@ KCM.SimpleKCM {
     property alias cfg_readoutLayout: layoutChoice.currentIndex
     property int cfg_primaryReading: 0
     property int cfg_secondaryReading: 1
-    property alias cfg_alertColors: alerts.checked
-    property int cfg_warningLevel: 80
-    property int cfg_criticalLevel: 95
+    property alias cfg_alertColors: alerts.active
+    property alias cfg_warningLevel: alerts.warningLevel
+    property alias cfg_criticalLevel: alerts.criticalLevel
 
     property alias ringTemperature: temperature.checked
     property alias ringMemory: unit.currentIndex
     property alias processBasis: basis.currentIndex
     readonly property bool graph: cfg_systemStyle !== 0
     readonly property var readings: Readouts.choices(cpu)
-
-    component Threshold: Controls.SpinBox {
-        editable: true
-        textFromValue: value => value+"%"
-        valueFromText: text => parseInt(text, 10)
-    }
 
     Kirigami.FormLayout {
         Controls.ComboBox {
@@ -38,28 +32,28 @@ KCM.SimpleKCM {
             id: layoutChoice
             visible: page.graph
             Kirigami.FormData.label: "读数布局"
-            model: ["仅图形", "单行大字", "名称＋大字", "上下双行"]
+            model: Readouts.layouts()
         }
-        Controls.ComboBox {
+        ReadingChoice {
             id: primary
             visible: page.graph && page.cfg_readoutLayout > 0
             Kirigami.FormData.label: "主读数"
-            model: page.cpu ? page.readings.slice(0, 2) : page.readings
-            currentIndex: page.cfg_primaryReading
-            onActivated: index => {
+            readings: page.cpu ? page.readings.slice(0, 2) : page.readings
+            selected: page.cfg_primaryReading
+            onPicked: index => {
                 if (page.cfg_secondaryReading === index)
                     page.cfg_secondaryReading = page.cfg_primaryReading
                 page.cfg_primaryReading = index
             }
         }
-        Controls.ComboBox {
+        ReadingChoice {
             id: secondary
             visible: page.graph && page.cfg_readoutLayout === 3
             Kirigami.FormData.label: "副读数"
-            readonly property var choices: [0, 1, 2].filter(i => i !== page.cfg_primaryReading)
-            model: choices.map(i => page.readings[i])
-            currentIndex: choices.indexOf(Readouts.second(page.cfg_primaryReading, page.cfg_secondaryReading))
-            onActivated: index => page.cfg_secondaryReading = choices[index]
+            readings: page.readings
+            exclude: page.cfg_primaryReading
+            selected: Readouts.second(page.cfg_primaryReading, page.cfg_secondaryReading)
+            onPicked: metric => page.cfg_secondaryReading = metric
         }
         Controls.CheckBox {
             id: temperature
@@ -90,26 +84,9 @@ KCM.SimpleKCM {
                                                                           : 54+9*Math.sin((i-24)*.3)])})
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
-        Controls.CheckBox {
+        LoadAlert {
             id: alerts
-            Kirigami.FormData.label: "高负载提示"
-            text: "根据使用率改变图形颜色"
-        }
-        Threshold {
-            visible: alerts.checked
-            Kirigami.FormData.label: "橙色提醒"
-            from: 1
-            to: page.cfg_criticalLevel-1
-            value: page.cfg_warningLevel
-            onValueModified: page.cfg_warningLevel = value
-        }
-        Threshold {
-            visible: alerts.checked
-            Kirigami.FormData.label: "红色提醒"
-            from: page.cfg_warningLevel+1
-            to: 100
-            value: page.cfg_criticalLevel
-            onValueModified: page.cfg_criticalLevel = value
+            Kirigami.FormData.label: "使用率告警"
         }
         Kirigami.Separator { Kirigami.FormData.isSection: true }
         Controls.ComboBox {

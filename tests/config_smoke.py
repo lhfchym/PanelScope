@@ -58,8 +58,11 @@ SECTIONS = {
                                 "alertColors": True, "warningLevel": 40, "criticalLevel": 50}, 82),
     "network": ("ConfigNetwork", {"interfaceName": "br0", "twoRows": True, "rateUnit": 3,
                                    "digits": 2, "uploadFirst": True, "defaultPeriod": 2}, 144),
-    "gpu": ("ConfigGpu", {"gpuDevice": "mock1", "gpuStyle": 2, "gpuPercent": True,
-                         "coreColor": "#317435", "showEngines": False}, 30),
+    "gpu": ("ConfigGpu", {"gpuDevice": "mock1", "gpuStyle": 1, "readoutLayout": 2,
+                         "primaryReading": 7, "secondaryReading": 1, "coreColor": "#317435",
+                         "showEngines": False, "coreAlerts": True, "coreWarningLevel": 65,
+                         "coreCriticalLevel": 85, "vramAlerts": True, "vramWarningLevel": 35,
+                         "vramCriticalLevel": 45}, 126),
 }
 
 DISPLAY_CHECK = """
@@ -81,6 +84,28 @@ DISPLAY_CHECK = """
                 style.currentIndex = 0
                 if (layoutChoice.visible || primary.visible || secondary.visible)
                     throw new Error("Ring should not have graph layout controls")
+                page.restoreDefaults()
+"""
+
+GPU_CHECK = """
+                if (style.currentIndex !== 0 || layoutChoice.currentIndex !== 3 || primary.count !== 9)
+                    throw new Error("Unexpected GPU defaults")
+                for (const graph of [0, 1]) {
+                    style.currentIndex = graph
+                    for (const layout of [0, 1, 2, 3]) {
+                        layoutChoice.currentIndex = layout
+                        if (primary.visible !== (layout !== 0) || secondary.visible !== (layout === 3))
+                            throw new Error("Wrong GPU reading controls")
+                    }
+                }
+                primary.activated(2)
+                if (primary.currentIndex !== 2 || secondary.currentIndex !== 0 || secondary.count !== 8)
+                    throw new Error("GPU memory swap failed")
+                secondary.activated(1)
+                if (page.cfg_secondaryReading !== 1) throw new Error("GPU secondary selection failed")
+                style.currentIndex = 2
+                if (layoutChoice.visible || primary.visible || secondary.visible)
+                    throw new Error("GPU ring should not have graph layout controls")
                 page.restoreDefaults()
 """
 
@@ -131,7 +156,8 @@ def inject(name, code):
 def exercise(widget):
     section, values, width = SECTIONS[widget]
     original = inject("ui/main.qml", OPEN.replace('"gpu"', json.dumps(widget)))
-    detail = DETAIL.replace("DISPLAY_CHECK", DISPLAY_CHECK if section == "ConfigSystem" else "")
+    checks = {"ConfigSystem": DISPLAY_CHECK, "ConfigGpu": GPU_CHECK}
+    detail = DETAIL.replace("DISPLAY_CHECK", checks.get(section, ""))
     inject("ui/config/"+section+".qml", detail.replace("NAME", widget).replace("VALUES", json.dumps(values)))
     inject("ui/config/ConfigGeneral.qml", EDIT)
     feed = Path("ui/Feed.qml")
@@ -148,7 +174,7 @@ def exercise(widget):
             time.sleep(.1)
         assert "PanelScope-config-applied" in log.read_text()
         expected = {"cpu": "cpuSummary:frequency", "memory": "ramSummary", "network": "netSummary:if:br0",
-                    "gpu": "gpuSummary:mock1"}[widget]
+                    "gpu": "gpuSummarySensors:mock1"}[widget]
         for _ in range(30):
             if "PanelScope-feed "+expected+" 500" in log.read_text():
                 break

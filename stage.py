@@ -26,7 +26,10 @@ OPTIONS = {
     "network": dict(interfaceName="", includeVirtual=False, rateUnit=0, digits=1,
                     uploadFirst=False, twoRows=False, defaultPeriod=0),
     "gpu": dict(gpuDevice="", gpuStyle=0, gpuReadout=True, gpuPercent=False,
-                coreColor="#4464ac", vramColor="#89501d", showEngines=True),
+                coreColor="#4464ac", vramColor="#89501d", showEngines=True,
+                readoutLayout=3, primaryReading=0, secondaryReading=2,
+                coreAlerts=False, coreWarningLevel=80, coreCriticalLevel=95,
+                vramAlerts=False, vramWarningLevel=80, vramCriticalLevel=95),
 }
 PAGES = {
     "cpu": ("CPU", "utilities-system-monitor", "ConfigCpu"),
@@ -55,8 +58,10 @@ def write_config(folder, key, legacy=False):
     types = {bool: "Bool", int: "Int", str: "String"}
     options = {**COMMON, **OPTIONS.get(key, {})}
     if legacy:
-        # Old installations did not persist the default ring in the panel config.
-        options.update(systemStyle=0, readoutLayout=-1)
+        options["readoutLayout"] = -1
+        if key in ("cpu", "memory"):
+            # Old installations did not persist the default ring in the panel config.
+            options["systemStyle"] = 0
     for name, default in options.items():
         entry = ET.SubElement(group, "entry", name=name, type=types[type(default)])
         ET.SubElement(entry, "default").text = str(default).lower() if type(default) is bool else str(default)
@@ -79,7 +84,7 @@ def write_config(folder, key, legacy=False):
         for field in own:
             default = f"cfg_{field}Default"
             if legacy and field == "readoutLayout":
-                default = str(DISPLAY[field])
+                default = str(OPTIONS[key][field])
             wrapper.append(f"        cfg_{field} = {default}")
         wrapper.extend(["    }", "}", ""])
         page = folder / "contents/ui/config" / f"{file}Page.qml"
@@ -92,7 +97,7 @@ def prepare(dest=DEST, installed=None):
     for key, (name, local_name, icon) in APPLETS.items():
         plugin = "org.panelscope." + key
         folder = dest / plugin
-        legacy = key in ("cpu", "memory") and installed is not None and legacy_defaults(installed / plugin)
+        legacy = "readoutLayout" in OPTIONS[key] and installed is not None and legacy_defaults(installed / plugin)
         if folder.exists():
             shutil.rmtree(folder)
         shutil.copytree(ROOT / "ui", folder / "contents/ui")

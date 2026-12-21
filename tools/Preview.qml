@@ -132,7 +132,7 @@ Rectangle {
                 GpuTrend {
                     visible: settings.widget === "all" || settings.widget === "gpu"
                     height: strip.height
-                    darkPanel: window.dark
+                    foreground: window.ink
                     sample: graphics.snapshot
                     expanded: window.selected === "gpu"
                     onToggleRequested: window.showMetric("gpu")

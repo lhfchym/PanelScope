@@ -26,13 +26,11 @@ Item {
     readonly property bool ring: style === 0
     readonly property bool chart: style === 1
     readonly property bool meter: style === 2
-    readonly property bool named: !ring && readoutLayout === 2
     readonly property bool dual: !ring && readoutLayout === 3
     readonly property bool large: !ring && readoutLayout === 1
     readonly property int second: Readouts.second(primaryReading, secondaryReading)
     readonly property real value: sample[mode] ?? -1
-    readonly property color accent: !alertColors || value < warningLevel ? "#4464ac"
-                                    : value >= criticalLevel ? "#bc3531" : "#be681b"
+    readonly property color accent: Readouts.alertColor("#4464ac", value, alertColors, warningLevel, criticalLevel)
     readonly property int readoutWidth: {
         if (ring) return temperature ? 44 : 0
         if (!readoutLayout) return 0
@@ -92,37 +90,14 @@ Item {
             }
         }
     }
-    component Reading: Text {
+    ReadoutBlock {
         width: face.readoutWidth
-        anchors.right: parent.right
-        visible: width > 0
-        color: face.foreground
-        font.features: { "tnum": 1 }
-        fontSizeMode: Text.HorizontalFit
-        minimumPixelSize: 9
-        textFormat: Text.PlainText
-        renderType: Text.NativeRendering
-        verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Text.AlignHCenter
-    }
-    Reading {
-        objectName: "mainReading"
-        y: face.named ? face.height-height : 0
-        height: face.named || face.dual ? Math.ceil(face.height*.52) : face.height
-        font.pixelSize: Math.min(face.large ? 17 : 14, Math.max(9, height-1))
-        font.weight: Font.DemiBold
-        text: face.ring ? Readouts.text(true, 1, face.sample)
-                        : Readouts.text(face.cpu, face.primaryReading, face.sample)
-    }
-    Reading {
-        objectName: "extraReading"
-        visible: face.named || face.dual
-        height: face.height - Math.ceil(face.height*.52)
-        y: face.named ? 0 : face.height-height
-        font.pixelSize: Math.min(face.named ? 11 : 12, Math.max(9, height-1))
-        font.weight: Font.Medium
-        color: Qt.alpha(face.foreground, .82)
-        text: face.named ? (face.cpu ? "CPU" : "内存") : Readouts.text(face.cpu, face.second, face.sample)
+        readoutLayout: face.ring ? (face.temperature ? 1 : 0) : face.readoutLayout
+        foreground: face.foreground
+        metricName: face.cpu ? "CPU" : "内存"
+        primaryText: face.ring ? Readouts.text(true, 1, face.sample)
+                               : Readouts.text(face.cpu, face.primaryReading, face.sample)
+        secondaryText: Readouts.text(face.cpu, face.second, face.sample)
     }
     MouseArea {
         anchors.fill: parent

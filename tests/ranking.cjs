@@ -54,3 +54,29 @@ for (const cpu of [false,true]) {
         assert.equal(readings.text(cpu,metric,{}),"—")
     }
 }
+
+const panel = vm.runInNewContext(fs.readFileSync("ui/Readouts.js","utf8")+
+    ";({gpuChoices, gpuText, gpuNeedsSensors, vramPercent, alertColor})")
+const card = {usage:0,used:7.6*1024**3,total:16*1024**3,temp:62,hot:78,watts:143.6,coreMHz:2375,fan:0}
+const expected = ["0%","48%","7.6G","余8.4G","62°C","热78°C","144 W","2375 MHz","0 RPM"]
+assert.equal(panel.gpuChoices().length,expected.length)
+for (const [id,value] of expected.entries()) {
+    assert.equal(panel.gpuText(id,card),value)
+    assert.equal(panel.gpuText(id,{}),"—")
+    assert.equal(panel.gpuNeedsSensors(0,1,id,8),[5,7,8].includes(id))
+}
+assert.equal(panel.gpuNeedsSensors(1,3,0,7),true)
+assert.equal(panel.gpuNeedsSensors(0,0,7,8),false)
+assert.equal(panel.gpuNeedsSensors(2,3,7,8),false)
+assert.equal(panel.vramPercent({used:20,total:16}),100)
+assert.equal(panel.gpuText(3,{used:20,total:16}),"余0.0G")
+for (const data of [{used:null,total:10},{used:2,total:0},{used:0},{used:-1,total:1}]) {
+    assert.equal(panel.vramPercent(data),null)
+    assert.equal(panel.gpuText(1,data),"—")
+    assert.equal(panel.gpuText(3,data),"—")
+    assert.equal(panel.alertColor("normal",panel.vramPercent(data),true,80,95),"normal")
+}
+assert.equal(panel.alertColor("normal",100,false,80,95),"normal")
+assert.equal(panel.alertColor("normal",79.99,true,80,95),"normal")
+assert.equal(panel.alertColor("normal",80,true,80,95),"#be681b")
+assert.equal(panel.alertColor("normal",95,true,80,95),"#bc3531")
