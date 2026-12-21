@@ -70,10 +70,14 @@ def inspect():
     roots = qml_roots()
     for module in QML:
         required[module] = any((root/module.replace(".", "/")/"qmldir").is_file() for root in roots)
-    from .gpu_backends import amdgpu
-    return dict(required=required, network=helper_status(network_helper()),
-                gpu=bool(amdgpu.probe()), service=run("systemctl", "--user", "is-active",
-                                                      "panelscope.service") == "active")
+    from .gpu_backends import GPUDevices
+    inventory = GPUDevices.system()
+    try:
+        return dict(required=required, network=helper_status(network_helper()),
+                    drivers=inventory.status, gpu=bool(inventory.cards),
+                    service=run("systemctl", "--user", "is-active", "panelscope.service") == "active")
+    finally:
+        inventory.close()
 
 
 def report(data):
@@ -89,11 +93,14 @@ def report(data):
     if data["network"] != "cap_net_raw":
         print("请检查发行版提供的进程流量工具和权限。网卡统计仍可使用。" if zh else
               "Check the distribution's helper and permissions. Interface totals still work.")
+    for name, status in data.get("drivers", {}).items():
+        if status not in ("gpu-absent", "gpu-unsupported"):
+            print(name, status)
+        if status == "nvml-binding":
+            print("NVIDIA requires nvidia-ml-py (pynvml) for /usr/bin/python3")
     if not data["gpu"]:
-        print("未检测到可读取的 AMDGPU，其他组件仍可使用。" if zh else
-              "No readable AMDGPU card. Other widgets still work.")
-    else:
-        print("AMDGPU OK")
+        print("未检测到可用显卡，其他组件仍可使用。" if zh else
+              "No supported GPU detected. Other widgets still work.")
     return int(bool(missing))
 
 

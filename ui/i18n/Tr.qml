@@ -11,6 +11,8 @@ KLocalizedQmlContext {
         case "helper-check": return i18n("Check network helper permissions")
         case "helper-failed": return i18n("Network helper failed. Retrying…")
         case "gpu-selected": return i18n("Selected GPU missing. Check device settings.")
+        case "nvml-binding": return i18n("Install nvidia-ml-py for system Python")
+        case "nvml-driver": return i18n("NVIDIA driver or NVML unavailable")
         case "gpu-absent": return i18n("No GPU detected")
         case "gpu-unsupported": return i18n("No supported graphics driver detected.")
         case "gpu-permission": return i18n("GPU counter permission denied")

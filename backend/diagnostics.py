@@ -61,7 +61,7 @@ def generate():
         },
         "missing": sorted(k for k, ok in status["required"].items() if not ok),
         "systemd_unit_active": status["service"],
-        "amdgpu_readable": status["gpu"],
+        "gpu_drivers": status["drivers"],
         "network_helper": status["network"],
         "recent_service_log": summarize(journal),
     }

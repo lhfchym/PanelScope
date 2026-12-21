@@ -109,8 +109,8 @@ class GPUDevices:
 
     @classmethod
     def system(cls):
-        from . import amdgpu
-        return cls.discover([("amdgpu", amdgpu.detect)])
+        from . import amdgpu, nvidia
+        return cls.discover([("amdgpu", amdgpu.detect), ("nvidia", nvidia.detect)])
 
     @classmethod
     def discover(cls, drivers):

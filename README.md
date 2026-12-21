@@ -17,11 +17,15 @@ QML module, a systemd user session, and system Python 3 with dbus-python and
 PyGObject including GLibUnix. Install the KDE KI18n QML module and GNU
 gettext (`msgfmt`) to build and use the shared translation catalog. Process traffic needs KDE's
 `ksgrd_network_helper` with the permissions supplied by your distribution.
-GPU metrics require AMDGPU sysfs counters. Other widgets work without a GPU.
+AMD uses the Linux AMDGPU driver. NVIDIA support is experimental and uses
+[NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)
+and [nvidia-ml-py](https://pypi.org/project/nvidia-ml-py/) (imported as
+`pynvml` by `/usr/bin/python3`). The binding is optional. Other widgets work
+without a GPU.
 
 Run `./install.sh --check` for a read-only preflight. Installation also runs
 these checks before writing files. Missing required Python or Qt modules
-and an unreachable user service manager stop installation. The AMDGPU and
+and an unreachable user service manager stop installation. The GPU and
 network helper checks are advisory. A file capability is a hint, and actual
 traffic visibility depends on the session. An inactive collector is expected
 on a new installation.
@@ -265,3 +269,11 @@ The inventory uses PCI addresses and independent sample windows for each card.
 With a zero-sized local heap and a readable GTT counter, AMDGPU shows GTT
 allocation as shared memory. No memory percentage or alert is calculated
 without a budget. Missing per-process values show a dash.
+
+NVIDIA reports core use, VRAM allocation, temperature and power when exposed.
+Optional metrics include clocks, RPM and video encode/decode activity. The
+process table merges graphics and compute lists by PID, reuses recent hardware
+samples for up to two seconds and shows the busiest SM or video engine.
+Run `bash tests/nvml.sh` with a C compiler and the Python binding for an
+optional integration check using a local stub library. No NVIDIA card has
+been tested on this development host.

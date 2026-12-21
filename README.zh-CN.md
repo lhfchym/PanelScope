@@ -14,7 +14,10 @@
 systemd 用户会话，以及带 dbus-python 和 PyGObject（含 GLibUnix）的系统 Python 3。
 安装和预览需要 GNU gettext 的 `msgfmt` 和 KDE 的 `org.kde.ki18n` QML 模块。
 进程流量依赖发行版配置好权限的 KDE 工具 `ksgrd_network_helper`。
-GPU 组件需要 AMDGPU 驱动提供 sysfs 计数器，其他组件可独立使用。
+AMD 使用 Linux 的 AMDGPU 驱动。NVIDIA 实验性支持需要驱动自带的
+[NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)
+和系统 Python 可导入的 [nvidia-ml-py](https://pypi.org/project/nvidia-ml-py/)
+（模块名 `pynvml`）。未安装时其他显卡和组件仍可使用。
 
 运行 `./install.sh --check` 可只读检查环境。安装前也会自动检查，缺少必需依赖或
 无法访问 systemd 用户会话时停止。首次安装时服务未运行是正常现象。
@@ -128,7 +131,7 @@ GPU 主副读数均可选择核心使用率、显存使用率、已用显存、�
 可选 `all`、`gpu`、`cpu`、`memory` 或 `network`。默认读取本机数据，可能显示真实
 进程名。对外分享截图时建议使用 `--mock`。指定 `--mock-gpu` 或 `--scenario`
 也会模拟全部组件的数据。AMD、NVIDIA 和 Intel 模拟配置仅用于界面测试。
-目前真实采集支持按 PCI 地址选择 AMDGPU 设备。已在单张 AMD 显卡上验证，双卡切换使用模拟数据测试。
+真实采集可按 PCI 地址选择设备。已在单张 AMD 显卡上验证，双卡切换使用模拟数据测试。
 
 模拟模式的全部组件和 GPU 窗口可切换动态负载、核心满载、显存占满、
 缺失传感器、驱动不可用和双显卡六种场景。点击顶栏可切换或关闭详情。
@@ -219,3 +222,8 @@ CPU、内存、显卡详情。JSON 包含采集进程占单个逻辑处理器的
 设备列表以 PCI 地址区分显卡，各卡历史独立保存。AMDGPU 在本地显存总量为零
 且提供 GTT 计数器时显示已分配的 GTT 容量。此时只绘制核心曲线，显存百分比和
 告警保持不可用。无法读取的进程指标显示“—”。
+
+NVIDIA 支持核心使用率、显存用量、温度和功耗，可选时钟、风扇转速和视频编解码
+使用率。进程表按 PID 合并图形与计算任务，显示 SM 或视频引擎中的最高读数，
+样本最长保留两秒。风扇只有百分比时不显示 RPM。安装 Python 绑定与 C 编译器后，
+可运行 `bash tests/nvml.sh`，用模拟驱动库验证真实绑定。本机尚未验证 NVIDIA 实卡。

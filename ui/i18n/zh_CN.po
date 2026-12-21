@@ -700,3 +700,9 @@ msgstr "%1（实验性）"
 
 msgid "Estimate from visible GPU clients"
 msgstr "按可见的显卡客户端估算"
+
+msgid "Install nvidia-ml-py for system Python"
+msgstr "请为系统 Python 安装 nvidia-ml-py"
+
+msgid "NVIDIA driver or NVML unavailable"
+msgstr "NVIDIA 驱动或 NVML 不可用"

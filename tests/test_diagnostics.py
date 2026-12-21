@@ -12,7 +12,7 @@ from backend import diagnostics
 class SupportReport(unittest.TestCase):
     def test_output_has_only_expected_fields(self):
         sensitive = "private-name /home/test/notes 192.0.2.41 gpu=0000:99:00.1"
-        status = dict(required={"qt":False}, service=False, network="missing", gpu=False)
+        status = dict(required={"qt":False}, service=False, network="missing", gpu=False, drivers={"amdgpu":"gpu-absent"})
         with (patch.object(diagnostics, "inspect", return_value=status),
               patch.object(diagnostics, "run", side_effect=[
                   "Permission denied "+sensitive+"\nImportError "+sensitive, "6.10.3-"+sensitive]),
