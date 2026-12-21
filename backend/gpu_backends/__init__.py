@@ -109,8 +109,9 @@ class GPUDevices:
 
     @classmethod
     def system(cls):
-        from . import amdgpu, nvidia
-        return cls.discover([("amdgpu", amdgpu.detect), ("nvidia", nvidia.detect)])
+        from . import amdgpu, intel, nvidia
+        return cls.discover([("amdgpu", amdgpu.detect), ("nvidia", nvidia.detect),
+                             ("intel", intel.detect)])
 
     @classmethod
     def discover(cls, drivers):
@@ -149,12 +150,15 @@ class GPUDevices:
             ]}
         command, _, key = mode.partition(":")
         card = self.cards.get(key or self.default, self.missing)
-        if card.current is None and command in ("gpu", "gpuSummary", "gpuSummarySensors"):
+        if command not in ("gpu", "gpuSummary", "gpuSummarySensors"):
+            return {}
+        if card.current is None:
             issue = ("gpu-selected" if key and key not in self.cards else
                      self.reason if not self.cards else "gpu-offline")
             return dict(unavailable=True, issue=issue, history=[], rows=[])
+        activate = getattr(card.backend, "activate", None)
+        if activate:
+            activate()
         if command in ("gpuSummary", "gpuSummarySensors"):
             return card.summary(sensors=command == "gpuSummarySensors")
-        if command == "gpu":
-            return card.snapshot(process_name)
-        return {}
+        return card.snapshot(process_name)

@@ -1,16 +1,12 @@
 """Per-client DRM fdinfo accounting for the AMDGPU backend."""
 from collections import defaultdict
-import os
 
 from ..system import read
+from .drm import fields
 
 
 def parse_client(raw, pci, region="vram"):
-    values = {}
-    for line in raw.splitlines():
-        key, _, value = line.partition(":")
-        if key.startswith("drm-"):
-            values[key[4:]] = value.strip()
+    values = fields(raw)
     if (values.get("driver") != "amdgpu" or values.get("pdev") != pci
             or not values.get("client-id")):
         return None
@@ -22,25 +18,6 @@ def parse_client(raw, pci, region="vram"):
     except (ValueError, IndexError):
         return None
     return values["client-id"], vram, counters
-
-
-def find_handles(devices):
-    handles = []
-    if not devices:
-        return handles
-    for pid in sorted(int(p) for p in os.listdir("/proc") if p.isdecimal()):
-        folder = f"/proc/{pid}/fd"
-        try:
-            descriptors = os.listdir(folder)
-        except OSError:
-            continue
-        for fd in descriptors:
-            try:
-                if os.readlink(folder + "/" + fd) in devices:
-                    handles.append((pid, fd))
-            except OSError:
-                continue
-    return handles
 
 
 def collect_clients(pci, handles, region="vram"):

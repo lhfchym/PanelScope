@@ -18,6 +18,7 @@ AMD 使用 Linux 的 AMDGPU 驱动。NVIDIA 实验性支持需要驱动自带的
 [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)
 和系统 Python 可导入的 [nvidia-ml-py](https://pypi.org/project/nvidia-ml-py/)
 （模块名 `pynvml`）。未安装时其他显卡和组件仍可使用。
+Intel i915 和 Xe 为实验性支持，使用 Linux DRM fdinfo，无需额外的 Python 包。
 
 运行 `./install.sh --check` 可只读检查环境。安装前也会自动检查，缺少必需依赖或
 无法访问 systemd 用户会话时停止。首次安装时服务未运行是正常现象。
@@ -201,23 +202,16 @@ KWin Wayland、Plasma 6 和 kquitapp6。使用普通用户运行。无窗口模�
 `Sample`，打开详情时再读取 `Details`，采样中断时用 `reset()` 清除进程差值。
 顶栏显示热点温度、核心频率或风扇转速时，按需调用 `panel_sensors()`，
 同一采样周期内的顶栏请求共用结果，无需扫描进程。
-服务按顺序选择第一个可用的后端。没有合适的显卡时，其他三个组件仍可使用。
+各驱动独立探测，通过 `Discovery` 返回设备列表、异常状态和清理回调。没有合适的显卡时，其他三个组件仍可使用。
 `GPUManager` 统一管理历史记录与 D-Bus 输出。缺失的传感器返回 `None`，
 无法计算内存占比时只绘制核心使用率。
 
-自动选择模式按 DRM 编号选择第一张读数可用的 AMDGPU 显卡。`amdgpu.py` 读取
+自动模式优先选择 AMDGPU（按 DRM 编号排序），其次为 NVIDIA 和 Intel。
+手动选择按 PCI 地址绑定，设备缺失时保留原选择。`amdgpu.py` 读取
 sysfs 和 hwmon，`amd_clients.py` 在请求详情时解析可访问的 DRM fdinfo。
 首次采样建立进程计数基线，此后约每四秒重新查找一次设备句柄。
 长时间停止采样后重置基线。VCN 4 合并显示视频编解码。单元测试使用临时
 sysfs 目录和模拟的进程计数器，可在没有 AMD 显卡的环境运行。
-
-### 测量采集开销
-
-`./dev.sh benchmark --seconds 30` 在独立 D-Bus 会话中启动采集服务，使用临时流量记录，
-每秒请求四个组件的顶栏数据。加上 `--copies 4 --details` 可模拟四组组件同时查看
-CPU、内存、显卡详情。JSON 包含采集进程占单个逻辑处理器的百分比、常驻内存采样值
-和峰值（MiB）、请求平均和第 95 百分位耗时（毫秒）。不计 Plasma 绘制或进程流量
-捕获开销，建议在同一台机器上多次对比。
 
 设备列表以 PCI 地址区分显卡，各卡历史独立保存。AMDGPU 在本地显存总量为零
 且提供 GTT 计数器时显示已分配的 GTT 容量。此时只绘制核心曲线，显存百分比和
@@ -227,3 +221,19 @@ NVIDIA 支持核心使用率、显存用量、温度和功耗，可选时钟、�
 使用率。进程表按 PID 合并图形与计算任务，显示 SM 或视频引擎中的最高读数，
 样本最长保留两秒。风扇只有百分比时不显示 RPM。安装 Python 绑定与 C 编译器后，
 可运行 `bash tests/nvml.sh`，用模拟驱动库验证真实绑定。本机尚未验证 NVIDIA 实卡。
+
+Intel 根据[当前用户可见的 DRM 客户端](https://docs.kernel.org/gpu/drm-usage-stats.html)估算。
+选择 Intel 后，后台线程约每四秒重新查找一次句柄。i915 使用引擎时间差，
+[Xe](https://docs.kernel.org/gpu/xe/xe-drm-usage-stats.html) 使用忙碌周期和总周期的差值。
+采到两次有效读数后，按各类引擎数量折算负载，取最高的一类作为核心读数。
+“≈”表示估算值。不可见的进程可能导致低估，跨客户端共享的缓冲区可能重复计入。
+只显示驻留的本地或共享内存用量，缺少总量时不计算百分比或触发显存告警。
+目前两个驱动均只用模拟计数器验证过。
+
+### 测量采集开销
+
+`./dev.sh benchmark --seconds 30` 在独立 D-Bus 会话中启动采集服务，使用临时流量记录，
+每秒请求四个组件的顶栏数据。加上 `--copies 4 --details` 可模拟四组组件同时查看
+CPU、内存、显卡详情。JSON 包含采集进程占单个逻辑处理器的百分比、常驻内存采样值
+和峰值（MiB）、请求平均和第 95 百分位耗时（毫秒）。不计 Plasma 绘制或进程流量
+捕获开销，建议在同一台机器上多次对比。

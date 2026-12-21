@@ -20,8 +20,8 @@ gettext (`msgfmt`) to build and use the shared translation catalog. Process traf
 AMD uses the Linux AMDGPU driver. NVIDIA support is experimental and uses
 [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html)
 and [nvidia-ml-py](https://pypi.org/project/nvidia-ml-py/) (imported as
-`pynvml` by `/usr/bin/python3`). The binding is optional. Other widgets work
-without a GPU.
+`pynvml` by `/usr/bin/python3`). The binding is optional. Intel i915 and Xe support is
+experimental and uses Linux DRM fdinfo. Other widgets work without a GPU.
 
 Run `./install.sh --check` for a read-only preflight. Installation also runs
 these checks before writing files. Missing required Python or Qt modules
@@ -242,28 +242,19 @@ Implement the `Backend` protocol in `backend/gpu_backends/api.py`. Return a
 process deltas in `reset()`. When the panel displays hotspot temperature, core
 clock or fan speed, `panel_sensors()` supplies those readings without scanning
 processes. Panel requests share the result until the next sample.
-Probes return a backend or `None`. The first
-available backend is selected. A missing device leaves the other widgets
+Each driver returns a `Discovery` with its cards, an optional issue and a
+cleanup callback. Drivers are probed independently. A missing device leaves the other widgets
 operational. `GPUManager` owns history, gap handling and the common D-Bus
 response. Optional fields use `None`. Without a memory budget the graph draws
 only the utilization series.
 
-Automatic selection uses the first readable AMDGPU card in
-numeric DRM order. `amdgpu.py` reads sysfs and hwmon. `amd_clients.py` resolves
+Automatic selection prefers AMDGPU (numeric DRM order), then NVIDIA, then
+Intel. Explicit selections stay bound to their PCI address. `amdgpu.py` reads sysfs and hwmon. `amd_clients.py` resolves
 DRM clients from accessible fdinfo files only while GPU details are requested.
 The first process sample establishes a baseline. Handles are rediscovered
 about every four seconds and a long gap discards the baseline. On VCN 4 the
 video row combines encoding and decoding. Hardware-independent tests build
 a temporary sysfs tree and replay synthetic client counters.
-
-### Measuring collector overhead
-
-`./dev.sh benchmark --seconds 30` measures the four panel requests once per
-second on a private D-Bus session with temporary traffic state. Use
-`--copies 4 --details` for four sets of widgets with CPU, memory and GPU details.
-The JSON includes collector CPU as a percentage of one logical processor, RSS
-samples in MiB, and client-side mean and p95 D-Bus latency. It excludes Plasma
-rendering and network process capture. Compare multiple runs on the same host.
 
 The inventory uses PCI addresses and independent sample windows for each card.
 With a zero-sized local heap and a readable GTT counter, AMDGPU shows GTT
@@ -277,3 +268,22 @@ samples for up to two seconds and shows the busiest SM or video engine.
 Run `bash tests/nvml.sh` with a C compiler and the Python binding for an
 optional integration check using a local stub library. No NVIDIA card has
 been tested on this development host.
+
+Intel estimates utilization from [readable DRM clients](https://docs.kernel.org/gpu/drm-usage-stats.html).
+Only an active Intel widget starts a worker to discover handles about every
+four seconds. i915 reports engine time and [Xe](https://docs.kernel.org/gpu/xe/xe-drm-usage-stats.html)
+reports active and total cycles. Two samples are needed. Each engine class
+is normalized by its capacity and the busiest class is shown. The ≈ sign
+marks an estimate. Invisible clients can reduce the result, and buffers
+shared across clients can be counted more than once. Resident local or
+shared bytes have no device budget here. Missing counters stay blank.
+Both Intel paths have synthetic tests only.
+
+### Measuring collector overhead
+
+`./dev.sh benchmark --seconds 30` measures the four panel requests once per
+second on a private D-Bus session with temporary traffic state. Use
+`--copies 4 --details` for four sets of widgets with CPU, memory and GPU details.
+The JSON includes collector CPU as a percentage of one logical processor, RSS
+samples in MiB, and client-side mean and p95 D-Bus latency. It excludes Plasma
+rendering and network process capture. Compare multiple runs on the same host.

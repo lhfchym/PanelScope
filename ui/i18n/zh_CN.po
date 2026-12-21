@@ -706,3 +706,6 @@ msgstr "请为系统 Python 安装 nvidia-ml-py"
 
 msgid "NVIDIA driver or NVML unavailable"
 msgstr "NVIDIA 驱动或 NVML 不可用"
+
+msgid "Video enhance"
+msgstr "视频增强"

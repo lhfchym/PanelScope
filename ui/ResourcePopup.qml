@@ -183,7 +183,7 @@ Rectangle {
                         color:panel.sortable ? (panel.dark ? panel.lineTwo : Qt.darker(panel.secondColor, 1.12)) : panel.textInk
                         font.bold:panel.sortable
                         text:!d.history || feed.failed || d.unavailable ? "" :
-                            panel.gpu ? (d.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(d.used)+(d.total ? " / "+Rank.bytes(d.total) : "") :
+                            panel.gpu ? (d.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+(d.estimated && Number.isFinite(d.used) ? "≈" : "")+Rank.bytes(d.used)+(d.total ? " / "+Rank.bytes(d.total) : "") :
                             panel.net ? "↑ "+Rank.rate(d.rates[1], rateUnit, digits)
                             : panel.cpu ? (d.ghz ? d.ghz.toFixed(2)+" GHz" : "")+(d.temp ? "   "+d.temp+" °C" : "")
                             : Tr.i18n("%1 available", Rank.bytes(d.available))

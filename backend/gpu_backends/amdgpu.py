@@ -4,17 +4,13 @@ import time
 
 from ..system import read
 from .api import Details, Discovery, PanelSensors, Sample
-from .amd_clients import calculate, collect_clients, find_handles
+from .amd_clients import calculate, collect_clients
+from .drm import find_handles, number
 
 DRM = Path("/sys/class/drm")
 IDS = Path("/usr/share/libdrm/amdgpu.ids")
 SCAN_NS = 3_500_000_000
 CACHE_NS = 500_000_000
-
-
-def number(path, divisor=1):
-    raw = read(path)
-    return round(int(raw) / divisor) if raw.isdecimal() else None
 
 
 def model_name(device, ids):
