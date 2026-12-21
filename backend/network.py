@@ -230,7 +230,11 @@ class Network:
         self.traffic = Traffic()
         self.processes = ProcessNetwork()
         self.history = deque(maxlen=60)
+        self.reset_interval()
+
+    def reset_interval(self):
         self.pending_bytes = {}
+        self.pending_physical = [0, 0]
         self.pending_seconds = 0
 
     def tick(self, now, elapsed, intermediate=False):
@@ -243,20 +247,22 @@ class Network:
         self.rates = self.aggregate(self.by_name, self.physical)
         if elapsed > 3:
             self.history.clear()
-            self.pending_bytes.clear()
-            self.pending_seconds = 0
+            self.reset_interval()
         # Keep subsecond rates live. History uses all bytes in the interval,
         # including counter resets between ticks, with one final rounding.
         self.pending_seconds += elapsed
         for name, pair in self.traffic.changes.items():
             self.pending_bytes[name] = add(self.pending_bytes.get(name, [0, 0]), pair)
+            # Count a physical interface while it exists, even if unplugged
+            # before the end of the history interval.
+            if name in self.physical:
+                self.pending_physical = add(self.pending_physical, pair)
         if not intermediate or not self.history:
             period = {name: [round(x/self.pending_seconds) for x in pair]
                       for name, pair in self.pending_bytes.items()}
             self.history.append(period)
-            self.history_rates = self.aggregate(period, self.physical)
-            self.pending_bytes.clear()
-            self.pending_seconds = 0
+            self.history_rates = [round(x/self.pending_seconds) for x in self.pending_physical]
+            self.reset_interval()
 
     @staticmethod
     def aggregate(values, names):

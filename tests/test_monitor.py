@@ -125,6 +125,23 @@ class Counters(unittest.TestCase):
                 self.assertTrue(net.snapshot("if:br0")["unavailable"])
                 self.assertEqual(len(net.snapshot("all")["history"]), 1)
 
+    def test_interface_removed_after_fast_sample(self):
+        root = self.file.parent
+        (root/"eth0/device").mkdir(parents=True)
+        samples = [{"eth0": [1, 0]}, {"eth0": [1048577, 5]}, {}, {}]
+        with patch("backend.network.SYS", root), patch("backend.network.interfaces", side_effect=samples):
+            net = Network()
+            net.traffic = self.c
+            net.tick(1, 1)
+            net.tick(1.5, .5, intermediate=True)
+            net.tick(2, .5)
+            self.assertEqual(net.history_rates, [1048576, 5])
+            self.assertEqual(net.history[-1]["eth0"], net.history_rates)
+            self.assertEqual(net.traffic.cumulative("today", ""), net.history_rates)
+            self.assertEqual(net.rates, [0, 0])
+            net.tick(3, 1)
+            self.assertEqual(net.history_rates, [0, 0])
+
     def test_rates(self):
         self.assertEqual(delta([100,300],[800,200]),[100,100])
         self.assertEqual(usage((500,300),(400,210)),10)
