@@ -2,7 +2,7 @@
 from collections import deque
 import time
 
-from .gpu_backends import GPUManager
+from .gpu_backends import GPUDevices
 from .network import Network
 from .system import System, process_name
 
@@ -11,7 +11,7 @@ class Collector:
     def __init__(self, gpu=None):
         self.system = System()
         self.network = Network()
-        self.gpu = gpu if gpu is not None else GPUManager.system()
+        self.gpu = GPUDevices({"test": gpu}) if gpu is not None else GPUDevices.system()
         self.history = deque(maxlen=60)
         self.last = time.monotonic() - 1
 
@@ -32,10 +32,8 @@ class Collector:
             self.history.append(self.current)
 
     def snapshot(self, mode):
-        if mode == "gpuSummary":
-            return self.gpu.summary()
-        if mode == "gpu":
-            return self.gpu.snapshot(process_name)
+        if mode.startswith("gpu"):
+            return self.gpu.snapshot(mode, process_name)
         if mode == "compact":
             return dict(zip(("cpu", "ram", "down", "up"), self.current))
         if mode not in ("cpu", "ram", "net"):

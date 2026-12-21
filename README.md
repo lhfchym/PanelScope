@@ -35,6 +35,11 @@ one-second samples. The five-second view keeps sampling process deltas
 between repaints. Test the actual Plasma dialog with `python3 tests/config_smoke.py`
 in a disposable test desktop.
 
+The GPU page selects a device by PCI address, chart style, optional numeric
+readout, memory units, colors and visibility of engine details. A missing
+selected card stays unavailable until rediscovered on service restart.
+Color selection needs org.kde.kquickcontrols and QtQuick.Dialogs.
+
 ## Controls and data
 
 - Click a widget to open details. Middle-click launches Plasma System Monitor.
@@ -73,9 +78,8 @@ traffic counters in a temporary directory.
 Choose `all`, `gpu`, `cpu`, `memory` or `network`. Without mock flags the
 preview uses live data, including real process names. Use `--mock` for
 shareable screenshots. `--mock-gpu` and `--scenario` also simulate **all**
-data. The profiles illustrate how the UI handles different readings. NVIDIA
-and Intel driver support and real multi-GPU selection remain untested and
-unimplemented. The mock controls appear in the GPU and combined views.
+data. The profiles illustrate how the UI handles different readings. NVIDIA and Intel profiles are synthetic. Device selection has been tested
+with a single physical Radeon card and a simulated two-device setup. The mock controls appear in the GPU and combined views.
 
 Switch between normal load, saturated core or memory, missing sensors,
 unavailable GPU and two simulated devices. Change panel height (24–56 px)
@@ -163,7 +167,7 @@ operational. `GPUManager` owns history, gap handling and the common D-Bus
 response. Optional fields use `None`. Without a memory budget the graph draws
 only the utilization series.
 
-The production probe currently selects the first readable AMDGPU card in
+Automatic selection uses the first readable AMDGPU card in
 numeric DRM order. `amdgpu.py` reads sysfs and hwmon. `amd_clients.py` resolves
 DRM clients from accessible fdinfo files only while GPU details are requested.
 The first process sample establishes a baseline. Handles are rediscovered

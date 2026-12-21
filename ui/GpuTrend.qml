@@ -10,8 +10,13 @@ Item {
     signal toggleRequested(bool open)
     signal monitorRequested()
 
-    readonly property int graphWidth: 48
-    readonly property int readoutWidth: 40
+    property int style: 0
+    property bool showReadout: true
+    property bool memoryPercent: false
+    property color coreColor: "#4464ac"
+    property color vramColor: "#89501d"
+    readonly property int graphWidth: style === 2 ? 30 : 48
+    readonly property int readoutWidth: style !== 2 && showReadout ? 40 : 0
     implicitWidth: graphWidth + readoutWidth
     implicitHeight: 30
     Layout.minimumWidth: implicitWidth
@@ -19,8 +24,16 @@ Item {
     Layout.maximumWidth: implicitWidth
     Layout.preferredHeight: implicitHeight
 
+    UsageRing {
+        visible: plot.style === 2
+        enabled: false
+        anchors.fill: parent
+        accent: plot.coreColor
+        value: plot.sample.usage ?? -1
+    }
     Canvas {
         id: drawing
+        visible: plot.style !== 2
         width: plot.graphWidth
         height: parent.height
         antialiasing: true
@@ -44,8 +57,8 @@ Item {
             ctx.lineJoin = "round"
             ctx.lineCap = "round"
             // Draw VRAM first to keep short core peaks legible at crossings.
-            for (let series=points[0].length-1; series>=0; --series) {
-                ctx.strokeStyle = series ? "#89501d" : "#4464ac"
+            for (let series=plot.style === 1 ? 0 : points[0].length-1; series>=0; --series) {
+                ctx.strokeStyle = series ? plot.vramColor : plot.coreColor
                 ctx.lineWidth = series ? 1.45 : 1.55
                 ctx.beginPath()
                 for (let i=0; i<count; ++i) {
@@ -59,9 +72,13 @@ Item {
             }
         }
     }
+    onCoreColorChanged: drawing.requestPaint()
+    onVramColorChanged: drawing.requestPaint()
+    onStyleChanged: drawing.requestPaint()
     onHistoryChanged: drawing.requestPaint()
 
     component Readout: Text {
+        visible: plot.readoutWidth > 0
         width: plot.readoutWidth
         height: plot.height / 2
         rightPadding: 2
@@ -79,15 +96,17 @@ Item {
     Readout {
         objectName: "coreReadout"
         x: plot.graphWidth
-        color: plot.darkPanel ? "#acc7ff" : "#294c97"
+        color: plot.darkPanel ? "#acc7ff" : Qt.darker(plot.coreColor, 1.2)
         text: Number.isFinite(plot.sample.usage) ? Math.round(plot.sample.usage)+"%" : "—"
     }
     Readout {
         objectName: "vramReadout"
         x: plot.graphWidth
         y: height
-        color: plot.darkPanel ? "#ffcd94" : "#784118"
-        text: Number.isFinite(plot.sample.used) ? (plot.sample.used / 1073741824).toFixed(1)+"G" : "—"
+        color: plot.darkPanel ? "#ffcd94" : Qt.darker(plot.vramColor, 1.12)
+        text: !Number.isFinite(plot.sample.used) ? "—" : plot.memoryPercent
+            ? (plot.sample.total ? Math.round(100*plot.sample.used/plot.sample.total)+"%" : "—")
+            : (plot.sample.used / 1073741824).toFixed(1)+"G"
     }
     MouseArea {
         anchors.fill:parent

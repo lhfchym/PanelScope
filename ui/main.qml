@@ -11,6 +11,7 @@ PlasmoidItem {
     readonly property var info: summary.failed ? ({}) : summary.snapshot
     readonly property var prefs: Plasmoid.configuration
     readonly property int refreshMs: [500, 1000, 2000, 5000][prefs.refreshChoice] ?? 1000
+    readonly property string deviceSuffix: mode === "gpu" && prefs.gpuDevice ? ":" + prefs.gpuDevice : ""
     property bool sortUpload: false
 
     function middleClick() {
@@ -20,7 +21,7 @@ PlasmoidItem {
     Feed {
         id: summary
         refreshMs: root.refreshMs
-        mode: root.mode === "gpu" ? "gpuSummary" : "compact"
+        mode: root.mode === "gpu" ? "gpuSummary" + root.deviceSuffix : "compact"
         running: true
     }
     toolTipMainText: root.mode === "gpu" && info.name ? "GPU · " + info.name : Plasmoid.title
@@ -40,6 +41,11 @@ PlasmoidItem {
     Component {
         id: gpuFace
         GpuTrend {
+            style: root.prefs.gpuStyle
+            showReadout: root.prefs.gpuReadout
+            memoryPercent: root.prefs.gpuPercent
+            coreColor: root.prefs.coreColor
+            vramColor: root.prefs.vramColor
             sample: root.info
             expanded: root.expanded
             onToggleRequested: open => root.expanded = open
@@ -73,6 +79,10 @@ PlasmoidItem {
         }
     }
     fullRepresentation: ResourcePopup {
+        query: root.mode + root.deviceSuffix
+        showEngines: !gpu || root.prefs.showEngines
+        firstColor: gpu ? root.prefs.coreColor : "#4464ac"
+        secondColor: gpu ? root.prefs.vramColor : "#89501d"
         refreshMs: root.refreshMs
         historySeconds: [15, 30, 60][root.prefs.historyChoice] ?? 60
         limit: [5, 10, 15][root.prefs.rankChoice] ?? 5

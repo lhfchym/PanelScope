@@ -2,7 +2,7 @@
 from collections import deque
 from math import sin
 
-from backend.gpu_backends import GPUManager
+from backend.gpu_backends import GPUDevices, GPUManager
 from backend.gpu_backends.api import Details, Sample
 
 GIB = 1024**3
@@ -72,9 +72,11 @@ class MockCollector:
     def __init__(self, profile="amd", scenario="normal", device=0):
         if profile not in PROFILES or scenario not in SCENARIOS:
             raise ValueError("Unknown mock profile or scenario")
-        if scenario == "dual" and device == 1:
-            profile = "intel" if profile != "intel" else "amd"
-        self.gpu = GPUManager(MockGPU(profile, scenario))
+        cards = {"mock0": GPUManager(MockGPU(profile, scenario))}
+        if scenario == "dual":
+            other = "intel" if profile != "intel" else "amd"
+            cards["mock1"] = GPUManager(MockGPU(other, scenario))
+        self.gpu = GPUDevices(cards, "mock1" if scenario == "dual" and device else "mock0")
         self.frame = 0
         self.history = deque(maxlen=60)
         self.totals = [128*GIB, 36*GIB]
@@ -95,10 +97,8 @@ class MockCollector:
 
     def snapshot(self, mode):
         cpu, ram, down, up = self.history[-1]
-        if mode == "gpu":
-            return self.gpu.snapshot(str)
-        if mode == "gpuSummary":
-            return self.gpu.summary()
+        if mode.startswith("gpu"):
+            return self.gpu.snapshot(mode, str)
         if mode == "compact":
             return dict(cpu=cpu, ram=ram, down=down, up=up)
         if mode == "cpu":

@@ -3,6 +3,10 @@ import QtQuick
 Rectangle {
     id: plot
     property var history: []
+    property color primary: "#4464ac"
+    property color secondary: "#89501d"
+    onPrimaryChanged: drawing.requestPaint()
+    onSecondaryChanged: drawing.requestPaint()
     property int span: 60
     onSpanChanged: drawing.requestPaint()
     property bool network: false
@@ -48,13 +52,13 @@ Rectangle {
                     if (!i) ctx.moveTo(x,y)
                     else ctx.lineTo(x,y)
                 }
-                ctx.strokeStyle = j ? "#89501d" : "#4464ac"
+                ctx.strokeStyle = j ? plot.secondary : plot.primary
                 ctx.lineWidth = 1.4
                 ctx.stroke()
                 ctx.lineTo(width,height)
                 ctx.lineTo(first,height)
                 ctx.closePath()
-                ctx.fillStyle = j ? "#1689501d" : "#164464ac"
+                ctx.fillStyle = Qt.alpha(j ? plot.secondary : plot.primary, .09)
                 ctx.fill()
             }
         }

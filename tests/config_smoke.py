@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -37,7 +38,33 @@ EDIT = """
             page.cfg_mergeProcesses = false
             if (!dialog.isConfigurationChanged()) throw new Error("Settings not dirty")
             dialog.saveConfig()
-            console.info("PanelScope-config-applied")
+            Qt.callLater(() => dialog.open(configDialog.configModel.get(1)))
+        }
+    }
+"""
+
+
+SECTIONS = {
+    "gpu": ("ConfigGpu", {"gpuDevice": "mock1", "gpuStyle": 2, "gpuPercent": True,
+                         "coreColor": "#317435", "showEngines": False}, 30),
+}
+
+DETAIL = """
+    property Timer tester: Timer {
+        interval: 600
+        running: true
+        onTriggered: {
+            let dialog = page
+            while (dialog && !dialog.isConfigurationChanged) dialog = dialog.parent
+            if (!dialog) throw new Error("Missing settings page")
+            dialog.grabToImage(result => {
+                result.saveToFile("/control/NAME.png")
+                const values = VALUES
+                for (let key of Object.keys(values)) page["cfg_"+key] = values[key]
+                if (!dialog.isConfigurationChanged()) throw new Error("Specific settings not dirty")
+                dialog.saveConfig()
+                console.info("PanelScope-config-applied")
+            })
         }
     }
 """
@@ -50,10 +77,12 @@ def inject(name, code):
     return original
 
 
-def exercise():
-    original = inject("ui/main.qml", OPEN)
+def exercise(widget):
+    section, values, width = SECTIONS[widget]
+    original = inject("ui/main.qml", OPEN.replace('"gpu"', json.dumps(widget)))
+    inject("ui/config/"+section+".qml", DETAIL.replace("NAME", widget).replace("VALUES", json.dumps(values)))
     inject("ui/config/ConfigGeneral.qml", EDIT)
-    child = subprocess.Popen(["./dev.sh", "desktop", "--headless", "--mock"])
+    child = subprocess.Popen(["./dev.sh", "desktop", "--headless", "--mock", "--scenario", "dual"])
     log = LAB/"session.log"
     try:
         ready(child)
@@ -69,7 +98,14 @@ def exercise():
         cfg = (LAB/"profile/.config/plasma-org.kde.plasma.desktop-appletsrc").read_text()
         for entry in ("rankChoice=2", "refreshChoice=0", "mergeProcesses=false"):
             assert cfg.count(entry) == 1, entry
-        print("Native configuration and persistence passed")
+        for key, value in values.items():
+            value = str(value).lower() if isinstance(value, bool) else str(value)
+            assert key+"="+value in cfg, key
+        widgets = status["panels"][0]["widgets"]
+        assert next(w["width"] for w in widgets if w["type"].endswith("."+widget)) == width
+        if widget == "gpu":
+            assert "mock1" in cfg
+        print(widget, "native configuration and persistence passed")
     finally:
         if child.poll() is None:
             run("stop", check=False)
@@ -83,11 +119,16 @@ def exercise():
             shutil.copy2(image, ROOT/"build"/("config-"+image.name))
 
 
-if __name__ == "__main__":
+def run_test(widget):
     with tempfile.TemporaryDirectory(prefix="panelscope-config-") as tmp:
         for name in ("backend", "tools", "ui"):
             shutil.copytree(ROOT/name, Path(tmp)/name, ignore=shutil.ignore_patterns("__pycache__"))
         for name in ("dev.sh", "stage.py"):
             shutil.copy2(ROOT/name, tmp)
         os.chdir(tmp)
-        exercise()
+        exercise(widget)
+
+
+if __name__ == "__main__":
+    for widget in sys.argv[1:] or SECTIONS:
+        run_test(widget)

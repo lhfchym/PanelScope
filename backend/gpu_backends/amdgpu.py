@@ -28,14 +28,20 @@ def model_name(device, ids):
 
 
 def probe(root=DRM, ids=IDS):
+    return next(discover(root, ids), None)
+
+
+def discover(root=DRM, ids=IDS):
     cards = [card for card in root.glob("card[0-9]*") if card.name[4:].isdigit()]
     for card in sorted(cards, key=lambda path: int(path.name[4:])):
         device = card / "device"
         if (device / "driver").resolve().name != "amdgpu":
             continue
         if number(device / "gpu_busy_percent") is not None:
-            return AMDGPU(device, ids)
-    return None
+            try:
+                yield AMDGPU(device, ids)
+            except OSError:
+                continue
 
 
 class AMDGPU:

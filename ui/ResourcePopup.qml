@@ -7,6 +7,10 @@ import "Rank.js" as Rank
 Rectangle {
     id: panel
     required property string mode
+    property string query: mode
+    property bool showEngines: true
+    property color firstColor: "#4464ac"
+    property color secondColor: "#89501d"
     property bool opened: visible
     property int refreshMs: 1000
     property int historySeconds: 60
@@ -46,7 +50,7 @@ Rectangle {
     Layout.preferredHeight: targetHeight
     Layout.maximumHeight: targetHeight
     FontMetrics { id: metrics; font: Kirigami.Theme.defaultFont }
-    Feed { id: feed; mode: panel.mode; running: panel.opened; refreshMs: panel.refreshMs; detail: true }
+    Feed { id: feed; mode: panel.query; running: panel.opened; refreshMs: panel.refreshMs; detail: true }
     onOpenedChanged: {
         if (opened && list) list.positionViewAtBeginning()
         hold = []
@@ -159,7 +163,7 @@ Rectangle {
                     spacing:12
                     Label {
                         height:panel.rh; font.bold:true
-                        color:panel.sortable ? "#314f96" : "#252932"
+                        color:panel.sortable ? Qt.darker(panel.firstColor, 1.16) : "#252932"
                         text:feed.failed ? "采集服务暂不可用" : !d.history ? "正在读取…" :
                             panel.gpu ? (d.unavailable ? "显卡数据暂不可用" : "核心 "+d.usage+"%") :
                             panel.net ? "↓ "+Rank.bytes(d.rates[0])+"/s" :
@@ -167,7 +171,7 @@ Rectangle {
                     }
                     Label {
                         height:panel.rh
-                        color:panel.sortable ? "#774619" : "#252932"
+                        color:panel.sortable ? Qt.darker(panel.secondColor, 1.12) : "#252932"
                         font.bold:panel.sortable
                         text:!d.history || feed.failed || d.unavailable ? "" :
                             panel.gpu ? (d.shared ? "共享内存 " : "显存 ")+Rank.bytes(d.used)+" / "+Rank.bytes(d.total || undefined) :
@@ -178,7 +182,7 @@ Rectangle {
                 }
             }
         }
-        Trend { width:parent.width; history:(d.history || []).slice(-panel.historySeconds); span:panel.historySeconds; network:panel.net; cpu:panel.cpu }
+        Trend { primary:panel.firstColor; secondary:panel.secondColor; width:parent.width; history:(d.history || []).slice(-panel.historySeconds); span:panel.historySeconds; network:panel.net; cpu:panel.cpu }
         Item {
             height:panel.rh-2; width:parent.width
             Label { text:panel.historySeconds+" 秒前"; font.pixelSize:panel.px-2 }
@@ -313,7 +317,7 @@ Rectangle {
                 x:3; height:parent.height
                 color:more.containsMouse ? "white" : "#222"
                 text:(panel.extra ? "▾  " : "▸  ")+(panel.net ? "虚拟网卡 ("+Object.keys(d.virtual || {}).length+")"
-                    : panel.gpu ? "GPU 引擎与显卡明细" : panel.cpu ? "各核心使用率" : "更多内存明细")
+                    : panel.gpu ? (panel.showEngines ? "GPU 引擎与显卡明细" : "显卡明细") : panel.cpu ? "各核心使用率" : "更多内存明细")
             }
             MouseArea { id:more; anchors.fill:parent; hoverEnabled:true; onClicked:panel.extra=!panel.extra }
         }
@@ -330,7 +334,7 @@ Rectangle {
             visible:panel.gpu && panel.extra
             width:parent.width
             Repeater {
-                model:panel.gpu && panel.extra ? (d.engines || []).length : 0
+                model:panel.showEngines && panel.gpu && panel.extra ? (d.engines || []).length : 0
                 Item {
                     required property int index
                     readonly property var engine:panel.d.engines?.[index] || ["",null]

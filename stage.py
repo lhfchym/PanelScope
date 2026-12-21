@@ -17,8 +17,13 @@ APPLETS = {
 
 COMMON = dict(refreshChoice=1, historyChoice=2, rankChoice=0,
               mergeProcesses=True, freezeRanking=True, middleClick=0)
-OPTIONS = {}
-PAGES = {}
+OPTIONS = {
+    "gpu": dict(gpuDevice="", gpuStyle=0, gpuReadout=True, gpuPercent=False,
+                coreColor="#4464ac", vramColor="#89501d", showEngines=True),
+}
+PAGES = {
+    "gpu": ("显卡", "video-display", "ConfigGpu"),
+}
 
 
 def write_config(folder, key):

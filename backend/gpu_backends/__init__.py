@@ -77,3 +77,35 @@ class GPUManager:
         return dict(self._data(60), rows=extra.rows, engines=extra.engines, ready=extra.ready,
                     hot=extra.hot, memTemp=extra.mem_temp, cap=extra.cap, fan=extra.fan,
                     coreMHz=extra.core_mhz, memMHz=extra.mem_mhz)
+
+
+class GPUDevices:
+    """Independent histories per device. Never substitute another card for a saved ID."""
+
+    def __init__(self, cards, default=None):
+        self.cards = cards
+        self.default = default or next(iter(cards), "")
+        self.missing = GPUManager(None)
+
+    @classmethod
+    def system(cls):
+        from . import amdgpu
+        return cls({card.pci: GPUManager(card) for card in amdgpu.discover()})
+
+    def tick(self, **kwargs):
+        for card in self.cards.values():
+            card.tick(**kwargs)
+
+    def snapshot(self, mode, process_name):
+        if mode == "gpuDevices":
+            return {"devices": [
+                {"key": key, "label": (card.current.name if card.current else "GPU")+" · "+key}
+                for key, card in self.cards.items() if card.backend is not None
+            ]}
+        command, _, key = mode.partition(":")
+        card = self.cards.get(key or self.default, self.missing)
+        if command == "gpuSummary":
+            return card.summary()
+        if command == "gpu":
+            return card.snapshot(process_name)
+        return {}

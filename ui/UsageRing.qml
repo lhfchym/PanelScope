@@ -5,6 +5,7 @@ import org.kde.kirigami as Kirigami
 Item {
     id: ring
     property color foreground: Kirigami.Theme.textColor
+    property color accent: "#4464ac"
     property real value: -1
     property bool expanded: false
     signal toggleRequested(bool open)
@@ -14,6 +15,7 @@ Item {
     Layout.minimumWidth: implicitWidth
     Layout.maximumWidth: implicitWidth
     Layout.preferredWidth: implicitWidth
+    onAccentChanged: dial.requestPaint()
     onValueChanged: dial.requestPaint()
 
     Canvas {
@@ -32,7 +34,7 @@ Item {
             ctx.arc(r,r,r-2,0,2*Math.PI)
             ctx.stroke()
             if (ring.value <= 0) return
-            ctx.strokeStyle = "#4464ac"
+            ctx.strokeStyle = ring.accent
             ctx.beginPath()
             ctx.arc(r,r,r-2,Math.PI/2,Math.PI/2 + Math.PI*ring.value/50)
             ctx.stroke()

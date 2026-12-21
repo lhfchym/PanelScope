@@ -55,3 +55,12 @@ class MockTests(unittest.TestCase):
         self.assertEqual(backend.sample().total, 8*GIB)
         self.assertTrue(backend.details(resolve).rows)
         resolve.assert_not_called()
+
+    def test_device_selection_is_per_request(self):
+        source = MockCollector("amd", "dual")
+        self.assertEqual([v["key"] for v in source.snapshot("gpuDevices")["devices"]], ["mock0", "mock1"])
+        self.assertTrue(source.snapshot("gpu:mock1")["shared"])
+        self.assertFalse(source.snapshot("gpuSummary:mock0")["shared"])
+        self.assertFalse(source.snapshot("gpu")["shared"])
+        self.assertEqual(source.snapshot("gpuSummary:absent"), {})
+        self.assertTrue(source.snapshot("gpu:absent")["unavailable"])
