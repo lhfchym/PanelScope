@@ -17,11 +17,14 @@ class Monitor(dbus.service.Object):
         self.collector = collector
         self.fast_until = 0
         self.intermediate = False
+        self.replies = {}
 
     def tick(self):
         if not self.intermediate:
+            self.replies.clear()
             self.collector.tick()
         elif time.monotonic() < self.fast_until and hasattr(self.collector, "subtick"):
+            self.replies.clear()
             self.collector.subtick()
         self.intermediate = not self.intermediate
         return GLib.SOURCE_CONTINUE
@@ -31,7 +34,14 @@ class Monitor(dbus.service.Object):
         if mode.startswith("fast:"):
             self.fast_until = time.monotonic() + 1.5
             mode = mode[5:]
-        return json.dumps(self.collector.snapshot(mode), separators=(",", ":"))
+        # Multiple displays and applets can ask for the same sample. Bound
+        # both the number and size of retained responses, including custom IDs.
+        if mode in self.replies:
+            return self.replies[mode]
+        reply = json.dumps(self.collector.snapshot(mode), separators=(",", ":"))
+        if len(self.replies) < 24 and len(mode) <= 128 and len(reply) <= 128*1024:
+            self.replies[mode] = reply
+        return reply
 
 
 def serve(collector):

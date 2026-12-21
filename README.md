@@ -223,3 +223,12 @@ The first process sample establishes a baseline. Handles are rediscovered
 about every four seconds and a long gap discards the baseline. On VCN 4 the
 video row combines encoding and decoding. Hardware-independent tests build
 a temporary sysfs tree and replay synthetic client counters.
+
+### Measuring collector overhead
+
+`./dev.sh benchmark --seconds 30` measures the four panel requests once per
+second on a private D-Bus session with temporary traffic state. Use
+`--copies 4 --details` for four sets of widgets with CPU, memory and GPU details.
+The JSON includes collector CPU as a percentage of one logical processor, RSS
+samples in MiB, and client-side mean and p95 D-Bus latency. It excludes Plasma
+rendering and network process capture. Compare multiple runs on the same host.

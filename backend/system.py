@@ -98,11 +98,13 @@ class System:
         self.cores = [usage(n, p) for n, p in zip(times, self.times)]
         self.times = times
         self.memory = mem_info()
+        self._temp = None
         self._ghz = None
 
     def temperature(self):
-        raw = read(self.temp) if self.temp else ""
-        return round(int(raw)/1000) if raw.isdecimal() else None
+        if self._temp is None:
+            self._temp = read(self.temp) if self.temp else ""
+        return round(int(self._temp)/1000) if self._temp.isdecimal() else None
 
     def frequency(self):
         # Only read cpuinfo when a visible reading needs it, once per sample.

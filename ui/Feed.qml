@@ -10,14 +10,16 @@ Timer {
     property bool failed: false
     property bool pending: false
     property int skipped: 0
+    property string previous: ""
     // Keep process delta baselines alive between five-second repaints.
     interval: detail && refreshMs === 5000 ? 1000 : refreshMs
     repeat: true
     triggeredOnStart: true
     onRunningChanged: skipped = 0
     onRefreshMsChanged: skipped = 0
-    onModeChanged: { failed = false; skipped = 0; snapshot = ({}) }
+    onModeChanged: { previous = ""; failed = false; skipped = 0; snapshot = ({}) }
     function fail() {
+        previous = ""
         failed = true
         skipped = 0
         snapshot = ({})
@@ -34,12 +36,15 @@ Timer {
             pending = false
             if (requested !== mode) return
             if (skipped > 0 && !failed) { skipped--; return }
+            // Unchanged device lists and idle readings need no new bindings or paint.
+            if (!detail && previous && previous === reply.value) return
             try {
                 snapshot = JSON.parse(reply.value)
                 if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return fail()
             } catch (error) {
                 return fail()
             }
+            if (!detail) previous = reply.value
             failed = false
             skipped = Math.max(0, refreshMs / interval - 1)
         }, () => {

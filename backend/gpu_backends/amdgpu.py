@@ -73,6 +73,7 @@ class AMDGPU:
         self.reset()
 
     def reset(self):
+        self.sensors = None
         self.past = {}
         self.last = None
         self.scan_time = None
@@ -85,6 +86,7 @@ class AMDGPU:
     def sample(self):
         if self.last is not None and time.monotonic_ns() - self.last > SCAN_NS:
             self.reset()
+        self.sensors = None
         busy = number(self.device / "gpu_busy_percent")
         if busy is None:
             return None
@@ -95,9 +97,11 @@ class AMDGPU:
                       watts=number(self.hw / "power1_average", 1_000_000))
 
     def panel_sensors(self):
-        return PanelSensors(hot=self.temperature("junction"),
-                            fan=number(self.hw / "fan1_input"),
-                            core_mhz=number(self.hw / "freq1_input", 1_000_000))
+        if self.sensors is None:
+            self.sensors = PanelSensors(hot=self.temperature("junction"),
+                                        fan=number(self.hw / "fan1_input"),
+                                        core_mhz=number(self.hw / "freq1_input", 1_000_000))
+        return self.sensors
 
     def engines(self, totals, ready):
         def usage(key):
