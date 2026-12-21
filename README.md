@@ -44,6 +44,37 @@ to update. To uninstall, remove the widgets from the panel and run
   demand. Interface counters are persisted in
   `$XDG_STATE_HOME/panelscope/traffic.json` (default `~/.local/state/panelscope`).
 
+## Standalone preview
+
+Run from the checkout with the normal runtime dependencies, PyQt6 (QtQuick
+and QtQml) and dbus-run-session. No installation or Plasma restart is needed.
+The preview uses the widget QML on a private session bus and stores live
+traffic counters in a temporary directory.
+
+```sh
+./dev.sh preview all --mock
+./dev.sh preview gpu
+./dev.sh preview gpu --mock-gpu nvidia --expand
+./dev.sh preview all --mock-gpu amd --scenario dual --device 1
+./dev.sh preview gpu --mock-gpu intel --scenario memory-full --theme dark --panel-height 36
+./dev.sh preview all --mock --expand --screenshot build/preview.png
+```
+
+Choose `all`, `gpu`, `cpu`, `memory` or `network`. Without mock flags the
+preview uses live data, including real process names. Use `--mock` for
+shareable screenshots. `--mock-gpu` and `--scenario` also simulate **all**
+data. The profiles illustrate how the UI handles different readings. NVIDIA
+and Intel driver support and real multi-GPU selection remain untested and
+unimplemented. The mock controls appear in the GPU and combined views.
+
+Switch between normal load, saturated core or memory, missing sensors,
+unavailable GPU and two simulated devices. Change panel height (24–56 px)
+and panel colors while keeping the classic popup. Click the panel to switch
+or close details. The preview does not launch applications on middle click.
+`--screenshot` saves a new PNG and quits. Run `./dev.sh preview --help` for
+options. To exercise the preview and its controls, run `bash tests/preview.sh`
+with PyQt6 QtTest installed.
+
 ## Development
 
 The launcher `monitor.py` starts `backend/service.py` (D-Bus) with

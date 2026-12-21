@@ -1,0 +1,162 @@
+"""Launch the real QML widgets against a private D-Bus service."""
+import argparse
+from contextlib import contextmanager
+import multiprocessing
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+
+from .mock import MockCollector, PROFILES, SCENARIOS
+
+MODES = {"all": "all", "cpu": "cpu", "memory": "ram", "network": "net", "gpu": "gpu"}
+
+
+def arguments(argv):
+    parser = argparse.ArgumentParser(prog="./dev.sh preview")
+    parser.add_argument("widget", nargs="?", default="all", choices=MODES)
+    parser.add_argument("--mock", action="store_true", help="use synthetic data for every widget")
+    parser.add_argument("--mock-gpu", choices=PROFILES, help="implies --mock")
+    parser.add_argument("--scenario", choices=SCENARIOS, help="GPU test case, implies --mock")
+    parser.add_argument("--device", type=int, choices=(0, 1), default=0, help="device in dual scenario")
+    parser.add_argument("--theme", choices=("classic", "dark"), default="classic", help="panel background")
+    parser.add_argument("--panel-height", type=int, default=30, metavar="PX")
+    parser.add_argument("--expand", action="store_true", help="start with details expanded")
+    parser.add_argument("--screenshot", type=Path, help="save a PNG to a new file and exit")
+    args = parser.parse_args(argv)
+    if not 24 <= args.panel_height <= 56:
+        parser.error("panel height must be between 24 and 56 pixels")
+    if args.device and args.scenario != "dual":
+        parser.error("--device 1 requires --scenario dual")
+    if args.screenshot and args.screenshot.exists():
+        parser.error("screenshot already exists")
+    return args
+
+
+def collect(pipe, profile, scenario, device, state):
+    os.environ["XDG_STATE_HOME"] = state
+    from gi.repository import GLib
+    from backend.service import serve
+
+    if profile is None:
+        from backend.collector import Collector
+        source = Collector()
+    else:
+        source = MockCollector(profile, scenario, device)
+
+    class PreviewSource:
+        def tick(self):
+            source.tick()
+
+        def snapshot(self, mode):
+            return source.snapshot(mode)
+
+        def close(self):
+            source.close()
+
+    def reconfigure(fd, event):
+        nonlocal source
+        if event & GLib.IO_HUP:
+            raise SystemExit
+        source = MockCollector(*pipe.recv())
+        return GLib.SOURCE_CONTINUE
+
+    GLib.io_add_watch(pipe.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, reconfigure)
+    serve(PreviewSource())
+
+
+def create_view(args, profile, sender, worker):
+    from PyQt6.QtCore import QObject, QStandardPaths, QUrl, pyqtSlot
+    from PyQt6.QtGui import QIcon
+    from PyQt6.QtQuick import QQuickView
+
+    class Controls(QObject):
+        @pyqtSlot(str, str, int)
+        def configure(self, name, scenario, device):
+            if profile is not None and worker.is_alive():
+                sender.send((name, scenario, device))
+
+    if not QIcon.themeName():
+        # Qt's offscreen platform has no desktop theme or filesystem icon paths.
+        roots = QStandardPaths.standardLocations(QStandardPaths.StandardLocation.GenericDataLocation)
+        QIcon.setThemeSearchPaths([str(Path(root) / "icons") for root in roots] + QIcon.themeSearchPaths())
+        QIcon.setThemeName("breeze")
+    view = QQuickView()
+    controls = Controls(view)
+    view.setTitle("PanelScope · 组件预览")
+    view.setResizeMode(QQuickView.ResizeMode.SizeRootObjectToView)
+    context = view.rootContext()
+    context.setContextProperty("controls", controls)
+    context.setContextProperty("settings", dict(
+        widget=MODES[args.widget], simulated=profile is not None,
+        profiles=list(PROFILES), profile=profile or "amd",
+        scenarios=list(SCENARIOS), scenario=args.scenario or "normal", device=args.device,
+        dark=args.theme == "dark", panelHeight=args.panel_height, expand=args.expand))
+    view.setSource(QUrl.fromLocalFile(str(Path(__file__).with_name("Preview.qml"))))
+    if view.status() != QQuickView.Status.Ready:
+        raise RuntimeError("Could not load preview QML")
+    view.setMinimumWidth(660)
+    view.setMinimumHeight(460)
+    return view
+
+
+def launch(args, profile, sender, worker):
+    from PyQt6.QtCore import QTimer
+    from PyQt6.QtGui import QGuiApplication
+
+    app = QGuiApplication(["panelscope-preview"])
+    view = create_view(args, profile, sender, worker)
+    view.show()
+    watchdog = QTimer()
+    watchdog.timeout.connect(lambda: app.exit(1) if not worker.is_alive() else None)
+    watchdog.start(500)
+
+    if args.screenshot:
+        def save():
+            if not view.rootObject().property("ready"):
+                print("Preview data unavailable", file=sys.stderr)
+                app.exit(1)
+                return
+            args.screenshot.parent.mkdir(parents=True, exist_ok=True)
+            if not view.grabWindow().save(str(args.screenshot), "PNG"):
+                print("Could not save screenshot", file=sys.stderr)
+                app.exit(1)
+                return
+            app.quit()
+
+        QTimer.singleShot(2600, save)
+    return app.exec()
+
+
+@contextmanager
+def session(args):
+    profile = args.mock_gpu or ("amd" if args.mock or args.scenario else None)
+    ctx = multiprocessing.get_context("spawn")
+    with TemporaryDirectory(prefix="panelscope-preview-") as state:
+        receiver, sender = ctx.Pipe(duplex=False)
+        worker = ctx.Process(target=collect, args=(
+            receiver, profile, args.scenario or "normal", args.device, state))
+        worker.start()
+        receiver.close()
+        try:
+            yield profile, sender, worker
+        finally:
+            worker.terminate()
+            worker.join(2)
+            if worker.is_alive():
+                worker.kill()
+                worker.join()
+            sender.close()
+
+
+def main():
+    args = arguments(sys.argv[1:])
+    if args.screenshot:
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        os.environ.setdefault("QT_QUICK_BACKEND", "software")
+    with session(args) as connection:
+        return launch(args, *connection)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

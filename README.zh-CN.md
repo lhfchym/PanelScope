@@ -38,6 +38,35 @@ GPU 组件需要 AMDGPU 驱动提供 sysfs 计数器，其他组件可独立使�
   提供快照。日、月统计从首次记录起累计，默认保存到
   `~/.local/state/panelscope/traffic.json`，支持 XDG_STATE_HOME。
 
+## 独立预览
+
+预览需要常规运行依赖、PyQt6 的 QtQuick 和 QtQml 模块以及 dbus-run-session。
+在仓库根目录运行即可，无需安装组件或重启 Plasma。窗口复用组件的 QML，
+使用独立的会话总线和临时流量记录目录。
+
+```sh
+./dev.sh preview all --mock
+./dev.sh preview gpu
+./dev.sh preview gpu --mock-gpu nvidia --expand
+./dev.sh preview all --mock-gpu amd --scenario dual --device 1
+./dev.sh preview gpu --mock-gpu intel --scenario memory-full --theme dark --panel-height 36
+./dev.sh preview all --mock --expand --screenshot build/preview.png
+```
+
+可选 `all`、`gpu`、`cpu`、`memory` 或 `network`。默认读取本机数据，可能显示真实
+进程名。对外分享截图时建议使用 `--mock`。指定 `--mock-gpu` 或 `--scenario`
+也会模拟全部组件的数据。AMD、NVIDIA 和 Intel 模拟配置仅用于界面测试。
+目前真实采集仅支持 AMDGPU，双显卡切换也仅供模拟预览。
+
+模拟模式的全部组件和 GPU 窗口可切换动态负载、核心满载、显存占满、
+缺失传感器、驱动不可用和双显卡六种场景。点击顶栏可切换或关闭详情。
+预览中可调顶栏高度（24–56 像素）和深浅配色，弹窗保持经典风格。
+为避免启动外部程序，预览窗口不响应中键启动操作。
+
+`--screenshot` 将预览保存为新的 PNG 文件后退出。
+运行 `./dev.sh preview --help` 查看选项。安装 PyQt6 的 QtTest 模块后，
+可用 `bash tests/preview.sh` 测试场景切换、点击和截图。
+
 ## 开发
 
 `monitor.py` 启动 `backend/service.py` 中的 D-Bus 服务。

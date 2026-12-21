@@ -4,6 +4,7 @@ import org.kde.kirigami as Kirigami
 
 Item {
     id: ring
+    property color foreground: Kirigami.Theme.textColor
     property real value: -1
     property bool expanded: false
     signal toggleRequested(bool open)
@@ -41,7 +42,7 @@ Item {
         anchors.centerIn: parent
         text: ring.value < 0 ? "—" : Math.round(ring.value)+"%"
         font.pixelSize: text.length > 3 ? 9 : 11
-        color: Kirigami.Theme.textColor
+        color: ring.foreground
     }
     MouseArea {
         anchors.fill: parent

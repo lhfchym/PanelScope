@@ -5,6 +5,7 @@ import "Rank.js" as Rank
 
 Item {
     id: speeds
+    property color foreground: Kirigami.Theme.textColor
     property var sample: ({})
     property bool expanded: false
     signal directionRequested(bool up, bool wasOpen)
@@ -22,7 +23,7 @@ Item {
             x: index * width
             height: speeds.height
             text: (index ? "↑  " : "↓  ") + Rank.bytes(index ? speeds.sample.up : speeds.sample.down)+"/s"
-            color: Kirigami.Theme.textColor
+            color: speeds.foreground
             font.pixelSize: 20
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 12

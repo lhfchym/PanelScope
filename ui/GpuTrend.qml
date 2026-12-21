@@ -3,6 +3,7 @@ import QtQuick.Layouts
 
 Item {
     id: plot
+    property bool darkPanel: false
     property var sample: ({})
     readonly property var history: sample.history || []
     property bool expanded: false
@@ -78,14 +79,14 @@ Item {
     Readout {
         objectName: "coreReadout"
         x: plot.graphWidth
-        color: "#294c97"
+        color: plot.darkPanel ? "#acc7ff" : "#294c97"
         text: Number.isFinite(plot.sample.usage) ? Math.round(plot.sample.usage)+"%" : "—"
     }
     Readout {
         objectName: "vramReadout"
         x: plot.graphWidth
         y: height
-        color: "#784118"
+        color: plot.darkPanel ? "#ffcd94" : "#784118"
         text: Number.isFinite(plot.sample.used) ? (plot.sample.used / 1073741824).toFixed(1)+"G" : "—"
     }
     MouseArea {

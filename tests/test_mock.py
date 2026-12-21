@@ -1,0 +1,57 @@
+import json
+import unittest
+from unittest.mock import Mock
+
+from tools.mock import GIB, PROFILES, SCENARIOS, MockCollector, MockGPU
+
+
+class MockTests(unittest.TestCase):
+    def test_all_snapshots(self):
+        source = MockCollector()
+        before = source.snapshot("compact")
+        source.tick()
+        compact = source.snapshot("compact")
+        self.assertNotEqual(before, compact)
+        for mode in ("cpu", "ram", "net", "gpu"):
+            detail = json.loads(json.dumps(source.snapshot(mode), allow_nan=False))
+            self.assertEqual(len(detail["history"]), 60)
+            self.assertGreater(len(detail["rows"]), 5)
+            if mode == "net":
+                self.assertEqual(detail["history"][-1], [compact["down"], compact["up"]])
+            elif mode == "gpu":
+                self.assertEqual(detail["history"][-25:], source.snapshot("gpuSummary")["history"])
+            else:
+                self.assertEqual(detail["history"][-1], [compact[mode]])
+
+    def test_profiles_and_scenarios(self):
+        for profile in PROFILES:
+            for scenario in SCENARIOS:
+                with self.subTest(profile=profile, scenario=scenario):
+                    source = MockCollector(profile, scenario)
+                    detail = source.snapshot("gpu")
+                    if scenario == "unavailable":
+                        self.assertTrue(detail["unavailable"])
+                        self.assertEqual(source.snapshot("gpuSummary"), {})
+                        self.assertTrue(source.snapshot("cpu")["rows"])
+                        continue
+                    self.assertTrue(detail["ready"])
+                    self.assertEqual(detail["shared"], profile == "intel")
+                    self.assertTrue(all(0 <= v <= 100 for r in detail["history"] for v in r))
+                    if scenario == "full":
+                        self.assertEqual(detail["usage"], 100)
+                    if scenario == "memory-full":
+                        self.assertEqual(detail["used"], detail["total"])
+                    if scenario == "missing-sensors":
+                        for field in ("temp", "hot", "watts", "fan", "memTemp", "cap", "coreMHz"):
+                            self.assertIsNone(detail[field])
+                    if scenario == "dual":
+                        other = MockCollector(profile, scenario, 1).snapshot("gpu")
+                        self.assertNotEqual(other["name"], detail["name"])
+                        self.assertNotEqual(other["shared"], detail["shared"])
+
+    def test_does_not_query_real_processes(self):
+        resolve = Mock()
+        backend = MockGPU("intel")
+        self.assertEqual(backend.sample().total, 8*GIB)
+        self.assertTrue(backend.details(resolve).rows)
+        resolve.assert_not_called()

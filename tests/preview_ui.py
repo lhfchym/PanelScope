@@ -1,0 +1,62 @@
+"""Run through tests/preview.sh in a private D-Bus session."""
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQuick import QQuickItem
+from PyQt6.QtTest import QTest
+
+from tools.preview import arguments, create_view, session
+
+
+def exercise():
+    args = arguments(["all", "--mock", "--expand"])
+    with session(args) as connection:
+        app = QGuiApplication([])
+        view = create_view(args, *connection)
+        view.show()
+        root = view.rootObject()
+        strip = root.findChild(QQuickItem, "strip")
+        popup = root.findChild(QQuickItem, "popup")
+
+        def click(x, expected):
+            pos = strip.mapToScene(QPointF(x, 15)).toPoint()
+            QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=pos)
+            QTest.qWait(150)
+            assert root.property("selected") == expected
+            if expected:
+                assert root.property("ready"), expected
+                assert popup.property("item").property("mode") == expected
+
+        def choose(name, index):
+            field = root.findChild(QQuickItem, name)
+            field.setProperty("currentIndex", index)
+            field.activated.emit(index)
+            QTest.qWait(1200)
+
+        def gpu():
+            return popup.property("item").property("d").toVariant()
+
+        QTest.qWait(1600)
+        assert root.property("ready")
+        assert gpu()["name"].startswith("AMD")
+        click(105, "cpu")
+        click(140, "ram")
+        click(220, "net")
+        assert not root.property("uploading")
+        click(360, "net")
+        assert root.property("uploading")
+        click(360, "")
+        click(25, "gpu")
+        choose("profile", 1)
+        assert gpu()["name"].startswith("NVIDIA")
+        choose("scenario", 4)
+        assert gpu()["unavailable"]
+        choose("scenario", 5)
+        choose("device", 1)
+        assert gpu()["shared"] and gpu()["name"].startswith("Intel")
+        view.close()
+        app.processEvents()
+        print("Preview widget clicks, direction, GPU profiles, lost and dual devices passed")
+
+
+if __name__ == "__main__":
+    exercise()
