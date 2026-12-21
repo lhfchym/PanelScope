@@ -6,7 +6,7 @@ Four panel widgets for KDE Plasma 6 on Linux. Add CPU, memory, network and GPU
 individually. Each opens a history chart with a sortable or expandable process
 list. All four use one local Python service.
 
-This development snapshot targets horizontal panels. The widgets follow KDE language
+This development snapshot supports horizontal and vertical panels. The widgets follow KDE language
 preferences with Simplified Chinese translations and an English fallback. Testing has focused on Plasma 6.6.7 with AMDGPU. A project
 license and a broader compatibility review are pending before public release.
 
@@ -56,6 +56,12 @@ and use KiB/s in automatic mode. Existing aggregate counters are preserved.
 Per-interface daily and monthly counters start when first recorded.
 
 ### CPU, memory and GPU readouts
+
+Vertical panels place the readings below their graphs. The two network directions
+stack automatically. Returning to a horizontal panel restores the configured layout.
+The panel and popup follow the light or dark theme. Run `python3 tests/panel_smoke.py`
+for a disposable vertical Plasma panel and `bash tests/check.sh` for Qt render tests
+at 100%, 125% and 150% scale.
 
 Choose a layout for each CPU or memory meter, CPU or memory chart and either
 GPU chart. Check the preview before applying. Fresh installs use a 16 px meter
@@ -129,7 +135,7 @@ with a single physical Radeon card and a simulated two-device setup. The mock co
 
 Switch between normal load, saturated core or memory, missing sensors,
 unavailable GPU and two simulated devices. Change panel height (24–56 px)
-and panel colors while keeping the classic popup. Click the panel to switch
+and panel colors. The classic popup follows the selected palette. Click the panel to switch
 or close details. The preview does not launch applications on middle click.
 `--screenshot` saves a new PNG and quits. Run `./dev.sh preview --help` for
 options. To exercise the preview and its controls, run `bash tests/preview.sh`

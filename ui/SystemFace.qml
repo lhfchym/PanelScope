@@ -1,16 +1,14 @@
 import "i18n"
 import QtQuick
-import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
 import "Rank.js" as Rank
 import "Readouts.js" as Readouts
 
-Item {
+PanelFace {
     id: face
     required property string mode
     property var sample: ({})
     property int style: 2
-    property int readoutLayout: 2
+    readoutLayout: 2
     property int primaryReading: 0
     property int secondaryReading: 1
     property bool alertColors: false
@@ -18,7 +16,6 @@ Item {
     property int criticalLevel: 95
     property bool temperature: false
     property bool capacity: false
-    property color foreground: Kirigami.Theme.textColor
     property bool expanded: false
     signal toggleRequested(bool open)
     signal monitorRequested()
@@ -32,23 +29,20 @@ Item {
     readonly property int second: Readouts.second(primaryReading, secondaryReading)
     readonly property real value: sample[mode] ?? -1
     readonly property color accent: Readouts.alertColor("#4464ac", value, alertColors, warningLevel, criticalLevel)
-    readonly property int readoutWidth: {
+    readoutWidth: {
         if (ring) return temperature ? 44 : 0
         if (!readoutLayout) return 0
         return Math.max(Readouts.width(cpu, primaryReading, large),
                         dual ? Readouts.width(cpu, second, false) : 0)
     }
-    implicitWidth: (meter ? 16 : chart ? 48 : 30) + readoutWidth
-    implicitHeight: 30
-    Layout.minimumWidth: implicitWidth
-    Layout.maximumWidth: implicitWidth
-    Layout.preferredWidth: implicitWidth
-    Layout.preferredHeight: implicitHeight
+    graphWidth: meter ? 16 : chart ? 48 : 30
 
     UsageRing {
         visible: face.ring
         enabled: false
-        height: parent.height
+        x: face.plotX
+        width: face.plotWidth
+        height: face.plotHeight
         foreground: face.foreground
         accent: face.accent
         value: face.value
@@ -57,7 +51,10 @@ Item {
     }
     MiniTrend {
         visible: face.chart
-        height: parent.height
+        x: face.plotX
+        width: face.plotWidth
+        height: face.plotHeight
+        dark: face.darkPanel
         primary: face.accent
         history: face.sample.history || []
     }
@@ -65,10 +62,10 @@ Item {
     Rectangle {
         id: track
         visible: face.meter
-        x: 2
-        anchors.verticalCenter: parent.verticalCenter
+        x: face.plotX + 2
+        y: 1
         width: 12
-        height: Math.max(4, Math.floor(face.height)-2)
+        height: Math.max(4, Math.floor(face.plotHeight)-2)
         color: "#969da6"
         Rectangle {
             x: 1; y: 1
@@ -78,7 +75,7 @@ Item {
         Rectangle {
             x: 1; y: 1
             width: parent.width-2; height: parent.height-2
-            color: "#d4d8dd"
+            color: face.darkPanel ? "#252a32" : "#d4d8dd"
             Rectangle {
                 width: parent.width
                 anchors.bottom: parent.bottom
@@ -92,7 +89,9 @@ Item {
         }
     }
     ReadoutBlock {
-        width: face.readoutWidth
+        vertical: face.vertical
+        width: vertical && face.readoutWidth ? parent.width : face.readoutWidth
+        height: face.labelHeight
         readoutLayout: face.ring ? (face.temperature ? 1 : 0) : face.readoutLayout
         foreground: face.foreground
         metricName: face.cpu ? "CPU" : Tr.i18n("RAM")

@@ -10,30 +10,39 @@ Item {
     property int rateUnit: 0
     property int digits: 1
     property bool uploadFirst: false
+    property bool vertical: false
     property bool twoRows: false
+    readonly property bool stacked: vertical || twoRows
     property bool expanded: false
     signal directionRequested(bool up, bool wasOpen)
     signal monitorRequested()
-    implicitHeight: 30
-    implicitWidth: twoRows ? 144 : 288
-    Layout.minimumWidth: implicitWidth
-    Layout.maximumWidth: implicitWidth
+    implicitHeight: vertical ? 96 : 30
+    implicitWidth: vertical ? 30 : twoRows ? 144 : 288
+    Layout.minimumHeight: vertical ? implicitHeight : 0
+    Layout.maximumHeight: vertical ? implicitHeight : Infinity
+    Layout.preferredHeight: implicitHeight
+    Layout.minimumWidth: vertical ? 0 : implicitWidth
+    Layout.maximumWidth: vertical ? Infinity : implicitWidth
     Layout.preferredWidth: implicitWidth
     Repeater {
         model: 2
         Text {
             required property int index
             readonly property bool up: (index === 1) !== speeds.uploadFirst
-            width: speeds.twoRows ? speeds.width : speeds.width / 2
-            height: speeds.twoRows ? speeds.height / 2 : speeds.height
-            x: speeds.twoRows ? 0 : index * width
-            y: speeds.twoRows ? index * height : 0
-            text: (up ? "↑  " : "↓  ") + Rank.rate(up ? speeds.sample.up : speeds.sample.down,
-                                                   speeds.rateUnit, speeds.digits)
+            width: speeds.stacked ? speeds.width : speeds.width / 2
+            height: speeds.stacked ? speeds.height / 2 : speeds.height
+            x: speeds.stacked ? 0 : index * width
+            y: speeds.stacked ? index * height : 0
+            text: {
+                const arrow = up ? "↑" : "↓"
+                const rate = Rank.rate(up ? speeds.sample.up : speeds.sample.down, speeds.rateUnit, speeds.digits)
+                return speeds.vertical ? arrow+"\n"+rate.replace(" ", "\n") : arrow+"  "+rate
+            }
+            clip: true
             color: speeds.foreground
-            font.pixelSize: speeds.twoRows ? 12 : 20
+            font.pixelSize: speeds.stacked ? 12 : 20
             fontSizeMode: Text.Fit
-            minimumPixelSize: 9
+            minimumPixelSize: speeds.vertical ? 7 : 9
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
             MouseArea {

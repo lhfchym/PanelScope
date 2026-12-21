@@ -185,6 +185,7 @@ Rectangle {
                     objectName: "popup"
                     x: Math.floor((body.width-width)/2)
                     onLoaded: {
+                        item.dark = Qt.binding(() => window.dark)
                         item.sortBy(window.uploading)
                         item.extra = settings.expand
                     }

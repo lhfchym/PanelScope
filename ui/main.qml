@@ -22,6 +22,7 @@ PlasmoidItem {
         return ""
     }
     property bool sortUpload: false
+    readonly property bool verticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool systemWidget: mode === "cpu" || mode === "ram"
     readonly property bool graph: systemWidget && prefs.systemStyle !== 0
     readonly property bool frequency: mode === "cpu" && graph && prefs.readoutLayout === 3 && prefs.secondaryReading === 2
@@ -114,6 +115,7 @@ PlasmoidItem {
             vramCriticalLevel: root.prefs.vramCriticalLevel
             coreColor: root.prefs.coreColor
             vramColor: root.prefs.vramColor
+            vertical: root.verticalPanel
             sample: root.info
             expanded: root.expanded
             onToggleRequested: open => root.expanded = open
@@ -124,6 +126,7 @@ PlasmoidItem {
         id: systemFace
         SystemFace {
             mode: root.mode
+            vertical: root.verticalPanel
             sample: root.info
             style: root.prefs.systemStyle
             readoutLayout: root.prefs.readoutLayout
@@ -146,6 +149,7 @@ PlasmoidItem {
             digits: root.prefs.digits
             uploadFirst: root.prefs.uploadFirst
             twoRows: root.prefs.twoRows
+            vertical: root.verticalPanel
             sample: root.info
             expanded: root.expanded
             onMonitorRequested: root.middleClick()

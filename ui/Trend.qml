@@ -9,10 +9,12 @@ Rectangle {
     onSecondaryChanged: drawing.requestPaint()
     property int span: 60
     onSpanChanged: drawing.requestPaint()
+    property bool dark: false
+    onDarkChanged: drawing.requestPaint()
     property bool network: false
     property bool cpu: false
     height: 46
-    color: "#fafafa"
+    color: dark ? "#222831" : "#fafafa"
     border.color: "#929292"
     onHistoryChanged: drawing.requestPaint()
     Canvas {
@@ -22,7 +24,7 @@ Rectangle {
         onPaint: {
             const ctx = getContext("2d")
             ctx.reset()
-            ctx.strokeStyle = "#cecece"
+            ctx.strokeStyle = plot.dark ? "#49515d" : "#cecece"
             ctx.lineWidth = 1
             ctx.setLineDash([1,2])
             ctx.beginPath()

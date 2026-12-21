@@ -18,6 +18,9 @@ build/view tests/ReadoutTest.qml readouts 750 build/readouts.png
 build/view tests/GpuReadoutTest.qml gpu-readouts 800 build/gpu-readouts.png
 build/view tests/TrendTest.qml trend 900
 build/view tests/TrendTest.qml trend-live 2600 build/gpu-trend.png
+for scale in 1 1.25 1.5; do
+    QT_SCALE_FACTOR="$scale" build/view tests/PanelTest.qml panel 550 "build/panel-$scale.png"
+done
 pids=()
 for view in net ram:group cpu:cores gpu; do
     build/view tests/Test.qml "$view" 3350 "build/${view%:*}.png" &

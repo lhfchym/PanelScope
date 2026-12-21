@@ -199,6 +199,19 @@ int main(int argc,char **argv) {
             qInfo("GPU layouts, click areas, independent core and VRAM alerts passed");
         });
     }
+    if (QString(argv[2])=="panel") {
+        QTimer::singleShot(280,[&]{
+            auto *root=view.rootObject();
+            for (int y : {52,118,178})
+                QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(14,y));
+            if (root->property("opened").toInt()!=3) qFatal("vertical readout click");
+            for (int i=0;i<2;++i) {
+                QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(14,214+48*i));
+                if (root->property("direction").toInt()!=i) qFatal("vertical network direction");
+            }
+            qInfo("Panel geometry and vertical clicks passed at DPR %.2f",view.devicePixelRatio());
+        });
+    }
     if (QString(argv[2])=="trend") {
         QTimer::singleShot(400,[&]{
             auto *root=view.rootObject();

@@ -1,13 +1,9 @@
 import "i18n"
 import QtQuick
-import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
 import "Readouts.js" as Readouts
 
-Item {
+PanelFace {
     id: plot
-    property color foreground: Kirigami.Theme.textColor
-    readonly property bool darkPanel: foreground.hslLightness > .6
     property var sample: ({})
     readonly property var history: sample.history || []
     property bool expanded: false
@@ -15,7 +11,7 @@ Item {
     signal monitorRequested()
 
     property int style: 0
-    property int readoutLayout: 3
+    readoutLayout: 3
     property int primaryReading: 0
     property int secondaryReading: 2
     property bool coreAlerts: false
@@ -26,9 +22,9 @@ Item {
     property int vramCriticalLevel: 95
     property color coreColor: "#4464ac"
     property color vramColor: "#89501d"
-    readonly property int graphWidth: style === 2 ? 30 : 48
+    graphWidth: style === 2 ? 30 : 48
     readonly property int second: Readouts.second(primaryReading, secondaryReading)
-    readonly property int readoutWidth: {
+    readoutWidth: {
         if (style === 2 || readoutLayout <= 0) return 0
         return Math.max(Readouts.gpuWidth(primaryReading, readoutLayout),
                         readoutLayout === 3 ? Readouts.gpuWidth(second, readoutLayout) : 0)
@@ -47,25 +43,23 @@ Item {
             return luma >= .7 ? curve : Qt.tint(curve, Qt.rgba(1, 1, 1, (.7-luma)/(1-luma)))
         return Qt.darker(curve, Math.max(1.12, luma/.36))
     }
-    implicitWidth: graphWidth + readoutWidth
-    implicitHeight: 30
-    Layout.minimumWidth: implicitWidth
-    Layout.preferredWidth: implicitWidth
-    Layout.maximumWidth: implicitWidth
-    Layout.preferredHeight: implicitHeight
 
     UsageRing {
         visible: plot.style === 2
         enabled: false
-        anchors.fill: parent
+        x: plot.plotX
+        width: plot.plotWidth
+        height: plot.plotHeight
         foreground: plot.foreground
         accent: plot.coreAccent
         value: plot.sample.usage ?? -1
     }
     MiniTrend {
         visible: plot.style !== 2
-        width: plot.graphWidth
-        height: parent.height
+        x: plot.plotX
+        width: plot.plotWidth
+        height: plot.plotHeight
+        dark: plot.darkPanel
         primary: plot.coreAccent
         secondary: plot.vramAccent
         single: plot.style === 1
@@ -73,10 +67,12 @@ Item {
     }
 
     ReadoutBlock {
-        width: plot.readoutWidth
+        vertical: plot.vertical
+        width: vertical && plot.readoutWidth ? parent.width : plot.readoutWidth
+        height: plot.labelHeight
         readoutLayout: plot.style === 2 ? 0 : plot.readoutLayout
         foreground: plot.foreground
-        compact: plot.readoutLayout === 3 && plot.readoutWidth === 40
+        compact: !vertical && plot.readoutLayout === 3 && plot.readoutWidth === 40
         metricName: Readouts.gpuLabel(plot.primaryReading, plot.sample.shared)
         primaryText: Readouts.gpuText(plot.primaryReading, plot.sample)
         secondaryText: Readouts.gpuText(plot.second, plot.sample)

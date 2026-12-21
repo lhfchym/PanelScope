@@ -46,7 +46,13 @@ Rectangle {
     readonly property int first: width-20-col*2
     readonly property int baseWidth: Math.max(352,Math.ceil(px*27.5))
     readonly property int targetHeight: Math.ceil(body.height+14)
-    color: "#e6e6e6"
+    property bool dark: Kirigami.Theme.backgroundColor.hslLightness < .45
+    readonly property color paper: dark ? "#232932" : "#ffffff"
+    readonly property color textInk: dark ? "#edf0f4" : "#252932"
+    readonly property color edge: dark ? "#575e69" : "#ffffff"
+    readonly property color lineOne: dark ? Qt.tint(firstColor, "#76ffffff") : firstColor
+    readonly property color lineTwo: dark ? Qt.tint(secondColor, "#76ffffff") : secondColor
+    color: dark ? "#343b46" : "#e6e6e6"
     implicitWidth: baseWidth
     implicitHeight: targetHeight
     Layout.minimumWidth: baseWidth
@@ -84,7 +90,7 @@ Rectangle {
         return v>0 && v<0.1 ? "<0.1%" : v.toFixed(1)+"%"
     }
     component Label: Text {
-        color: "#252932"
+        color: panel.textInk
         font.family: Kirigami.Theme.defaultFont.family
         font.pixelSize: panel.px
         verticalAlignment: Text.AlignVCenter
@@ -109,10 +115,10 @@ Rectangle {
         height: panel.rh+2
         width: index===0 ? panel.first : panel.col
         gradient: Gradient {
-            GradientStop { position:0; color:hd.selected ? "#5475ba" : mouse.containsMouse ? "#fff" : "#f5f5f5" }
-            GradientStop { position:1; color:hd.selected ? "#3c5da5" : "#d8d8d8" }
+            GradientStop { position:0; color:hd.selected ? "#5475ba" : mouse.containsMouse ? panel.edge : panel.dark ? "#505763" : "#f5f5f5" }
+            GradientStop { position:1; color:hd.selected ? "#3c5da5" : panel.dark ? "#363c46" : "#d8d8d8" }
         }
-        Rectangle { height: 1; width: parent.width; color: hd.selected ? "#90a5d5" : "white" }
+        Rectangle { height: 1; width: parent.width; color: hd.selected ? "#90a5d5" : panel.edge }
         Rectangle { height: parent.height; width: 1; color: "#999"; anchors.right:parent.right }
         Rectangle { height: 1; width:parent.width; color:"#999"; anchors.bottom:parent.bottom }
         Label {
@@ -120,7 +126,7 @@ Rectangle {
             anchors.leftMargin:6
             anchors.rightMargin:8
             text:hd.caption+(hd.selected ? " ▾" : "")
-            color:hd.selected ? "white" : "black"
+            color:hd.selected ? "white" : panel.textInk
             horizontalAlignment:hd.index ? Text.AlignRight : Text.AlignLeft
         }
         MouseArea {
@@ -154,7 +160,7 @@ Rectangle {
                         height: panel.rh
                         font.pixelSize:panel.px+2
                         text:panel.gpu ? "GPU" : panel.net ? Tr.i18n("Network usage") : panel.cpu ? Tr.i18n("CPU usage") : Tr.i18n("Memory usage")
-                        color:"black"
+                        color:panel.textInk
                     }
                     Label {
                         height:panel.rh; font.bold:true
@@ -166,7 +172,7 @@ Rectangle {
                     spacing:12
                     Label {
                         height:panel.rh; font.bold:true
-                        color:panel.sortable ? Qt.darker(panel.firstColor, 1.16) : "#252932"
+                        color:panel.sortable ? (panel.dark ? panel.lineOne : Qt.darker(panel.firstColor, 1.16)) : panel.textInk
                         text:feed.failed ? Tr.i18n("Monitoring service unavailable") : !d.history ? Tr.i18n("Loading…") :
                             panel.gpu ? (d.unavailable ? Tr.i18n("GPU data unavailable") : Tr.i18n("Core ")+d.usage+"%") :
                             panel.net ? (d.unavailable ? Tr.i18n("Selected interface unavailable") : "↓ "+Rank.rate(d.rates[0], rateUnit, digits)) :
@@ -174,7 +180,7 @@ Rectangle {
                     }
                     Label {
                         height:panel.rh
-                        color:panel.sortable ? Qt.darker(panel.secondColor, 1.12) : "#252932"
+                        color:panel.sortable ? (panel.dark ? panel.lineTwo : Qt.darker(panel.secondColor, 1.12)) : panel.textInk
                         font.bold:panel.sortable
                         text:!d.history || feed.failed || d.unavailable ? "" :
                             panel.gpu ? (d.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(d.used)+" / "+Rank.bytes(d.total || undefined) :
@@ -185,7 +191,7 @@ Rectangle {
                 }
             }
         }
-        Trend { primary:panel.firstColor; secondary:panel.secondColor; width:parent.width; history:(d.history || []).slice(-panel.historySeconds); span:panel.historySeconds; network:panel.net; cpu:panel.cpu }
+        Trend { dark:panel.dark; primary:panel.lineOne; secondary:panel.lineTwo; width:parent.width; history:(d.history || []).slice(-panel.historySeconds); span:panel.historySeconds; network:panel.net; cpu:panel.cpu }
         Item {
             height:panel.rh-2; width:parent.width
             Label { text:Tr.i18n("%1 s ago", panel.historySeconds); font.pixelSize:panel.px-2 }
@@ -195,7 +201,7 @@ Rectangle {
             id: listBox
             width:parent.width
             height:panel.rh+2+list.height+2
-            color:"white"
+            color:panel.paper
             Row {
                 id:head
                 Heading { index:0; caption:panel.net ? Tr.i18n("Processes (%1)", Rank.rateUnit(panel.rateUnit)) : Tr.i18n("Process") }
@@ -231,18 +237,19 @@ Rectangle {
                     readonly property bool hot:mouse.containsMouse
                     width:list.width
                     height:panel.rh
-                    color:hot ? "#4464ac" : r.pid ? "#f4f4f4" : "#fff"
+                    color:hot ? "#4464ac" : r.pid ? panel.color : panel.paper
                     Rectangle {
                         x:6; width:11; height:11
                         anchors.verticalCenter:parent.verticalCenter
                         visible:row.count>1 || panel.expandedName===row.r.name
                         border.color:"#777"
+                        color:panel.paper
                         Label { anchors.centerIn:parent; text:panel.expandedName===row.r.name ? "−" : "+"; font.pixelSize:11 }
                     }
                     Label {
                         height:parent.height; x:row.r.pid ? 34 : 22
                         width:panel.first-x-2
-                        color:row.hot ? "white" : "#111"
+                        color:row.hot ? "white" : panel.textInk
                         text:row.r.name+(row.r.processId ? "  ["+row.r.processId+"]" : "")+(row.count>1 ? "  ×"+row.count : "")
                     }
                     Label {
@@ -250,7 +257,7 @@ Rectangle {
                         horizontalAlignment:Text.AlignRight
                         fontSizeMode:Text.HorizontalFit
                         minimumPixelSize:10
-                        color:row.hot ? "white" : "#111"
+                        color:row.hot ? "white" : panel.textInk
                         text:panel.gpu ? (d.ready ? panel.gpuPercent(row.r.a) : "—")
                             : panel.net ? Rank.rate(row.r.a, panel.rateUnit, panel.digits, true)
                             : panel.cpu ? Rank.cpuPercent(row.r.a, panel.cores.length, panel.perCore) : Rank.bytes(row.r.a)
@@ -261,14 +268,14 @@ Rectangle {
                         horizontalAlignment:Text.AlignRight
                         fontSizeMode:Text.HorizontalFit
                         minimumPixelSize:10
-                        color:row.hot ? "white" : "#111"
+                        color:row.hot ? "white" : panel.textInk
                         text:panel.gpu ? Rank.bytes(row.r.b) : Rank.rate(row.r.b, panel.rateUnit, panel.digits, true)
                     }
                     Rectangle {
                         visible:!panel.sortable
                         x:panel.first+panel.col+6; width:panel.col-14; height:12
                         anchors.verticalCenter:parent.verticalCenter
-                        color:"#e6e6e6"; border.color:"#999"
+                        color:panel.color; border.color:"#999"
                         Rectangle {
                             x:1; y:1; height:10
                             width:Math.min(1,row.r.a/(panel.rows[0]?.a || 1))*(parent.width-2)
@@ -301,7 +308,7 @@ Rectangle {
             value:panel.gpu ? panel.unit(d.temp,"°C")+"   /   "+panel.unit(d.hot,"°C")
                 : panel.net ? panel.linkText() : panel.cpu ? (busiest<0 ? "—" : "CPU "+busiest+" · "+cores[busiest]+"%")
                 : Rank.bytes(d.swapped)+" / "+Rank.bytes(d.swap)
-            ink:panel.net && d.speed>0 && d.speed<=100 ? "#9c5100" : "#252932"
+            ink:panel.net && d.speed>0 && d.speed<=100 ? (panel.dark ? "#ffb365" : "#9c5100") : panel.textInk
         }
         Pair {
             title:panel.gpu ? Tr.i18n("Power / fan") : panel.net ? [Tr.i18n("Since boot"),Tr.i18n("Today"),Tr.i18n("This month")][period]+" ▾  "+Rank.bytes(totals[0]+totals[1])
@@ -320,13 +327,13 @@ Rectangle {
             }
         }
         Rectangle { width:parent.width; height:1; color:"#aaa" }
-        Rectangle { width:parent.width; height:1; color:"white" }
+        Rectangle { width:parent.width; height:1; color:panel.edge }
         Rectangle {
             width:parent.width; height:panel.rh+2
             color:more.containsMouse ? "#4464ac" : "transparent"
             Label {
                 x:3; height:parent.height
-                color:more.containsMouse ? "white" : "#222"
+                color:more.containsMouse ? "white" : panel.textInk
                 text:(panel.extra ? "▾  " : "▸  ")+(panel.net ? Tr.i18n("Virtual interfaces (%1)", Object.keys(d.virtual || {}).length)
                     : panel.gpu ? (panel.showEngines ? Tr.i18n("GPU engines and details") : Tr.i18n("GPU details")) : panel.cpu ? Tr.i18n("Per-core usage") : Tr.i18n("Memory details"))
             }
@@ -355,7 +362,7 @@ Rectangle {
                     Rectangle {
                         x:panel.px*8; width:parent.width-x-panel.px*5; height:12
                         anchors.verticalCenter:parent.verticalCenter
-                        color:"#f5f5f5"; border.color:"#999"
+                        color:panel.paper; border.color:"#999"
                         Rectangle {
                             x:1; y:1; height:10
                             width:(parent.width-2)*(parent.parent.engine[1] || 0)/100
@@ -372,7 +379,7 @@ Rectangle {
                 }
             }
             Rectangle { width:parent.width; height:1; color:"#aaa" }
-            Rectangle { width:parent.width; height:1; color:"white" }
+            Rectangle { width:parent.width; height:1; color:panel.edge }
             Pair { title:Tr.i18n("Core / VRAM clocks"); value:panel.unit(d.coreMHz,"MHz")+"   /   "+panel.unit(d.memMHz,"MHz") }
             Pair { title:Tr.i18n("VRAM temperature"); value:panel.unit(d.memTemp,"°C") }
             Pair { title:Tr.i18n("Power limit"); value:panel.unit(d.cap,"W") }
@@ -386,7 +393,7 @@ Rectangle {
                     required property int index
                     width:body.width/4; height:panel.rh
                     text:"#"+index+"  "+Math.round(panel.cores[index] || 0)+"%"
-                    color:panel.busiest===index ? "#314f96" : "#252932"
+                    color:panel.busiest===index ? (panel.dark ? "#a3c4ff" : "#314f96") : panel.textInk
                     font.bold:panel.busiest===index
                 }
             }
