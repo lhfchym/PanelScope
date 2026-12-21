@@ -94,6 +94,31 @@ class Device(unittest.TestCase):
         self.assertTrue(gpu.snapshot(str)["unavailable"])
         self.assertIsNone(amdgpu.probe(self.root, self.ids))
 
+    def test_reused_card_number_never_substitutes_another_device(self):
+        link = self.root/"card1/device"
+        replacement = self.root/"0000:09:00.0"
+        replacement.mkdir()
+        (replacement/"driver").symlink_to(self.root/"amdgpu")
+        (replacement/"gpu_busy_percent").write_text("91")
+        pool = amdgpu.probe(self.root, self.ids)
+        gpu = GPUManager(pool)
+        for sample_gap in (False, True):
+            gpu.tick()
+            self.assertEqual(gpu.summary()["history"], [[48, 25]])
+            link.unlink()
+            if sample_gap:
+                gpu.tick()
+            link.symlink_to(replacement)
+            gpu.tick()
+            self.assertTrue(gpu.snapshot(str)["unavailable"])
+            self.assertFalse(gpu.history)
+            link.unlink()
+            link.symlink_to(self.device)
+        (self.device/"driver").unlink()
+        (self.device/"driver").symlink_to(self.root/"other")
+        gpu.tick()
+        self.assertFalse(gpu.summary())
+
     def test_no_local_heap(self):
         (self.device/"mem_info_vram_total").write_text("0")
         (self.device/"mem_info_gtt_used").write_text("8192")

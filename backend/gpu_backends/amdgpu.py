@@ -64,13 +64,16 @@ class AMDGPU:
     driver = "amdgpu"
 
     def __init__(self, device, ids=IDS):
-        self.device = device
+        # DRM card numbers can be reused. Pin every sensor path to the
+        # discovered device, and verify that the DRM link still refers to it.
+        self.link = device
+        device = self.device = device.resolve(strict=True)
         self.name = model_name(device, ids)
         # On devices without a local heap only report GTT allocation, never
         # equate the system RAM size with a dedicated VRAM budget.
         self.shared = (number(device/"mem_info_vram_total") == 0 and
                        (device/"mem_info_gtt_used").is_file())
-        self.pci = device.resolve().name
+        self.pci = device.name
         self.devices = {"/dev/dri/" + p.name for p in (device / "drm").glob("*")}
         self.hw = next((device / "hwmon").glob("hwmon*"), device)
         major = number(device / "ip_discovery/die/0/UVD/0/major")
@@ -91,6 +94,8 @@ class AMDGPU:
         return number(self.temps[key], 1000) if key in self.temps else None
 
     def sample(self):
+        if self.link.resolve() != self.device or (self.device/"driver").resolve().name != self.driver:
+            return None
         if self.last is not None and time.monotonic_ns() - self.last > SCAN_NS:
             self.reset()
         self.sensors = None
