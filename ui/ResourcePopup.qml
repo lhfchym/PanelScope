@@ -22,7 +22,11 @@ Rectangle {
     onLimitChanged: hold = []
     property bool upload: false
     property bool extra: false
-    property int period: 0
+    property int rateUnit: 0
+    property int digits: 1
+    property int defaultPeriod: 0
+    onDefaultPeriodChanged: period = defaultPeriod
+    property int period: defaultPeriod
     property string expandedName: ""
     property var hold: []
     readonly property bool net: mode === "net"
@@ -31,7 +35,7 @@ Rectangle {
     readonly property bool sortable: net || gpu
     readonly property var d: feed.snapshot
     readonly property var rows: Rank.group(d.rows || [], sortable && upload, hold, expandedName, gpu, limit, merge)
-    readonly property var totals: [d.totals,d.today,d.month][period] || [0,0]
+    readonly property var totals: [d.totals,d.today,d.month][period] || [undefined,undefined]
     readonly property var cores: d.cores || []
     readonly property int busiest: cores.length ? cores.indexOf(Math.max(...cores)) : -1
     readonly property int px: Math.max(13,metrics.height * .73)
@@ -52,6 +56,7 @@ Rectangle {
     FontMetrics { id: metrics; font: Kirigami.Theme.defaultFont }
     Feed { id: feed; mode: panel.query; running: panel.opened; refreshMs: panel.refreshMs; detail: true }
     onOpenedChanged: {
+        if (opened && net) period = defaultPeriod
         if (opened && list) list.positionViewAtBeginning()
         hold = []
         expandedName = ""
@@ -62,16 +67,12 @@ Rectangle {
         upload = up
     }
     function linkText() {
+        if (d.unavailable) return "—"
         if (!d.nic) return "无物理网卡"
         if (!d.connected) return "未连接"
         if (!d.speed) return "未知"
         return (d.speed>=1000 ? (d.speed/1000)+" Gbps" : d.speed+" Mbps")
             + (d.duplex==="full" ? " · 全双工" : d.duplex==="half" ? " · 半双工" : "")
-    }
-    function rate(v) {
-        if (v===0) return "0"
-        if (v<52) return "<0.1"
-        return (v/1024).toFixed(v>=1024000 ? 0 : 1)
     }
     function unit(value,suffix) {
         return Number.isFinite(value) ? value+" "+suffix : "—"
@@ -166,7 +167,7 @@ Rectangle {
                         color:panel.sortable ? Qt.darker(panel.firstColor, 1.16) : "#252932"
                         text:feed.failed ? "采集服务暂不可用" : !d.history ? "正在读取…" :
                             panel.gpu ? (d.unavailable ? "显卡数据暂不可用" : "核心 "+d.usage+"%") :
-                            panel.net ? "↓ "+Rank.bytes(d.rates[0])+"/s" :
+                            panel.net ? (d.unavailable ? "所选网卡暂不可用" : "↓ "+Rank.rate(d.rates[0], rateUnit, digits)) :
                             panel.cpu ? d.usage.toFixed(1)+"%" : Rank.bytes(d.used)+" 已用"
                     }
                     Label {
@@ -175,7 +176,7 @@ Rectangle {
                         font.bold:panel.sortable
                         text:!d.history || feed.failed || d.unavailable ? "" :
                             panel.gpu ? (d.shared ? "共享内存 " : "显存 ")+Rank.bytes(d.used)+" / "+Rank.bytes(d.total || undefined) :
-                            panel.net ? "↑ "+Rank.bytes(d.rates[1])+"/s"
+                            panel.net ? "↑ "+Rank.rate(d.rates[1], rateUnit, digits)
                             : panel.cpu ? (d.ghz ? d.ghz.toFixed(2)+" GHz" : "")+(d.temp ? "   "+d.temp+" °C" : "")
                             : Rank.bytes(d.available)+" 可用"
                     }
@@ -195,7 +196,7 @@ Rectangle {
             color:"white"
             Row {
                 id:head
-                Heading { index:0; caption:panel.net ? "进程 (KiB/s)" : "进程" }
+                Heading { index:0; caption:panel.net ? "整机进程 ("+Rank.rateUnit(panel.rateUnit)+")" : "进程" }
                 Heading { index:1; caption:panel.gpu ? "GPU" : panel.net ? "下载" : panel.cpu ? "整机占比" : "私有驻留" }
                 Heading { index:2; caption:panel.gpu ? (d.shared ? "共享内存" : "显存") : panel.net ? "上传" : "相对首位" }
             }
@@ -215,7 +216,7 @@ Rectangle {
                     anchors.centerIn:parent
                     visible:!panel.rows.length || feed.failed
                     text:feed.failed ? "请检查 panelscope 服务" : d.error ? "进程网络统计不可用" :
-                        panel.net ? "等待进程流量…" : panel.gpu && d.history ? "暂无可读取的 GPU 进程" : "正在采样…"
+                        panel.net ? (d.unavailable ? "所选网卡暂不可用" : "等待进程流量…") : panel.gpu && d.history ? "暂无可读取的 GPU 进程" : "正在采样…"
                 }
                 delegate: Rectangle {
                     id:row
@@ -242,16 +243,20 @@ Rectangle {
                     Label {
                         height:parent.height; x:panel.first; width:panel.col-8
                         horizontalAlignment:Text.AlignRight
+                        fontSizeMode:Text.HorizontalFit
+                        minimumPixelSize:10
                         color:row.hot ? "white" : "#111"
                         text:panel.gpu ? (d.ready ? panel.gpuPercent(row.r.a) : "—")
-                            : panel.net ? panel.rate(row.r.a) : panel.cpu ? row.r.a.toFixed(1)+"%" : Rank.bytes(row.r.a)
+                            : panel.net ? Rank.rate(row.r.a, panel.rateUnit, panel.digits, true) : panel.cpu ? row.r.a.toFixed(1)+"%" : Rank.bytes(row.r.a)
                     }
                     Label {
                         visible:panel.sortable
                         height:parent.height; x:panel.first+panel.col; width:panel.col-8
                         horizontalAlignment:Text.AlignRight
+                        fontSizeMode:Text.HorizontalFit
+                        minimumPixelSize:10
                         color:row.hot ? "white" : "#111"
-                        text:panel.gpu ? Rank.bytes(row.r.b) : panel.rate(row.r.b)
+                        text:panel.gpu ? Rank.bytes(row.r.b) : Rank.rate(row.r.b, panel.rateUnit, panel.digits, true)
                     }
                     Rectangle {
                         visible:!panel.sortable

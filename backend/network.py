@@ -1,4 +1,5 @@
-"""Physical interface counters and on-demand process traffic."""
+"""Per-interface counters and on-demand process traffic."""
+from collections import deque
 from datetime import datetime
 import json
 import os
@@ -57,13 +58,16 @@ class Traffic:
         self.prev = {}
         self.last_save = 0
 
-    def update(self, totals, now, dt):
+    def update(self, totals, now, dt, physical=None):
+        if physical is None:
+            physical = totals
         s = self.state
         date = now.strftime("%Y-%m-%d")
         if date != s.get("date"):
             if date[:7] != s.get("date","")[:7]:
                 s["month"] = [0,0]
-            s.update(date=date, today=[0,0])
+                s["by_month"] = {}
+            s.update(date=date, today=[0,0], by_today={})
         if self.boot != s.get("boot"):
             s.update(boot=self.boot, last={})
         rates = {}
@@ -71,13 +75,27 @@ class Traffic:
             prev = self.prev.get(name, pair)
             rates[name] = [round(x/dt) for x in delta(pair,prev)]
             change = delta(pair,s["last"].get(name,pair))
-            s["today"] = add(s["today"], change)
-            s["month"] = add(s["month"], change)
+            for period in ("today", "month"):
+                # Preserve pre-upgrade aggregate counters, including removed NICs.
+                by_name = s.setdefault("by_" + period, {})
+                by_name[name] = add(by_name.get(name, [0, 0]), change)
+                if name in physical:
+                    s[period] = add(s[period], change)
+                else:
+                    # An empty name cannot be an interface, so use it for virtual totals.
+                    by_name[""] = add(by_name.get("", [0, 0]), change)
         self.prev = totals
         s["last"] = totals
         if time.monotonic()-self.last_save >= 60:
             self.save()
         return rates
+
+    def cumulative(self, period, scope):
+        by_name = self.state.get("by_" + period, {})
+        if scope.startswith("if:"):
+            return by_name.get(scope[3:], [0, 0])
+        physical = self.state[period]
+        return add(physical, by_name.get("", [0, 0])) if scope == "all" else physical
 
     def save(self):
         self.last_save = time.monotonic()
@@ -169,28 +187,53 @@ class Network:
     def __init__(self):
         self.traffic = Traffic()
         self.processes = ProcessNetwork()
+        self.history = deque(maxlen=60)
 
-    def tick(self, now, elapsed):
+    def tick(self, now, elapsed, intermediate=False):
         if now > self.processes.active_until:
             self.processes.stop()
-        devices = interfaces()
-        self.physical = {n: v for n, v in devices.items() if (SYS/n/"device").exists()}
-        self.virtual = {n: v for n, v in devices.items() if n not in self.physical}
-        rates = self.traffic.update(self.physical, datetime.now(), elapsed)
-        self.rates = [sum(pair[i] for pair in rates.values()) for i in (0, 1)]
+        self.devices = interfaces()
+        self.physical = {n: v for n, v in self.devices.items() if (SYS/n/"device").exists()}
+        self.virtual = {n: v for n, v in self.devices.items() if n not in self.physical}
+        self.by_name = self.traffic.update(self.devices, datetime.now(), elapsed, self.physical)
+        self.rates = self.aggregate(self.by_name, self.physical)
+        if elapsed > 3:
+            self.history.clear()
+        if not intermediate or not self.history:
+            self.history.append(self.by_name)
 
-    def snapshot(self):
+    @staticmethod
+    def aggregate(values, names):
+        return [sum(values[n][i] for n in names) for i in (0, 1)]
+
+    def catalog(self):
+        return dict(devices=[dict(key=n, label=n + ("（虚拟）" if n in self.virtual else ""))
+                             for n in sorted(self.devices)])
+
+    def snapshot(self, scope="", summary=False):
+        selected = scope.removeprefix("if:") if scope.startswith("if:") else ""
+        if scope not in ("", "all") and (not selected or selected not in self.devices):
+            return dict(unavailable=True, nic=selected, history=[])
+        names = [selected] if selected else self.devices if scope == "all" else self.physical
+        rates = self.aggregate(self.by_name, names)
+        if summary:
+            return dict(down=rates[0], up=rates[1])
         routes = (line.split() for line in read("/proc/net/route").splitlines()[1:])
         name = next((r[0] for r in routes if len(r) > 1 and r[1] == "00000000"
-                     and r[0] in self.physical), next(iter(self.physical), ""))
+                     and r[0] in names), next(iter(names), ""))
         nic = SYS / name
         speed = read(nic / "speed")
-        totals = [sum(pair[i] for pair in self.physical.values()) for i in (0, 1)]
-        return dict(rows=self.processes.snapshot(), error=time.monotonic() < self.processes.retry,
-                    nic=name, count=len(self.physical), speed=int(speed) if speed.isdecimal() else 0,
+        data = dict(rows=self.processes.snapshot(), error=time.monotonic() < self.processes.retry,
+                    nic=name, count=len(names), speed=int(speed) if speed.isdecimal() else 0,
                     duplex=read(nic / "duplex"), connected=read(nic / "operstate") == "up",
-                    rates=self.rates, totals=totals, virtual=self.virtual,
-                    today=self.traffic.state["today"], month=self.traffic.state["month"])
+                    rates=rates, totals=self.aggregate(self.devices, names), virtual=self.virtual,
+                    today=self.traffic.cumulative("today", scope),
+                    month=self.traffic.cumulative("month", scope))
+        if scope == "all":
+            data["history"] = [self.aggregate(row, row) for row in self.history]
+        elif selected:
+            data["history"] = [row.get(selected, [0, 0]) for row in self.history]
+        return data
 
     def close(self):
         self.processes.stop()

@@ -32,6 +32,14 @@ int main(int argc,char **argv) {
             click(15,Qt::MiddleButton);
             click(240,Qt::MiddleButton);
             if (root->property("launches").toInt()!=2) qFatal("middle click");
+            root->setProperty("stacked",true);
+            QTest::qWait(50);
+            root->setProperty("direction",-1);
+            QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(80,7));
+            if (root->property("direction").toInt()!=1) qFatal("top row upload sort");
+            QTest::mouseClick(&view,Qt::LeftButton,Qt::NoModifier,QPoint(80,23));
+            if (root->property("direction").toInt()!=0) qFatal("bottom row download sort");
+            root->setProperty("stacked",false);
             qInfo("Compact ring and network controls passed");
         });
     }

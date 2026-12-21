@@ -18,10 +18,13 @@ APPLETS = {
 COMMON = dict(refreshChoice=1, historyChoice=2, rankChoice=0,
               mergeProcesses=True, freezeRanking=True, middleClick=0)
 OPTIONS = {
+    "network": dict(interfaceName="", includeVirtual=False, rateUnit=0, digits=1,
+                    uploadFirst=False, twoRows=False, defaultPeriod=0),
     "gpu": dict(gpuDevice="", gpuStyle=0, gpuReadout=True, gpuPercent=False,
                 coreColor="#4464ac", vramColor="#89501d", showEngines=True),
 }
 PAGES = {
+    "network": ("网络", "network-wired", "ConfigNetwork"),
     "gpu": ("显卡", "video-display", "ConfigGpu"),
 }
 

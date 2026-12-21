@@ -1,11 +1,25 @@
-function bytes(n) {
+function bytes(n, digits=1) {
     if (!Number.isFinite(n)) return "—"
     let u = 0
     while (n >= 1024 && u < 4) {
         ++u
         n /= 1024
     }
-    return n.toFixed(u ? 1 : 0) + " " + ["B","KiB","MiB","GiB","TiB"][u]
+    return n.toFixed(u ? digits : 0) + " " + ["B","KiB","MiB","GiB","TiB"][u]
+}
+
+function rateUnit(unit) {
+    return ["", "KiB/s", "MiB/s", "Mbit/s"][unit] || "KiB/s"
+}
+
+function rate(n, unit, digits, table=false) {
+    if (!Number.isFinite(n)) return "—"
+    const precision = [0, 1, 2][digits] ?? 1
+    if (!unit && !table) return bytes(n, precision) + "/s"
+    const value = n / (unit === 3 ? 125000 : unit === 2 ? 1048576 : 1024)
+    const step = Math.pow(10, -precision)
+    const text = value > 0 && value < step/2 ? "<"+step.toFixed(precision) : value.toFixed(precision)
+    return table ? (value === 0 ? "0" : text) : text + " " + rateUnit(unit)
 }
 
 function group(rows, up, locked, expanded, gpu=false, limit=5, merge=true) {

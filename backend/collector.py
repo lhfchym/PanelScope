@@ -25,7 +25,7 @@ class Collector:
         if elapsed > 3:
             self.history.clear()
         self.system.tick()
-        self.network.tick(now, elapsed)
+        self.network.tick(now, elapsed, intermediate)
         self.gpu.tick(reset=elapsed > 3, intermediate=intermediate)
         self.current = [self.system.cores[0], self.system.memory["percent"], *self.network.rates]
         if not intermediate or not self.history:
@@ -36,6 +36,11 @@ class Collector:
             return self.gpu.snapshot(mode, process_name)
         if mode == "compact":
             return dict(zip(("cpu", "ram", "down", "up"), self.current))
+        if mode == "netDevices":
+            return self.network.catalog()
+        if mode.startswith(("net:", "netSummary:")):
+            kind, scope = mode.split(":", 1)
+            return self.network.snapshot(scope, summary=kind == "netSummary")
         if mode not in ("cpu", "ram", "net"):
             return {}
         if mode == "net":

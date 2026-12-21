@@ -111,11 +111,24 @@ class MockCollector:
                         free=total-used-5*GIB, shared=GIB//4, swap=8*GIB, swapped=GIB//2,
                         history=[[r[1]] for r in self.history],
                         rows=[(n, pid, mem, 0) for n, pid, _, mem in processes(0, used)])
-        if mode == "net":
-            return dict(nic="eth0", count=1, speed=2500, duplex="full", connected=True,
-                        virtual={"br0": [GIB, GIB//2]}, rates=[down, up], totals=self.totals,
-                        today=[n//4 for n in self.totals], month=[n*3 for n in self.totals],
-                        history=[r[2:] for r in self.history], rows=processes(down, up))
+        if mode == "netDevices":
+            return dict(devices=[dict(key="eth0", label="eth0"), dict(key="br0", label="br0（虚拟）")])
+        if mode == "net" or mode.startswith(("net:", "netSummary:")):
+            kind, _, scope = mode.partition(":")
+            if scope not in ("", "all", "if:eth0", "if:br0"):
+                return dict(unavailable=True, nic=scope.removeprefix("if:"), history=[])
+            bridge = scope == "if:br0"
+            factor = 1 if bridge else 9 if scope == "all" else 8
+            rates = [n*factor//8 for n in (down, up)]
+            if kind == "netSummary":
+                return dict(down=rates[0], up=rates[1])
+            totals = [n*factor//8 for n in self.totals]
+            return dict(nic="br0" if bridge else "eth0", count=2 if scope == "all" else 1,
+                        speed=0 if bridge else 2500, duplex="full", connected=True,
+                        virtual={"br0": [n//8 for n in self.totals]}, rates=rates, totals=totals,
+                        today=[n//4 for n in totals], month=[n*3 for n in totals],
+                        history=[[n*factor//8 for n in r[2:]] for r in self.history],
+                        rows=processes(down, up))
         return {}
 
     def close(self):

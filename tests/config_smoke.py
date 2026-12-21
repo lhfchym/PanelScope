@@ -45,6 +45,8 @@ EDIT = """
 
 
 SECTIONS = {
+    "network": ("ConfigNetwork", {"interfaceName": "br0", "twoRows": True, "rateUnit": 3,
+                                   "digits": 2, "uploadFirst": True, "defaultPeriod": 2}, 144),
     "gpu": ("ConfigGpu", {"gpuDevice": "mock1", "gpuStyle": 2, "gpuPercent": True,
                          "coreColor": "#317435", "showEngines": False}, 30),
 }

@@ -40,6 +40,13 @@ readout, memory units, colors and visibility of engine details. A missing
 selected card stays unavailable until rediscovered on service restart.
 Color selection needs org.kde.kquickcontrols and QtQuick.Dialogs.
 
+The Network page selects an interface or combines physical interfaces with
+optional virtual devices (excluding lo and veth). Choose automatic units,
+KiB/s, MiB/s or Mbit/s, 0–2 decimals, upload order, one or two rows and
+the initial totals period. Process rankings always cover the whole machine
+and use KiB/s in automatic mode. Existing aggregate counters are preserved.
+Per-interface daily and monthly counters start when first recorded.
+
 ## Controls and data
 
 - Click a widget to open details. Middle-click launches Plasma System Monitor.
@@ -51,7 +58,7 @@ Color selection needs org.kde.kquickcontrols and QtQuick.Dialogs.
 - The GPU graph shows core utilization and VRAM percentage over 24 seconds.
   The two readouts show core percentage and used GiB. Per-process GPU usage
   estimates the busiest engine. Shared buffers can appear in multiple clients.
-- Only physical interfaces contribute to aggregate network totals. Applications,
+- Physical interfaces contribute by default. Bridges may double-count. Applications,
   proxies and virtual devices can give different process totals. If the KDE
   helper is unavailable, interface statistics still work.
 - The collector provides snapshots on the session bus at

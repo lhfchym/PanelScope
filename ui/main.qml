@@ -11,7 +11,14 @@ PlasmoidItem {
     readonly property var info: summary.failed ? ({}) : summary.snapshot
     readonly property var prefs: Plasmoid.configuration
     readonly property int refreshMs: [500, 1000, 2000, 5000][prefs.refreshChoice] ?? 1000
-    readonly property string deviceSuffix: mode === "gpu" && prefs.gpuDevice ? ":" + prefs.gpuDevice : ""
+    readonly property string deviceSuffix: {
+        if (mode === "gpu" && prefs.gpuDevice) return ":" + prefs.gpuDevice
+        if (mode === "net") {
+            if (prefs.interfaceName) return ":if:" + prefs.interfaceName
+            if (prefs.includeVirtual) return ":all"
+        }
+        return ""
+    }
     property bool sortUpload: false
 
     function middleClick() {
@@ -21,7 +28,8 @@ PlasmoidItem {
     Feed {
         id: summary
         refreshMs: root.refreshMs
-        mode: root.mode === "gpu" ? "gpuSummary" + root.deviceSuffix : "compact"
+        mode: root.mode === "gpu" ? "gpuSummary" + root.deviceSuffix :
+              root.mode === "net" && root.deviceSuffix ? "netSummary" + root.deviceSuffix : "compact"
         running: true
     }
     toolTipMainText: root.mode === "gpu" && info.name ? "GPU · " + info.name : Plasmoid.title
@@ -33,7 +41,11 @@ PlasmoidItem {
                 +(info.total && Number.isFinite(info.used) ? " ("+Math.round(info.used*100/info.total)+"%)" : "")
                 +(Number.isFinite(info.temp) ? "　"+info.temp+" °C" : "")
                 +(Number.isFinite(info.watts) ? "　"+info.watts+" W" : "")
-        if (mode === "net") return "↓ "+Rank.bytes(info.down)+"/s　↑ "+Rank.bytes(info.up)+"/s"
+        if (mode === "net") {
+            if (info.unavailable) return "所选网卡暂不可用"
+            return "↓ "+Rank.rate(info.down, prefs.rateUnit, prefs.digits)
+                +"　↑ "+Rank.rate(info.up, prefs.rateUnit, prefs.digits)
+        }
         return Number.isFinite(info[mode]) ? info[mode].toFixed(1)+"%" : "—"
     }
     preferredRepresentation: compactRepresentation
@@ -64,6 +76,10 @@ PlasmoidItem {
     Component {
         id: networkFace
         NetworkSpeed {
+            rateUnit: root.prefs.rateUnit
+            digits: root.prefs.digits
+            uploadFirst: root.prefs.uploadFirst
+            twoRows: root.prefs.twoRows
             sample: root.info
             expanded: root.expanded
             onMonitorRequested: root.middleClick()
@@ -80,6 +96,9 @@ PlasmoidItem {
     }
     fullRepresentation: ResourcePopup {
         query: root.mode + root.deviceSuffix
+        rateUnit: net ? root.prefs.rateUnit : 0
+        digits: net ? root.prefs.digits : 1
+        defaultPeriod: net ? root.prefs.defaultPeriod : 0
         showEngines: !gpu || root.prefs.showEngines
         firstColor: gpu ? root.prefs.coreColor : "#4464ac"
         secondColor: gpu ? root.prefs.vramColor : "#89501d"

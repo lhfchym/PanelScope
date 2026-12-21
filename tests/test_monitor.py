@@ -2,8 +2,9 @@ from datetime import datetime
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from backend.network import Traffic, delta, interfaces
+from backend.network import Network, Traffic, delta, interfaces
 from backend.system import usage, mem_info
 
 
@@ -38,6 +39,57 @@ class Counters(unittest.TestCase):
         self.sample("2027-01-01",[5400,150])
         self.assertEqual(self.c.state["today"],[100,10])
         self.assertEqual(self.c.state["month"],[100,10])
+
+    def test_per_device_rollover_and_legacy_state(self):
+        self.sample("2026-12-30", [10, 20])
+        self.sample("2026-12-30", [30, 22])
+        for field in ("by_today", "by_month"):
+            self.c.state.pop(field)
+        def update(date, rx):
+            self.c.update({"eth0": [rx, 22], "br0": [rx*2, 0]},
+                          datetime.fromisoformat(date), 1, {"eth0"})
+        update("2026-12-30", 40)
+        update("2026-12-31", 50)
+        self.c.save()
+        self.c = Traffic(self.file)
+        self.assertEqual(self.c.cumulative("today", "all"), [30, 0])
+        self.assertEqual(self.c.cumulative("month", "if:br0"), [20, 0])
+        self.assertEqual(self.c.cumulative("month", "if:eth0"), [20, 0])
+        self.assertEqual(self.c.cumulative("month", ""), [40, 2])
+        self.assertEqual(self.c.cumulative("month", "all"), [60, 2])
+        update("2027-01-01", 60)
+        self.assertEqual(self.c.cumulative("month", "all"), [30, 0])
+
+    def test_device_summary_and_details(self):
+        sys = Path(self.tmp.name)
+        (sys/"eth0"/"device").mkdir(parents=True)
+        (sys/"eth0"/"speed").write_text("2500")
+        (sys/"br0").mkdir()
+        with patch("backend.network.SYS", sys), patch("backend.network.interfaces") as discover:
+            net = Network()
+            net.traffic = self.c
+            discover.return_value = {"eth0": [50, 20], "br0": [100, 10]}
+            net.tick(0, 1)
+            discover.return_value = {"eth0": [52, 24], "br0": [110, 12]}
+            net.tick(1, .5, intermediate=True)
+            self.assertEqual(net.rates, [4, 8])
+            self.assertEqual(len(net.history), 1)
+            discover.return_value = {"eth0": [54, 28], "br0": [120, 14]}
+            net.tick(2, .5)
+            with patch.object(net.processes, "snapshot", return_value=[]) as processes:
+                self.assertEqual(net.snapshot("if:br0", True), dict(down=20, up=4))
+                self.assertEqual(net.snapshot("all", True), dict(down=24, up=12))
+                self.assertEqual(len(net.catalog()["devices"]), 2)
+                self.assertTrue(net.snapshot("if:../absent")["unavailable"])
+                processes.assert_not_called()
+                self.assertEqual(net.snapshot()["speed"], 2500)
+                self.assertEqual(net.snapshot("if:br0")["history"], [[0, 0], [20, 4]])
+                self.assertEqual(net.snapshot("all")["totals"], [174, 42])
+                self.assertEqual(net.snapshot("all")["today"], [24, 12])
+                discover.return_value = {"eth0": [100, 200]}
+                net.tick(7, 5)
+                self.assertTrue(net.snapshot("if:br0")["unavailable"])
+                self.assertEqual(len(net.snapshot("all")["history"]), 1)
 
     def test_rates(self):
         self.assertEqual(delta([100,300],[800,200]),[100,100])
