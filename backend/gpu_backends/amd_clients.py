@@ -45,7 +45,9 @@ def calculate(current, previous, elapsed_ns, unified):
             engine = "video" if unified and key in ("enc", "dec", "vcn") else key
             # DRM may briefly report a smaller cumulative value. The caller
             # retains current as its next baseline, so preserve the high mark.
-            last = before.get(key, 0)
+            if key not in before:
+                continue
+            last = before[key]
             counters[key] = max(last, value)
             change = counters[key] - last
             proc[1][engine] += change
@@ -55,6 +57,6 @@ def calculate(current, previous, elapsed_ns, unified):
         return round(min(100, 100 * t / max(elapsed_ns, 1)), 2)
 
     # Independent engines may run concurrently. Rank by the busiest per PID.
-    rows = [(pid, percent(max(times.values(), default=0)), vram)
+    rows = [(pid, percent(max(times.values())) if times else None, vram)
             for pid, (vram, times) in by_pid.items()]
     return rows, {key: percent(value) for key, value in totals.items()}

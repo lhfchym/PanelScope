@@ -33,10 +33,10 @@ class Clients(unittest.TestCase):
     def test_unified(self):
         cid,vram,engines=parse_client(SAMPLE,PCI)
         snap={cid:(22,vram,engines)}
-        rows,totals=calculate(snap,{cid:(22,0,{"gfx":10000000,"enc":1000000})},10**9,True)
+        rows,totals=calculate(snap,{cid:(22,0,{"gfx":10000000,"enc":1000000,"compute":0})},10**9,True)
         self.assertEqual(totals,{"gfx":4,"compute":2.2,"video":20})
         self.assertEqual(rows,[(22,20,vram)])
-        self.assertEqual(calculate(snap,{},10**9,True)[0],[(22,0,vram)])
+        self.assertEqual(calculate(snap,{},10**9,True)[0],[(22,None,vram)])
 
     def test_transient_regression_does_not_recount_work(self):
         old = {}
@@ -50,7 +50,7 @@ class Clients(unittest.TestCase):
         self.assertFalse(calculate({"a": (3, 0, {"gfx": 2*10**9})}, old, 10**9, False)[1])
 
     def test_counter_reset_and_parallel_engines(self):
-        prev={"a":(2,0,{"gfx":90000000}),"b":(2,0,{})}
+        prev={"a":(2,0,{"gfx":90000000,"dec":0}),"b":(2,0,{"enc":0})}
         now={"a":(2,123,{"gfx":100,"dec":200000000}),"b":(2,40,{"enc":300000000})}
         rows,eng=calculate(now,prev,10**9,False)
         self.assertEqual(eng,{"gfx":0,"dec":20,"enc":30})
@@ -145,6 +145,21 @@ class Device(unittest.TestCase):
         (self.device / "driver").unlink()
         (self.device / "driver").symlink_to(self.root / "other")
         self.assertIsNone(amdgpu.probe(self.root, self.ids))
+
+    def test_new_process_has_no_rate_until_two_samples(self):
+        backend = amdgpu.probe(self.root, self.ids)
+        with (patch.object(amdgpu, "find_handles", return_value=[]),
+              patch.object(amdgpu, "collect_clients") as clients,
+              patch.object(amdgpu.time, "monotonic_ns") as clock):
+            for i, (busy, expected) in enumerate(((None, None), (750, None), (750, 0), (1500, 75))):
+                clock.return_value = (i+1)*10**9
+                clients.return_value = {"steady": (1, 100, {"gfx": 0})}
+                if busy is not None:
+                    clients.return_value["new"] = (2, 16*1024**2, {"gfx": busy*10**6})
+                details = backend.details(str)
+                if i:
+                    self.assertTrue(details.ready)
+                    self.assertIn(("2", 2, expected, 16*1024**2), details.rows)
 
     def test_details_cache_and_sampling_gap(self):
         backend = amdgpu.probe(self.root, self.ids)

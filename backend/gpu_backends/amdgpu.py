@@ -118,7 +118,7 @@ class AMDGPU:
 
     def engines(self, totals, ready):
         def usage(key):
-            return totals.get(key, 0) if ready else None
+            return totals.get(key) if ready else None
 
         engines = [("gfx", usage("gfx")), ("compute", usage("compute"))]
         if self.unified:
