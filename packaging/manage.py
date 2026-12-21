@@ -18,19 +18,6 @@ APPLETS = [DATA/"plasma/plasmoids"/("org.panelscope."+key)
            for key in ("cpu", "memory", "network", "gpu")]
 STAGE = ROOT/"build/stage"
 
-# Known msgfmt outputs for releases with empty installation markers.
-LEGACY_CATALOGS = {
-    "da617b5d0ea64aa3e958afa86af114c35616a1e614dab171c2bd5c2625ad60f3",
-    "3c0d878623137516384b84a36741f58c1136530af262bef5d6782ff463dbe811",
-    "94fd5eb52f82a213f3e6b9cdab7393570a07d8a1e3a86d0da6d80665685a6c7c",
-    "a8deaac38cf3221d82a54ac1fe3f46dff2478a8b1a1f42e9ab256ba26a14ae93",
-    "85383b9c58856d734b75579ba7a0caa24392b9af196d2ce50765487e5a40aff0",
-    "89ec1c5086c2ec3d5c2ce283db4d9c4f2abbe35ef93de5239d509cf2062cc35e",
-    "ddbdfe3915bda66b45db7847091474e03ad47fee9a33277af86b15d2e852ffe3",
-    "e7e073929d801f9d206ef7fd589fa04a78cdeb1ed018ee28e95b0f35409faf8c",
-}
-
-
 def require(condition, path):
     if not condition:
         raise SystemExit(f"Refusing unmanaged, modified or relocated installation: {path}")
@@ -68,6 +55,40 @@ def safe_parents(path):
                 require(not parent.is_symlink(), parent)
 
 
+def legacy_inventory():
+    # Empty markers predate per-install inventories. Only adopt recognized
+    # files, never infer ownership from the contents of a user's directory.
+    # Digests are from the open-source history d9de1bb..748bf85 inclusive,
+    # including both fresh and upgrade output of each version of stage.py.
+    known = json.loads((ROOT/"packaging/legacy_files.json").read_text())
+    sources = targets()
+    owned = {}
+
+    def adopt(path, hashes):
+        safe_parents(path)
+        if not path.exists() and not path.is_symlink():
+            return
+        actual = digest(path)
+        source = sources.get(path)
+        require(actual in hashes or (source and source.is_file() and actual == digest(source)), path)
+        owned[path] = actual
+
+    adopt(UNIT, [digest(ROOT/"packaging/panelscope.service")])
+    adopt(CATALOG, known["catalog"])
+    for folder in APPLETS:
+        if folder.exists():
+            marker = folder/".panelscope"
+            require(marker.is_file(), marker)
+            adopt(marker, [sha256(b"").hexdigest()])
+    for key, hashes in known.items():
+        if key.startswith("lib/"):
+            adopt(LIB/key[4:], hashes)
+        elif key.startswith("applet/"):
+            for folder in APPLETS:
+                adopt(folder/key[7:], hashes)
+    return owned
+
+
 def inventory(install):
     require(all(p.is_absolute() for p in (LIB, CONFIG, DATA)), "XDG paths")
     for p in [LIB, *APPLETS, MARKER, UNIT, CATALOG]:
@@ -83,27 +104,7 @@ def inventory(install):
         require(record["roots"] == roots(), "use the original installation directories")
         owned = {Path(key): value for key, value in record["files"].items()}
     else:
-        # Migrate the old managed package directories only. Shared locations
-        # have no legacy marker of their own, so also check their contents.
-        require(UNIT.is_file() and digest(UNIT) == digest(ROOT/"packaging/panelscope.service"), UNIT)
-        owned = {UNIT: digest(UNIT)}
-        if CATALOG.exists():
-            require(digest(CATALOG) in LEGACY_CATALOGS, CATALOG)
-            owned[CATALOG] = digest(CATALOG)
-        for folder in APPLETS:
-            require((folder/".panelscope").is_file(), folder)
-        # A fresh checkout may have no build/stage on a legacy uninstall.
-        paths = set(targets())
-        for folder in APPLETS:
-            paths.add(folder/"metadata.json")
-            paths.update(p for p in (folder/"contents").rglob("*") if p.is_file())
-        for path in paths:
-            safe_parents(path)
-            if path.exists() and path not in owned:
-                owned[path] = digest(path)
-        for path in (LIB/"gpu.py", LIB/"backend/gpu.py"):
-            if path.exists():
-                owned[path] = digest(path)
+        owned = legacy_inventory()
     for path, expected in owned.items():
         require(".." not in path.parts and path != MARKER and
                 (path in (UNIT, CATALOG) or any(folder in path.parents for folder in [LIB, *APPLETS])), path)

@@ -65,8 +65,26 @@ test ! -e "$HOME/disabled"
 cp "$tmp/saved" "$catalog"
 # Empty markers from previous releases migrate to a file inventory.
 : >"$HOME/.local/lib/panelscope/.panelscope"
+custom="$base/org.panelscope.cpu/contents/notes.txt"
+echo original >"$custom"
+main="$base/org.panelscope.cpu/contents/ui/main.qml"
+cp "$main" "$tmp/main"
+echo modified >"$main"
+if ./install.sh; then exit 1; fi
+if ./uninstall.sh; then exit 1; fi
+grep -qx modified "$main"
+cp "$tmp/main" "$main"
 ./install.sh
 test -s "$HOME/.local/lib/panelscope/.panelscope"
+./uninstall.sh
+grep -qx original "$custom"
+mv "$custom" "$tmp/notes"
+rmdir "$base/org.panelscope.cpu/contents" "$base/org.panelscope.cpu"
+# A failed legacy install can leave a service but no applets.
+mkdir -p "$HOME/.local/lib/panelscope"
+touch "$HOME/.local/lib/panelscope/.panelscope"
+cp packaging/panelscope.service "$unit"
+./install.sh
 ./uninstall.sh
 test ! -e "$XDG_DATA_HOME/locale/zh_CN/LC_MESSAGES/panelscope.mo"
 test ! -e "$HOME/.local/lib/panelscope/backend"
