@@ -98,6 +98,14 @@ cp "$tmp/saved" "$catalog"
 cp "$unit" "$other"
 if XDG_CONFIG_HOME="$tmp/other" ./uninstall.sh; then exit 1; fi
 test -s "$other"
+mkdir -p "$HOME/.config/systemd/user"
+cp "$unit" "$HOME/.config/systemd/user/"
+if XDG_CONFIG_HOME="$HOME/.config" ./uninstall.sh; then exit 1; fi
+if XDG_CONFIG_HOME="$tmp/empty" FRAGMENT="$unit" ./uninstall.sh; then exit 1; fi
+if XDG_CONFIG_HOME="$tmp/empty" ./uninstall.sh; then exit 1; fi
+test -s "$HOME/.local/lib/panelscope/monitor.py"
+test -s "$HOME/.config/systemd/user/panelscope.service"
+test ! -e "$HOME/disabled"
 custom="$base/org.panelscope.cpu/contents/notes.txt"
 echo original >"$custom"
 main="$base/org.panelscope.cpu/contents/ui/main.qml"

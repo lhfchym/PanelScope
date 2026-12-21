@@ -56,7 +56,7 @@ def safe_parents(path):
                 require(not parent.is_symlink(), parent)
 
 
-def legacy_inventory():
+def legacy_inventory(install):
     # Empty markers predate per-install inventories. Only adopt recognized
     # files, never infer ownership from the contents of a user's directory.
     # Digests are from the open-source history d9de1bb..748bf85 inclusive,
@@ -74,12 +74,16 @@ def legacy_inventory():
         require(actual in hashes or (source and source.is_file() and actual == digest(source)), path)
         owned[path] = actual
 
-    # Empty markers do not tell us which custom systemd directory was used.
-    # The old installer enabled the service before starting it. In a custom
-    # directory require that installation link too, not merely identical bytes.
-    if UNIT.exists() and CONFIG.resolve() != (Path.home()/".config").resolve():
+    # Legacy markers have no record of the original XDG roots. A matching
+    # file in a different directory alone does not establish ownership.
+    check_unit(allow_missing=True)
+    if UNIT.exists():
         enabled = UNIT.parent/"graphical-session.target.wants"/UNIT.name
         require(enabled.is_symlink() and enabled.resolve() == UNIT.resolve(), enabled)
+    else:
+        # Only repair an early, pre-unit interruption with no installed
+        # widgets. Never uninstall the shared backend from an empty XDG root.
+        require(install and not any(p.exists() for p in APPLETS), UNIT)
     adopt(UNIT, [digest(ROOT/"packaging/panelscope.service")])
     adopt(CATALOG, known["catalog"])
     for folder in APPLETS:
@@ -113,7 +117,7 @@ def inventory(install):
         owned = {Path(key): value for key, value in record["files"].items()}
         pending = {Path(k): v for k, v in record.get("pending", {}).items()}
     else:
-        owned = legacy_inventory()
+        owned = legacy_inventory(install)
     for path in owned.keys() | pending.keys():
         require(".." not in path.parts and path != MARKER and
                 (path in (UNIT, CATALOG) or any(folder in path.parents for folder in [LIB, *APPLETS])), path)
