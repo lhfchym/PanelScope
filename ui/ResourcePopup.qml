@@ -217,8 +217,11 @@ Rectangle {
                 Label {
                     anchors.centerIn:parent
                     visible:!panel.rows.length || feed.failed
-                    text:feed.failed ? Tr.i18n("Check panelscope.service") : d.error ? Tr.i18n("Process network statistics unavailable") :
-                        panel.net ? (d.unavailable ? Tr.i18n("Selected interface unavailable") : Tr.i18n("Waiting for process traffic…")) : panel.gpu && d.history ? Tr.i18n("No GPU processes visible") : Tr.i18n("Sampling…")
+                    width: parent.width-12
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text:feed.failed ? Tr.i18n("Check panelscope.service") : d.issue ? Tr.issue(d.issue) : d.error ? Tr.i18n("Process network statistics unavailable") :
+                        panel.net ? (d.unavailable ? Tr.i18n("Selected interface unavailable") : Tr.i18n("Waiting for process traffic…")) : panel.gpu && d.history && d.ready ? Tr.i18n("No GPU processes visible") : Tr.i18n("Sampling…")
                 }
                 delegate: Rectangle {
                     id:row

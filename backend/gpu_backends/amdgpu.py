@@ -27,6 +27,21 @@ def model_name(device, ids):
     return "AMD Radeon"
 
 
+def unavailable_reason(root=DRM):
+    cards = list(root.glob("card[0-9]*"))
+    for card in cards:
+        device = card/"device"
+        if (device/"driver").resolve().name == "amdgpu":
+            try:
+                (device/"gpu_busy_percent").read_text()
+            except PermissionError:
+                return "gpu-permission"
+            except OSError:
+                pass
+            return "gpu-counters"
+    return "gpu-unsupported" if cards else "gpu-absent"
+
+
 def probe(root=DRM, ids=IDS):
     return next(discover(root, ids), None)
 

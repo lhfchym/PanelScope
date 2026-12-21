@@ -4,6 +4,22 @@ import org.kde.ki18n
 KLocalizedQmlContext {
     translationDomain: "panelscope"
 
+    function issue(code) {
+        switch (code) {
+        case "helper-missing": return i18n("Install ksgrd_network_helper for process traffic")
+        case "helper-permission": return i18n("Network helper permission denied")
+        case "helper-check": return i18n("Check network helper permissions")
+        case "helper-failed": return i18n("Network helper failed. Retrying…")
+        case "gpu-selected": return i18n("Selected GPU missing. Check device settings.")
+        case "gpu-absent": return i18n("No GPU detected")
+        case "gpu-unsupported": return i18n("This driver is not supported. AMDGPU required.")
+        case "gpu-permission": return i18n("GPU counter permission denied")
+        case "gpu-counters": return i18n("GPU usage counter unavailable")
+        case "gpu-offline": return i18n("GPU offline. Waiting for new data…")
+        default: return ""
+        }
+    }
+
     function engine(key) {
         return ({
             gfx: i18n("3D rendering"), compute: i18n("Compute"),

@@ -40,7 +40,7 @@ class MockTests(unittest.TestCase):
                     detail = source.snapshot("gpu")
                     if scenario == "unavailable":
                         self.assertTrue(detail["unavailable"])
-                        self.assertEqual(source.snapshot("gpuSummary"), {})
+                        self.assertEqual(source.snapshot("gpuSummary")["issue"], "gpu-offline")
                         self.assertTrue(source.snapshot("cpu")["rows"])
                         continue
                     self.assertTrue(detail["ready"])
@@ -77,7 +77,7 @@ class MockTests(unittest.TestCase):
         self.assertTrue(intel["shared"])
         self.assertIsNone(intel["fan"])
         self.assertGreater(intel["coreMHz"], 0)
-        self.assertEqual(source.snapshot("gpuSummarySensors:absent"), {})
+        self.assertEqual(source.snapshot("gpuSummarySensors:absent")["issue"], "gpu-selected")
         self.assertFalse(source.snapshot("gpu")["shared"])
-        self.assertEqual(source.snapshot("gpuSummary:absent"), {})
+        self.assertEqual(source.snapshot("gpuSummary:absent")["issue"], "gpu-selected")
         self.assertTrue(source.snapshot("gpu:absent")["unavailable"])

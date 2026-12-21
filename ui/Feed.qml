@@ -16,7 +16,12 @@ Timer {
     triggeredOnStart: true
     onRunningChanged: skipped = 0
     onRefreshMsChanged: skipped = 0
-    onModeChanged: { skipped = 0; snapshot = ({}) }
+    onModeChanged: { failed = false; skipped = 0; snapshot = ({}) }
+    function fail() {
+        failed = true
+        skipped = 0
+        snapshot = ({})
+    }
     onTriggered: {
         if (pending || !mode) return
         pending = true
@@ -29,12 +34,17 @@ Timer {
             pending = false
             if (requested !== mode) return
             if (skipped > 0 && !failed) { skipped--; return }
+            try {
+                snapshot = JSON.parse(reply.value)
+                if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return fail()
+            } catch (error) {
+                return fail()
+            }
             failed = false
-            snapshot = JSON.parse(reply.value)
             skipped = Math.max(0, refreshMs / interval - 1)
         }, () => {
             pending = false
-            if (requested === mode) failed = true
+            if (requested === mode) fail()
         })
     }
 }

@@ -9,7 +9,7 @@ import time
 
 from gi.repository import GLib
 
-from .doctor import network_helper
+from .doctor import helper_status, network_helper
 from .system import process_name, read
 
 
@@ -103,6 +103,7 @@ class ProcessNetwork:
     def __init__(self):
         self.proc = None
         self.active_until = self.retry = 0
+        self.issue = ''
         self.clear()
 
     def clear(self):
@@ -122,8 +123,13 @@ class ProcessNetwork:
                 os.set_blocking(self.proc.stdout.fileno(), False)
                 GLib.io_add_watch(self.proc.stdout, GLib.PRIORITY_DEFAULT,
                                   GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.consume)
-            except OSError:
+                self.issue = ""
+            except OSError as error:
+                self.issue = ("helper-missing" if isinstance(error, FileNotFoundError)
+                              else "helper-permission" if isinstance(error, PermissionError)
+                              else "helper-failed")
                 self.retry = now+15
+                self.stop()
 
     def consume(self, stream, event):
         data = stream.read(65536)
@@ -143,6 +149,8 @@ class ProcessNetwork:
             return True
         if self.proc and stream is self.proc.stdout:
             if time.monotonic() < self.active_until:
+                self.issue = ("helper-check" if helper_status(HELPER) == "unverified"
+                              else "helper-failed")
                 self.retry = time.monotonic()+15
             self.stop()
         return False
@@ -213,7 +221,8 @@ class Network:
                      and r[0] in names), next(iter(names), ""))
         nic = SYS / name
         speed = read(nic / "speed")
-        data = dict(rows=self.processes.snapshot(), error=time.monotonic() < self.processes.retry,
+        data = dict(rows=self.processes.snapshot(), error=bool(self.processes.issue),
+                    issue=self.processes.issue,
                     nic=name, count=len(names), speed=int(speed) if speed.isdecimal() else 0,
                     duplex=read(nic / "duplex"), connected=read(nic / "operstate") == "up",
                     rates=rates, totals=self.aggregate(self.devices, names), virtual=self.virtual,

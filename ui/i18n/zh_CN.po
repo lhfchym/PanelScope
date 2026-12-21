@@ -571,3 +571,42 @@ msgstr "等待进程流量…"
 
 msgid "Warning threshold"
 msgstr "橙色提醒"
+
+msgid "Install ksgrd_network_helper for process traffic"
+msgstr "缺少进程流量工具 ksgrd_network_helper"
+
+msgid "Network helper permission denied"
+msgstr "进程流量工具没有执行权限"
+
+msgid "Network helper failed. Retrying…"
+msgstr "进程流量工具运行失败，稍后重试…"
+
+msgid "Selected GPU missing. Check device settings."
+msgstr "所选显卡不存在，请检查设备设置"
+
+msgid "No GPU detected"
+msgstr "未检测到显卡"
+
+msgid "This driver is not supported. AMDGPU required."
+msgstr "暂不支持此驱动，目前仅支持 AMDGPU"
+
+msgid "GPU counter permission denied"
+msgstr "没有读取显卡计数器的权限"
+
+msgid "GPU usage counter unavailable"
+msgstr "驱动未提供可用的显卡使用率"
+
+msgid "GPU offline. Waiting for new data…"
+msgstr "显卡暂时离线，等待恢复…"
+
+msgid "Unavailable readings: %1"
+msgstr "无法读取的指标：%1"
+
+msgid "Temperature sensor unavailable"
+msgstr "温度传感器不可用"
+
+msgid "Clock unavailable"
+msgstr "无法读取频率"
+
+msgid "Check network helper permissions"
+msgstr "流量工具异常退出，请检查采集权限"

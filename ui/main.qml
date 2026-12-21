@@ -65,12 +65,19 @@ PlasmoidItem {
     toolTipMainText: root.mode === "gpu" && info.name ? "GPU · " + info.name : Plasmoid.title
     toolTipSubText: {
         if (summary.failed) return Tr.i18n("Monitoring service unavailable")
-        if (mode === "gpu")
+        if (mode === "gpu") {
+            if (info.unavailable) return Tr.issue(info.issue) || Tr.i18n("GPU data unavailable")
+            const ids = prefs.gpuStyle === 2 || !prefs.readoutLayout ? [] : [prefs.primaryReading]
+            if (ids.length && prefs.readoutLayout === 3) ids.push(prefs.secondaryReading)
+            const missing = ids.filter(id => Readouts.gpuText(id, info) === "—")
             return !Number.isFinite(info.usage) ? Tr.i18n("Waiting for GPU data") :
                 Tr.i18n("Core ")+info.usage+"%　"+(info.shared ? Tr.i18n("Shared memory ") : Tr.i18n("VRAM "))+Rank.bytes(info.used)+" / "+Rank.bytes(info.total)
                 +(info.total && Number.isFinite(info.used) ? " ("+Math.round(info.used*100/info.total)+"%)" : "")
                 +(Number.isFinite(info.temp) ? "　"+info.temp+" °C" : "")
                 +(Number.isFinite(info.watts) ? "　"+info.watts+" W" : "")
+                +(missing.length ? "\n"+Tr.i18n("Unavailable readings: %1",
+                    missing.map(id => Readouts.gpuChoices()[id]).join(", ")) : "")
+        }
         if (mode === "net") {
             if (info.unavailable) return Tr.i18n("Selected interface unavailable")
             return "↓ "+Rank.rate(info.down, prefs.rateUnit, prefs.digits)
@@ -80,9 +87,14 @@ PlasmoidItem {
         const percent = info[mode].toFixed(1)+"%"
         if (mode === "ram" && (graph || prefs.memoryUnit === 1))
             return percent+"  "+Tr.i18n("Used %1", Rank.bytes(info.used))+(graph ? "  "+Tr.i18n("Available %1", Rank.bytes(info.available)) : "")
-        if (mode === "cpu" && (graph || prefs.showTemperature))
+        if (mode === "cpu" && (graph || prefs.showTemperature)) {
+            const needsTemp = graph ? prefs.readoutLayout > 0 && (prefs.primaryReading === 1 ||
+                (prefs.readoutLayout === 3 && prefs.secondaryReading === 1)) : prefs.showTemperature
             return percent+(Number.isFinite(info.temp) ? "　"+info.temp+" °C" : "")
                         +(frequency && info.ghz ? "　"+info.ghz.toFixed(2)+" GHz" : "")
+                        +(needsTemp && !Number.isFinite(info.temp) ? "\n"+Tr.i18n("Temperature sensor unavailable") : "")
+                        +(frequency && !info.ghz ? "\n"+Tr.i18n("Clock unavailable") : "")
+        }
         return percent
     }
     preferredRepresentation: compactRepresentation

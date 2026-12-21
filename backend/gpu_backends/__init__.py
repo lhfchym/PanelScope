@@ -94,7 +94,8 @@ class GPUManager:
 class GPUDevices:
     """Independent histories per device. Never substitute another card for a saved ID."""
 
-    def __init__(self, cards, default=None):
+    def __init__(self, cards, default=None, reason="gpu-absent"):
+        self.reason = reason
         self.cards = cards
         self.default = default or next(iter(cards), "")
         self.missing = GPUManager(None)
@@ -102,7 +103,8 @@ class GPUDevices:
     @classmethod
     def system(cls):
         from . import amdgpu
-        return cls({card.pci: GPUManager(card) for card in amdgpu.discover()})
+        cards = {card.pci: GPUManager(card) for card in amdgpu.discover()}
+        return cls(cards, reason="" if cards else amdgpu.unavailable_reason())
 
     def tick(self, **kwargs):
         for card in self.cards.values():
@@ -116,6 +118,10 @@ class GPUDevices:
             ]}
         command, _, key = mode.partition(":")
         card = self.cards.get(key or self.default, self.missing)
+        if card.current is None and command in ("gpu", "gpuSummary", "gpuSummarySensors"):
+            issue = ("gpu-selected" if key and key not in self.cards else
+                     self.reason if not self.cards else "gpu-offline")
+            return dict(unavailable=True, issue=issue, history=[], rows=[])
         if command in ("gpuSummary", "gpuSummarySensors"):
             return card.summary(sensors=command == "gpuSummarySensors")
         if command == "gpu":

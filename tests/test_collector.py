@@ -42,7 +42,7 @@ class Snapshots(unittest.TestCase):
                 source.tick()
                 compact = source.snapshot("compact")
                 self.assertTrue(source.snapshot("gpu")["unavailable"])
-                self.assertEqual(source.snapshot("gpuSummary"), {})
+                self.assertEqual(source.snapshot("gpuSummary")["issue"], "gpu-offline")
                 self.assertEqual(set(compact), {"cpu", "ram", "down", "up"})
                 self.assertEqual(compact["up"], 456)
                 network.return_value.snapshot.assert_not_called()
