@@ -65,6 +65,23 @@ The gzip header omits the build time and filename. To verify all three files
 with GNU coreutils, run `sha256sum --strict --check SHA256SUMS` in the output
 directory. Keep the archive checksum with your test results.
 
+### Check the packaged source
+
+Run `./dev.sh check-release` as a regular user in Plasma. This builds the
+package, verifies the checksums and extracts a fresh copy for the tests. It
+requires Git, GNU tar and coreutils, Node.js, and the build, preview and
+headless desktop dependencies listed in this guide. The installer test uses
+a temporary home and a stand-in for systemctl. Plasma tests use isolated
+headless sessions. The command stops on the first failure. See the summary
+and individual logs in the printed directory under `build/release-checks/`.
+
+Use `./dev.sh check-release --require-nvml` for a full run. The simulated
+driver test requires a C compiler and `pynvml` for `/usr/bin/python3`. If
+the binding is installed separately, set `PYTHONPATH` to its absolute directory
+for this command. Only the driver test receives it. Without the flag, a
+missing binding is reported as a skip. Distribution, physical hardware and
+[history checks](history-review.md) remain separate.
+
 ## Nested KDE test desktop
 
 On Wayland, open a separate KWin window with a Plasma desktop, a top panel

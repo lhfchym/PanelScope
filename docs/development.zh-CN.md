@@ -57,6 +57,19 @@ Qt 界面测试需要 Qt 6 Quick 和 Test 开发包、pkg-config 和 g++。加�
 运行 `sha256sum --strict --check SHA256SUMS` 可核对源码包和两份发布说明。
 请在测试记录中保留源码包的校验值。
 
+### 检查源码包
+
+在 Plasma 桌面中以普通用户运行 `./dev.sh check-release`。命令会打包、校验并解压到新目录，
+从解压后的源码运行测试。需要 Git、GNU tar、GNU coreutils、Node.js 以及本指南列出的构建、
+预览和无窗口桌面依赖。安装测试使用临时主目录和模拟的 systemctl，Plasma 测试使用隔离的
+无窗口桌面。遇到失败时脚本会停止。汇总与分项日志保存在命令输出的 `build/release-checks/`
+子目录中。
+
+全量检查请运行 `./dev.sh check-release --require-nvml`。模拟驱动测试需要 C 编译器和
+`/usr/bin/python3` 可导入的 `pynvml`。若绑定单独安装，运行命令时可以将 `PYTHONPATH`
+设为绑定所在目录的绝对路径，该路径只传给驱动测试。不加此选项且缺少绑定时，日志会明确标记
+跳过。发行版、实机及 [Git 历史检查](history-review.md)需单独进行。
+
 ## 独立 KDE 测试桌面
 
 在 Wayland 桌面中打开一个嵌套的 KDE 窗口。使用真实的 KWin、Plasma 面板和
