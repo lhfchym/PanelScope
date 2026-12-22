@@ -161,6 +161,7 @@ class Intel:
         self.previous = {}
         self.history_clients = {}
         self.history_stamp = 0
+        self.history_start = 0
         self.readings = estimate({}, {}, 0)
 
     def activate(self):
@@ -168,13 +169,17 @@ class Intel:
         if self.active_until and now > self.active_until:
             self.reset()
         self.active_until = now + ACTIVE_NS
-        self.schedule(now)
+        # Requests may arrive midway between ticks. Only bootstrap here;
+        # subsequent jobs are started by the collector, never the pollers.
+        if not self.last:
+            self.schedule(now)
 
     def schedule(self, now, intermediate=False):
-        if self.pending is None and now - self.last >= 400_000_000:
+        if self.pending is None:
             if self.handles is None or now - self.scanned >= SCAN_NS:
                 self.handles, self.scanned = None, now
-            self.pending_full = not intermediate
+            self.pending_start = now
+            self.pending_full = not intermediate or now - self.history_start >= 1_000_000_000
             self.pending = self.worker.submit(collect, self.devices, self.pci, self.driver, self.handles)
 
     def sample(self):
@@ -193,10 +198,14 @@ class Intel:
             stamp, self.handles, current = job.result()
             self.readings = estimate(current, self.previous, stamp - self.last)
             if self.pending_full:
-                if self.history_stamp == self.last:
-                    history_usage = self.readings[0]
-                else:
-                    history_usage = estimate(current, self.history_clients, stamp - self.history_stamp)[0]
+                # Drop a short bootstrap interval, but use actual completion
+                # timestamps for rates, including the Xe device clock.
+                if self.pending_start - self.history_start >= 900_000_000:
+                    if self.history_stamp == self.last:
+                        history_usage = self.readings[0]
+                    else:
+                        history_usage = estimate(current, self.history_clients, stamp - self.history_stamp)[0]
+                self.history_start = self.pending_start
                 self.history_clients, self.history_stamp = current, stamp
             self.previous, self.last = current, stamp
         if self.active_until:

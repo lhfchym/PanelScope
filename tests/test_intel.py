@@ -90,6 +90,37 @@ drm-resident-vram1: 3 KiB""")
 
 
 class IntelDevices(unittest.TestCase):
+    def test_delayed_polls_and_scans_do_not_advance_history_on_subticks(self):
+        for driver in ("i915", "xe"):
+            for start, delay, lag in ((0, 0, 200), (1, 150, 0)):
+                with self.subTest(driver=driver, start=start), tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder)/"card1"
+                    (path/"device/driver").mkdir(parents=True)
+                    card = intel.Intel(path, driver)
+                    pool = GPUDevices.discover([("intel", lambda: intel.Discovery([card]))])
+
+                    def collect(*args):
+                        stamp = clock.return_value + delay*10**6
+                        busy = stamp//SECOND*(SECOND//2) + min(stamp % SECOND, SECOND//2)
+                        total = stamp if driver == "xe" else None
+                        return stamp, [], {1: intel.Client(4, None, 0, {"gfx": (busy, total, 1)})}
+
+                    with (patch.object(intel.time, "monotonic_ns") as clock,
+                          patch.object(intel, "collect", side_effect=collect)):
+                        try:
+                            for i in range(19):
+                                clock.return_value = 10*SECOND + i*SECOND//2
+                                pool.tick(intermediate=bool(i%2))
+                                if card.pending:
+                                    card.pending.result(timeout=2)
+                                if i >= start:
+                                    clock.return_value += lag*10**6
+                                    data = pool.snapshot("gpuSummary", str)
+                                    card.pending.result(timeout=2)
+                            self.assertEqual(data["history"], [[50]]*7)
+                        finally:
+                            card.close()
+
     def test_alternating_load_uses_whole_intervals_across_refresh_changes(self):
         for driver in ("i915", "xe"):
             for phase in (0, 1):
