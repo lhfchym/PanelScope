@@ -3,6 +3,7 @@
 
 """Expose a collector through the PanelScope session D-Bus API."""
 import json
+import logging
 import os
 import signal
 from threading import Thread
@@ -19,12 +20,14 @@ BUS = "org.panelscope.Monitor"
 
 
 class Monitor(dbus.service.Object):
-    def __init__(self, bus, collector):
+    def __init__(self, bus, collector, stop=None):
         super().__init__(bus, "/Panel")
         self.collector = collector
         self.fast_until = 0
         self.intermediate = False
         self.replies = {}
+        self.failures = 0
+        self.stop = stop
         self.diagnosing = False
 
     @dbus.service.method(BUS, in_signature="", out_signature="s", async_callbacks=("success", "failure"))
@@ -57,17 +60,32 @@ class Monitor(dbus.service.Object):
         return json.dumps(transfer(str(action), str(widget), str(url), str(payload)))
 
     def tick(self):
-        if not self.intermediate:
-            self.replies.clear()
-            self.collector.tick()
-        elif time.monotonic() < self.fast_until and hasattr(self.collector, "subtick"):
-            self.replies.clear()
-            self.collector.subtick()
+        fast = self.intermediate
         self.intermediate = not self.intermediate
+        if fast and (time.monotonic() >= self.fast_until or not hasattr(self.collector, "subtick")):
+            return GLib.SOURCE_CONTINUE
+        self.replies.clear()
+        try:
+            if fast and not self.failures:
+                self.collector.subtick()
+            else:
+                self.collector.tick()
+        except Exception:
+            # GLib removes a timer whose Python callback throws. Retry a full
+            # sample, then let the supervisor restart a persistently bad source.
+            logging.exception("PanelScope sampling failed")
+            self.failures += 1
+            if self.failures >= 3 and self.stop:
+                self.stop()
+                return GLib.SOURCE_REMOVE
+        else:
+            self.failures = 0
         return GLib.SOURCE_CONTINUE
 
     @dbus.service.method(BUS, in_signature="s", out_signature="s")
     def Snapshot(self, mode):
+        if self.failures:
+            raise dbus.DBusException("Sample unavailable")
         if mode.startswith("fast:"):
             self.fast_until = time.monotonic() + 1.5
             mode = mode[5:]
@@ -85,12 +103,14 @@ def serve(collector):
     os.umask(0o077)
     DBusGMainLoop(set_as_default=True)
     name = dbus.service.BusName(BUS, bus=dbus.SessionBus(), do_not_queue=True)
-    monitor = Monitor(name, collector)
     loop = GLib.MainLoop()
+    monitor = Monitor(name, collector, loop.quit)
     try:
         monitor.tick()
         GLib.timeout_add(500, monitor.tick)
         GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
         loop.run()
+        if monitor.failures >= 3:
+            raise RuntimeError("Repeated sampling failures")
     finally:
         collector.close()

@@ -100,6 +100,9 @@ class System:
 
     def tick(self, intermediate=False):
         times = cpu_times()
+        if "cpu" not in times:
+            raise OSError("Missing CPU counters")
+        memory = mem_info()
         if not intermediate:
             self.history_cpu = usage(times["cpu"], self.history_time)
             self.history_time = times["cpu"]
@@ -108,7 +111,7 @@ class System:
         self.core_ids = [int(key[3:]) for key in keys]
         self.cores = [usage(times[k], self.times[k]) if k in self.times else None for k in keys]
         self.times = times
-        self.memory = mem_info()
+        self.memory = memory
         self._temp = None
         self._ghz = None
 

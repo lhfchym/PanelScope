@@ -13,6 +13,25 @@ from backend.gpu_backends import GPUManager
 
 
 class Snapshots(unittest.TestCase):
+    def test_failed_proc_read_preserves_sampling_baselines(self):
+        with (patch("backend.collector.Network"), patch("backend.collector.time.monotonic") as clock,
+              patch("backend.system.cpu_times", side_effect=[{"cpu": (0,0)}, {"cpu": (10,5)},
+                    {}, {"cpu": (20,15)}, {"cpu": (40,20)}])):
+            clock.return_value = 100
+            source = Collector(gpu=GPUManager(None))
+            source.network.rates = source.network.history_rates = [0, 0]
+            source.tick()
+            clock.return_value += 1
+            with self.assertRaises(OSError):
+                source.tick()
+            clock.return_value += 1
+            with patch("backend.system.mem_info", side_effect=KeyError()), self.assertRaises(KeyError):
+                source.tick()
+            clock.return_value += 1
+            source.tick()
+            self.assertEqual(source.system.cpu, 50)
+            source.network.tick.assert_called_with(103, 3, False)
+
     def test_first_tick_survives_broken_traffic_state(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp)/"traffic.json"

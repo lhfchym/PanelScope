@@ -24,12 +24,12 @@ class Collector:
     def tick(self, intermediate=False):
         now = time.monotonic()
         elapsed = max(.1, now - self.last)
-        self.last = now
         if elapsed > 3:
             self.history.clear()
         intermediate = intermediate and bool(self.history)
         self.system.tick(intermediate)
         self.network.tick(now, elapsed, intermediate)
+        self.last = now
         self.gpu.tick(reset=elapsed > 3, intermediate=intermediate)
         self.current = [self.system.cpu, self.system.memory["percent"], *self.network.rates]
         if not intermediate:
