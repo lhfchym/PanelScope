@@ -4,19 +4,36 @@
 
 ## Report a problem
 
-Search existing issues first. For a possible security or privacy issue, follow
-the [private reporting process](SECURITY.md). For other bugs, the following
-details help us reproduce the problem.
+For security concerns, data loss or possible exposure of personal information,
+[contact the maintainers privately](SECURITY.md#contact-the-maintainers-privately).
+For a display or installation problem, check the [known limits](RELEASE-NOTES.md#test-coverage-and-known-limits)
+and search existing issues first. If you open a new issue, include the following details.
 
-- The output of `./dev.sh --version`, the commit from `git rev-parse --short HEAD`,
-  distribution, Plasma version and session type.
-- The widget, relevant settings, steps to reproduce and the expected and
-  observed readings. Mention panel orientation and scale for layout problems.
-- For GPUs, the driver and workload, and whether you used hardware, a mock
-  or a [recording](docs/development.md#record-and-replay-gpu-samples).
+- **Build.** Run `./dev.sh --version` in the source directory. For a release,
+  include the archive name and its SHA-256 from `SHA256SUMS`. For a Git
+  checkout, include `git rev-parse --short HEAD`.
+- **Environment.** Give your distribution, Plasma version and session type
+  (Wayland or X11). Include panel orientation, height and display scale for
+  layout problems.
+- **Reproduction.** Name the widget, describe the settings and give the
+  shortest steps that show the problem. Include the expected and actual
+  behavior. For an upgrade, include the previous version.
+- **Readings.** For network issues, specify whether you selected one interface
+  or an aggregate. Note which rates or totals differ. The [process table](docs/guide.md#unattributed-traffic)
+  always covers the whole machine. For GPU issues, include the driver version,
+  workload and whether the readings came from hardware, a mock or a replay.
 
-Review any diagnostics before sharing. Reproduce screenshots with
-`./dev.sh preview all --mock` when possible. A live view can show process names.
+### Share a reproducible example
+
+Try `./dev.sh preview all --mock --expand` for screenshots. Live views can
+expose process names and PIDs. For installation or service issues, run
+`./dev.sh diagnose` to write a local [diagnostic report](docs/guide.md#diagnostics).
+Review it before attaching it. Keep raw logs and settings exports private.
+
+We welcome [short GPU recordings](docs/development.md#record-and-replay-gpu-samples)
+from NVIDIA and Intel systems. Describe what you observed on the device
+and which readings the replay reproduces. A replay can exercise the display
+logic but cannot verify driver permissions or counter accuracy.
 
 ## Work on a change
 
@@ -51,7 +68,9 @@ or run guest scripts directly.
   belong in `build/`. For UI strings, update [zh_CN.po](ui/i18n/zh_CN.po)
   and preserve placeholders such as `%1`.
 - Add a regression test for a fix. For user-visible changes, update the
-  [English](CHANGELOG.md) and [Chinese](CHANGELOG.zh-CN.md) unreleased notes.
+  [English](CHANGELOG.md) and [Chinese](CHANGELOG.zh-CN.md) changelogs. Add
+  **Unreleased** and **尚未发布** sections above the latest version if needed.
+  Keep release notes, screenshots and translations in sync when affected.
 - Review the staged diff and your Git identity. Keep captures, settings,
   private paths and credentials out of commits. Maintainers can repeat the
   [history review](docs/history-review.md) before publication.

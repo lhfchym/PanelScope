@@ -2,26 +2,36 @@
 
 [简体中文](SECURITY.zh-CN.md) · [Non-security bugs](CONTRIBUTING.md)
 
-PanelScope is preparing its first public release. Please report issues
-affecting the current release candidate, including file loss during an
-upgrade, exposure of private data or unexpected access to the login session
-from the test desktop.
+Please report security and privacy issues affecting PanelScope 0.1.0 or
+the development branch privately. Examples include an upgrade removing files
+outside the installation, diagnostics exposing private data, or the isolated
+desktop gaining access to your login session. If the problem occurred on an
+older build, give its exact version. Avoid repeating a destructive operation
+on your working desktop.
 
 ## Contact the maintainers privately
 
-1. If the repository offers a private vulnerability report, use it. Otherwise,
-   contact a maintainer through an existing private project channel.
-2. If neither is available, open an issue asking only for a private contact
-   method. A suitable message is “I would like to send a private report.
-   How can I reach a maintainer?” Wait for a private channel before sharing
-   details. Do not post a public reproduction, patch, log or screenshot.
-3. In private, describe the affected widget or tool, impact, conditions and
-   minimal steps using synthetic data. Include the output of
-   `./dev.sh --version`, the commit ID, distribution and Plasma version.
-   Remove credentials, usernames, real paths and device identifiers.
+1. Use the repository's private vulnerability reporting option if it is
+   available. Check that the report is private before including details.
+2. Otherwise, use an existing private channel with a project maintainer.
+   PanelScope has no dedicated security email address at present.
+3. If neither is available, open a public issue with only a request for
+   contact, such as “How can I send a private report to a maintainer?”
+   Wait for a private channel before sharing a description, reproduction,
+   logs, screenshots or a patch.
 
-There is no dedicated security mailbox at present. Please coordinate
-disclosure with the maintainers so the issue can be investigated first.
+### What to include in a private report
+
+- The affected widget or tool, what happened and which data or files were
+  at risk. Explain any permissions or settings required to trigger the issue.
+- The output of `./dev.sh --version`, distribution, Plasma version and session
+  type. Include the archive name or Git commit, depending on how you installed it.
+- Minimal steps using synthetic data and any workaround you have confirmed.
+  Remove credentials, usernames, real paths and device identifiers.
+
+If you accidentally shared sensitive material publicly, remove it where
+possible and inform the maintainer privately. Coordinate disclosure with
+the maintainers while they investigate the issue.
 
 ## Data to review before sharing
 
