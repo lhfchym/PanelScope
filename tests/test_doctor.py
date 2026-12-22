@@ -12,6 +12,20 @@ from backend import __version__, doctor
 
 
 class Preflight(unittest.TestCase):
+    def test_translation_context_requires_the_actual_export_in_the_first_module(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new = Path(tmp)/"old", Path(tmp)/"backport"
+            for root, name in ((old, "KI18n"), (new, "KLocalizedQmlContext")):
+                module = root/"org/kde/ki18n"
+                module.mkdir(parents=True)
+                (module/"qmldir").write_text("module org.kde.ki18n\ntypeinfo types.qmltypes\n")
+                (module/"types.qmltypes").write_text(
+                    'name: "KLocalizedQmlContext"\nexports: [\n"org.kde.ki18n/' + name + ' 1.0"]')
+            self.assertFalse(doctor.translation_context([old, new]))
+            self.assertTrue(doctor.translation_context([new, old]))
+            (new/"org/kde/ki18n/types.qmltypes").unlink()
+            self.assertFalse(doctor.translation_context([new]))
+
     def test_qtpaths_prefers_versioned_tool_on_path(self):
         with (patch("shutil.which", return_value="/opt/qt/bin/qtpaths6") as which,
               patch.object(doctor, "run", return_value="6.10.1") as run):

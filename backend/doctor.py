@@ -4,6 +4,7 @@
 """Read-only installation checks. Keep imports usable before dependencies exist."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -42,6 +43,27 @@ def qml_roots():
     dirs.extend(f"{prefix}/{lib}/qt6/qml" for prefix in ("/usr", "/usr/local")
                 for lib in ("lib", "lib64", f"lib/{arch}"))
     return [Path(d) for d in dirs if d and Path(d).is_absolute()]
+
+
+def translation_context(roots):
+    # Respect import precedence. Older plugins expose the same C++ class
+    # name but only export the KI18n singleton, which Tr.qml cannot create.
+    for root in roots:
+        folder = root/"org/kde/ki18n"
+        if not (folder/"qmldir").is_file():
+            continue
+        try:
+            manifest = (folder/"qmldir").read_text()
+            files = re.findall(r"(?m)^[ \t]*typeinfo[ \t]+(\S+)", manifest)
+            for name in files:
+                data = (folder/name).read_text()
+                for exports in re.findall(r"\bexports\s*:\s*\[([^]]*)\]", data):
+                    if re.search(r'"org\.kde\.ki18n/KLocalizedQmlContext(?:\s+[\d.]+)?"', exports):
+                        return True
+        except (OSError, UnicodeError):
+            return False
+        return False
+    return False
 
 
 def network_helper():
@@ -84,6 +106,8 @@ def inspect():
     roots = qml_roots()
     for module in QML:
         required[module] = any((root/module.replace(".", "/")/"qmldir").is_file() for root in roots)
+    if required["org.kde.ki18n"]:
+        required["KI18n 6.23+ (KLocalizedQmlContext)"] = translation_context(roots)
     from .gpu_backends import GPUDevices
     inventory = GPUDevices.system()
     try:

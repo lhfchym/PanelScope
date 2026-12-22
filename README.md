@@ -79,6 +79,8 @@ your regular account and run commands from the repository root.
 
 - **Desktop** — A systemd user session, Qt 6 Quick and the Plasma QML modules,
   including Kirigami, KI18n, KCMUtils, KQuickControls, Plasma5Support and workspace D-Bus.
+  KI18n must export the creatable `KLocalizedQmlContext` type with its QML type metadata
+  (upstream 6.23 or later, or a distribution backport).
 - **Tools** — GNU gettext (`msgfmt`) and system Python 3.9 or later
   (`/usr/bin/python3`) with dbus-python and PyGObject, including GLib and GLibUnix.
 

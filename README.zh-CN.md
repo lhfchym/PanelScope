@@ -73,6 +73,7 @@
 
 - **桌面环境**需要 systemd 用户会话、Qt 6 Quick 和 Plasma QML 模块，包括 Kirigami、
   KI18n、KCMUtils、KQuickControls、Plasma5Support 和工作区 D-Bus 模块。
+  KI18n 需提供可创建的 `KLocalizedQmlContext` 类型及其 QML 类型信息（上游 6.23 起提供，也支持发行版回移）。
 - **系统 Python**（`/usr/bin/python3`）需为 3.9 或更高版本，并安装 dbus-python 和 PyGObject
   （含 GLib 和 GLibUnix）。编译翻译文件还需要 GNU gettext 的 `msgfmt`。
 
