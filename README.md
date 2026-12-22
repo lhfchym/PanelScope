@@ -1,4 +1,9 @@
-# PanelScope
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="artwork/wordmark-dark.svg">
+    <img alt="PanelScope" src="artwork/wordmark.svg" width="327" height="90">
+  </picture>
+</h1>
 
 [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -17,7 +22,8 @@ PanelScope under the [GNU General Public License](LICENSE) as published by
 the Free Software Foundation, either version 3 or, at your option, any later
 version (`GPL-3.0-or-later`). PanelScope comes without warranty.
 
-This covers the project's code, translations and documentation. External
+This covers the project's code, translations, documentation and
+[original artwork](artwork/README.md). External
 dependencies, including KDE, Qt, Python bindings and GPU drivers, are
 provided separately under their own licenses.
 

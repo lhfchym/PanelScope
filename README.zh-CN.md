@@ -1,4 +1,9 @@
-# PanelScope
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="artwork/wordmark-dark.svg">
+    <img alt="PanelScope" src="artwork/wordmark.svg" width="327" height="90">
+  </picture>
+</h1>
 
 [English](README.md) · [更新记录](CHANGELOG.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md) · [安全报告](SECURITY.zh-CN.md)
 
@@ -13,7 +18,8 @@
 [GNU 通用公共许可证](LICENSE) 第 3 版或自行选择的任何后续版本
 （`GPL-3.0-or-later`）再分发和修改 PanelScope。本软件不提供任何担保。
 
-该许可适用于项目代码、翻译和文档。KDE、Qt、Python 绑定和显卡驱动等外部依赖
+该许可适用于项目代码、翻译、文档和[原创标识](artwork/README.md)。
+KDE、Qt、Python 绑定和显卡驱动等外部依赖
 由各自的提供方单独分发，沿用各自的许可证。
 
 ## 安装与卸载

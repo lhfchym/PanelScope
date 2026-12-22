@@ -1,0 +1,37 @@
+<!-- SPDX-FileCopyrightText: 2026 PanelScope contributors
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 96 96">
+  <title>PanelScope</title>
+  <defs>
+    <linearGradient id="sky" x1="12%" y1="2%" x2="74%" y2="100%">
+      <stop offset="0%" stop-color="#9fbdeb"/>
+      <stop offset="32%" stop-color="#678ed1"/>
+      <stop offset="70%" stop-color="#4068b2"/>
+      <stop offset="100%" stop-color="#29467d"/>
+    </linearGradient>
+    <linearGradient id="ice" x1="12%" y1="2%" x2="74%" y2="100%">
+      <stop offset="0%" stop-color="#e8f2ff"/>
+      <stop offset="50%" stop-color="#a1c4f6"/>
+      <stop offset="100%" stop-color="#8098c7"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="12%" y1="2%" x2="74%" y2="100%">
+      <stop offset="0%" stop-color="#ffdf8d"/>
+      <stop offset="28%" stop-color="#ffba52"/>
+      <stop offset="69%" stop-color="#e78a26"/>
+      <stop offset="100%" stop-color="#b95515"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#759ddb"/>
+      <stop offset="50%" stop-color="#244985"/>
+      <stop offset="100%" stop-color="#192e56"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 12Q9 9 13 8L43 3C61 0 75 7 81 20Q87 35 74 54Q66 64 39 64L36 78Q36 82 32 84L17 90Q14 91 12 89L9 85Z" fill="url(#edge)" stroke="#101727" stroke-width="3.35" fill-rule="evenodd"/>
+    <path d="M10.4 12Q10.4 10 14 9.5L44 4.2Q62 1 73 13L61 13Z" fill="url(#ice)"/>
+    <path d="M13 16Q13 11 18 10L44 6C68 2 84 13 84 33C84 55 67 65 43 65H36V78Q36 82 32 84L17 90Q13 92 13 87Z" fill="url(#sky)" stroke="#101727" stroke-width="3.35" fill-rule="evenodd"/>
+    <path d="M15.8 85V17Q15.8 13.4 19 12.7L45 8.6Q66 5.8 75 17" fill="none" stroke="#deecff" stroke-width="2.65" opacity="0.91"/>
+    <path d="M18 43C33 43 32 21 46 21C59 21 54 39 64 39Q70 39 76 30C74 43 66 54 55 54C42 54 45 36 37 36Q34 36 31 40Q25 46 18 43Z" fill="url(#amber)" stroke="#112544" stroke-width="3" fill-rule="evenodd"/>
+    <path d="M31 38C38 31 37 23.5 46 23.5C57 23.5 52 41.5 64 41.5Q69 41.5 72.7 37" fill="none" stroke="#fff1bd" stroke-width="2.6" opacity="0.91"/>
+  </g>
+</svg>

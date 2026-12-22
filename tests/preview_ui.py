@@ -17,6 +17,10 @@ def exercise():
         view = create_view(args, *connection)
         view.show()
         root = view.rootObject()
+        for size in (16, 22, 24, 32, 96):
+            assert not view.icon().pixmap(size, size).isNull(), size
+        wordmark = root.findChild(QQuickItem, "wordmark")
+        assert wordmark.isVisible() and wordmark.implicitWidth() > 0
         strip = root.findChild(QQuickItem, "strip")
         popup = root.findChild(QQuickItem, "popup")
 

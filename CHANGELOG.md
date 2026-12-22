@@ -20,6 +20,8 @@ and the Git commit ID to identify a development build.
   support remain experimental and need hardware testing.
 - Per-widget settings import and export, local diagnostics, a standalone
   preview, an isolated KDE desktop and GPU recording and replay.
+- A blue P with a copper wave identifies PanelScope in the README and
+  standalone preview. The four Plasma widgets keep their individual icons.
 
 ### Upgrading development builds
 

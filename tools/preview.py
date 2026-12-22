@@ -101,6 +101,13 @@ def create_view(args, profile, sender, worker):
         QIcon.setThemeName("breeze")
     view = QQuickView()
     controls = Controls(view)
+    artwork = Path(__file__).resolve().parents[1] / "artwork"
+    icon = QIcon(str(artwork / "panelscope.svg"))
+    # Keep the scalable artwork for large sizes and use bolder strokes at panel sizes.
+    for size, variant in ((16, 16), (22, 24), (24, 24), (32, 32)):
+        small = QIcon(str(artwork / f"panelscope-{variant}.svg"))
+        icon.addPixmap(small.pixmap(size, size))
+    view.setIcon(icon)
     view.setTitle("PanelScope")
     view.setResizeMode(QQuickView.ResizeMode.SizeRootObjectToView)
     context = view.rootContext()

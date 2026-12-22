@@ -64,7 +64,22 @@ Rectangle {
             Layout.fillWidth: true
             Layout.margins: 10
             spacing: 8
-            Caption { text: "PanelScope"; font.bold: true; font.pixelSize: 18; color: "#294c97" }
+            Image {
+                id: wordmark
+                objectName: "wordmark"
+                source: "../artwork/wordmark.svg"
+                sourceSize: Qt.size(109, 30)
+                fillMode: Image.PreserveAspectFit
+                Accessible.name: "PanelScope"
+                visible: status === Image.Ready
+            }
+            Caption {
+                visible: !wordmark.visible
+                text: "PanelScope"
+                font.bold: true
+                font.pixelSize: 18
+                color: "#294c97"
+            }
             Caption {
                 text: ({cpu:"CPU", ram:Tr.i18n("Memory"), net:Tr.i18n("Network"), gpu:"GPU", all:Tr.i18n("All widgets")})[settings.widget]
             }

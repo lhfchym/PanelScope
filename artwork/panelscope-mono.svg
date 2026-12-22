@@ -1,0 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 PanelScope contributors
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>PanelScope</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 16Q13 11 18 10L44 6C68 2 84 13 84 33C84 55 67 65 43 65H36V78Q36 82 32 84L17 90Q13 92 13 87ZM24 43C34 43 34 23 47 23C56 23 56 39 62 39Q68 39 73 29C72 42 64 53 55 53C44 53 46 37 40 37C34 37 33 47 24 43Z" fill="#18263b" fill-rule="evenodd"/>
+  </g>
+</svg>
