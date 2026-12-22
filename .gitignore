@@ -1,9 +1,41 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 /build/
 __pycache__/
+*.py[co]
+.venv/
 
-# Local exports and recordings can include device selections or usage patterns.
+# Exports, interrupted writes and traffic state can also live in subdirectories.
 *.panelscope.json
+.panelscope-*
+panelscope-diagnostics.json
 panelscope-diagnostics-*.json
-/gpu-*.json
-/traffic.json
-/traffic.invalid-*.json
+diagnostics.json
+diagnostics-*.json
+gpu.json
+gpu-*.json
+traffic.json
+traffic.tmp
+traffic.invalid-*.json
+
+# Local captures and archives. Keep the documentation gallery visible.
+/*.png
+screenshot*.png
+preview.png
+!docs/screenshots/**/*.png
+*.log
+*.log.*
+*.bundle
+*.zip
+*.tar.gz
+
+# Local configuration and keys. Templates must contain placeholders only.
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+id_rsa
+id_ed25519

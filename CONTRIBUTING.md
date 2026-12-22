@@ -71,8 +71,11 @@ or run guest scripts directly.
   [English](CHANGELOG.md) and [Chinese](CHANGELOG.zh-CN.md) changelogs. Add
   **Unreleased** and **尚未发布** sections above the latest version if needed.
   Keep release notes, screenshots and translations in sync when affected.
-- Review the staged diff and your Git identity. Keep captures, settings,
-  private paths and credentials out of commits. Maintainers can repeat the
+- Save recordings, diagnostics and local screenshots under `build/` or outside
+  the checkout. Custom filenames can bypass `.gitignore`, and it cannot protect
+  files already tracked by Git. Review `git diff --cached --name-status`,
+  the staged diff and your Git identity. Keep settings, private paths and
+  credentials out of commits. Maintainers can repeat the
   [history review](docs/history-review.md) before publication.
 - In the pull request, explain the problem, the change, checks run and any
   untested hardware. Only submit work you can share under the project's

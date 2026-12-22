@@ -34,6 +34,30 @@ class SourcePackage(unittest.TestCase):
                     "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
                     "commit", "-qm", "Fixture")
 
+    def test_local_exports_are_ignored_without_hiding_project_files(self):
+        shutil.copyfile(release.ROOT / ".gitignore", self.root / ".gitignore")
+        private = {
+            "build/custom-name.json", "local.png", "backup.zip", "PanelScope-main.bundle",
+            "samples/gpu-1.json", "gpu.json", "diagnostics.json", "run/diagnostics-1.json",
+            "run/panelscope-diagnostics-123.json", "run/cpu.panelscope.json",
+            "state/traffic.json", "state/traffic.tmp", "state/traffic.invalid-123.json",
+            "run/.panelscope-abc", "run/preview.png", "run/screenshot-1.png",
+            "run/session.log", "run/.env", ".env.local", "keys/id_ed25519", "keys/test.pem",
+        }
+        public = {
+            ".env.example", "docs/screenshots/en/preview.png", "docs/screenshots/zh-CN/gpu.png",
+            "artwork/icon.png", "packaging/legacy_files.json", "tools/wallpaper/metadata.json",
+            "tests/fixtures/devices.json", "tools/gpu_trace.py",
+        }
+        # Exercise a normal bulk add in a disposable repository, independent of user excludes.
+        for name in private | public:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        release.git(self.root, "-c", "core.excludesFile=/dev/null", "add", ".")
+        staged = release.git(self.root, "diff", "--cached", "--name-only").decode().splitlines()
+        self.assertEqual(set(staged), public | {".gitignore"})
+
     def test_only_committed_sources_and_matching_notes(self):
         (self.root / "build").mkdir()
         (self.root / "build/diagnostics.json").touch()
