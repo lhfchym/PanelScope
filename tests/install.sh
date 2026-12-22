@@ -209,3 +209,13 @@ cp "$tmp/legacy-paths" "$marker"
 XDG_DATA_HOME="$tmp/aux/../data" ./uninstall.sh
 test ! -e "$marker"
 test ! -e "$unit"
+
+if [[ $EUID != 0 ]]; then
+    ./install.sh
+    chmod 555 "$HOME/.local/lib"
+    if ./uninstall.sh; then exit 1; fi
+    chmod 755 "$HOME/.local/lib"
+    test -s "$marker"
+    ./uninstall.sh
+    test ! -e "$HOME/.local/lib/panelscope"
+fi

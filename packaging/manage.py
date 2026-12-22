@@ -279,7 +279,13 @@ def uninstall(owned):
     service("daemon-reload")
     MARKER.unlink()
     if not any(LIB.iterdir()):
-        LIB.rmdir()
+        try:
+            LIB.rmdir()
+        except OSError:
+            # The parent may be read-only even when deleting the contents
+            # succeeded. Keep the empty installation recognizable for retry.
+            save_inventory({}, removing=True)
+            raise
 
 
 if __name__ == "__main__":
