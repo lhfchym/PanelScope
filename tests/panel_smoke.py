@@ -7,11 +7,34 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 
 from desktop_smoke import ready, run
 
 
 def verify():
+    # Exercise the real applet's availableScreenRect binding in the guest.
+    # A standalone ResourcePopup cannot check the Plasma property owner.
+    main = Path("ui/main.qml")
+    main.write_text(main.read_text().rstrip()[:-1] + """
+    Timer {
+        interval: 400
+        running: root.metric === "cpu"
+        repeat: true
+        onTriggered: {
+            root.expanded = true
+            const popup = root.fullRepresentationItem
+            if (!popup || !popup.cores.length) return
+            popup.extra = true
+            if (popup.availableHeight > 0 && popup.availableHeight === root.availableScreenRect.height
+                    && popup.height > 0 && popup.height <= popup.availableHeight) {
+                console.info("PanelScope-popup-bounded")
+                stop()
+            }
+        }
+    }
+}
+""")
     config = Path("build/desktop/profile/.config")
     config.mkdir(parents=True)
     (config/"plasmashellrc").write_text(
@@ -27,7 +50,12 @@ def verify():
         assert panel["edge"] == "left", panel
         assert [w["height"] for w in panel["widgets"]] == [62, 62, 62, 96], panel
         assert all(0 < w["width"] <= 38 for w in panel["widgets"]), panel
-        log = Path("build/desktop/session.log").read_text()
+        for _ in range(50):
+            log = Path("build/desktop/session.log").read_text()
+            if "PanelScope-popup-bounded" in log:
+                break
+            time.sleep(.1)
+        assert "PanelScope-popup-bounded" in log
         assert not any(e in log for e in ("Binding loop", "ReferenceError", "TypeError", "Unable to assign"))
         print("Vertical panel dimensions passed")
     finally:

@@ -169,7 +169,7 @@ PlasmoidItem {
         }
     }
     fullRepresentation: ResourcePopup {
-        availableHeight: Containment.availableScreenRect.height || Screen.height
+        availableHeight: root.availableScreenRect.height || Screen.height
         query: root.mode + root.deviceSuffix
         perCore: cpu && root.prefs.cpuBasis === 1
         rateUnit: net ? root.prefs.rateUnit : 0
