@@ -1,6 +1,6 @@
 # Contributing to PanelScope
 
-[简体中文](CONTRIBUTING.zh-CN.md) · [Development setup](README.md#development)
+[简体中文](CONTRIBUTING.zh-CN.md) · [Development setup](docs/development.md#build-and-test)
 
 ## Report a problem
 
@@ -13,7 +13,7 @@ details help us reproduce the problem.
 - The widget, relevant settings, steps to reproduce and the expected and
   observed readings. Mention panel orientation and scale for layout problems.
 - For GPUs, the driver and workload, and whether you used hardware, a mock
-  or a [recording](README.md#record-and-replay-gpu-samples).
+  or a [recording](docs/development.md#record-and-replay-gpu-samples).
 
 Review any diagnostics before sharing. Reproduce screenshots with
 `./dev.sh preview all --mock` when possible. A live view can show process names.
@@ -41,7 +41,7 @@ Choose additional checks that cover your change.
 | Settings compatibility | `python3 tests/readout_upgrade.py` and `python3 tests/transfer_smoke.py` |
 | NVIDIA binding | `bash tests/nvml.sh` uses a mock driver and requires a C compiler and `pynvml` |
 
-Use the [isolated desktop](README.md#nested-kde-test-desktop) for Plasma
+Use the [isolated desktop](docs/development.md#nested-kde-test-desktop) for Plasma
 tests. Keep its isolation checks enabled. Do not restart the login desktop
 or run guest scripts directly.
 

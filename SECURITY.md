@@ -31,7 +31,7 @@ disclosure with the maintainers so the issue can be investigated first.
   `$XDG_STATE_HOME/panelscope/` (by default `~/.local/state/panelscope/`).
   Uninstalling the widgets keeps these files. Settings exports can identify
   an interface or GPU.
-- [Diagnostics](README.md#diagnostics) include software versions, driver and
-  dependency status and counts of known log messages. [GPU recordings](README.md#record-and-replay-gpu-samples)
+- [Diagnostics](docs/guide.md#diagnostics) include software versions, driver and
+  dependency status and counts of known log messages. [GPU recordings](docs/development.md#record-and-replay-gpu-samples)
   can reveal memory capacity and workload patterns. Both tools write locally.
   Inspect each file before sharing and keep raw logs and desktop profiles private.

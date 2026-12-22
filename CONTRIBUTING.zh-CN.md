@@ -1,6 +1,6 @@
 # 参与 PanelScope 开发
 
-[English](CONTRIBUTING.md) · [开发环境](README.zh-CN.md#开发)
+[English](CONTRIBUTING.md) · [开发环境](docs/development.zh-CN.md#构建与测试)
 
 ## 反馈问题
 
@@ -11,7 +11,7 @@
   发行版、Plasma 版本及会话类型。
 - 组件名称、相关配置、复现步骤、预期和实际读数。布局问题请附上面板方向和缩放比例。
 - GPU 问题请注明驱动、负载类型和数据来源，区分实机、模拟和
-  [录制回放](README.zh-CN.md#录制和回放-gpu-读数)。
+  [录制回放](docs/development.zh-CN.md#录制和回放-gpu-读数)。
 
 分享前请先检查诊断报告。实时界面可能包含进程名，截图时尽量使用
 `./dev.sh preview all --mock` 复现。
@@ -38,7 +38,7 @@ git diff --check
 | 配置兼容性 | `python3 tests/readout_upgrade.py` 和 `python3 tests/transfer_smoke.py` |
 | NVIDIA 绑定 | `bash tests/nvml.sh` 使用模拟驱动，需要 C 编译器及 `pynvml` |
 
-Plasma 测试请使用[独立 KDE 测试桌面](README.zh-CN.md#独立-kde-测试桌面)，保留全部隔离检查。
+Plasma 测试请使用[独立 KDE 测试桌面](docs/development.zh-CN.md#独立-kde-测试桌面)，保留全部隔离检查。
 不要重启日常桌面，也不要在宿主会话直接执行沙箱内部脚本。
 
 ## 提交改动
