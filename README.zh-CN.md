@@ -10,30 +10,21 @@
   点击读数，查看近一分钟的趋势和进程排行。
 </p>
 
-<p align="center">
-  <a href="README.md">English</a> ·
-  <a href="#独立预览">试用</a> ·
-  <a href="#安装与卸载">安装</a> ·
-  <a href="docs/screenshots/README.zh-CN.md">项目截图</a> ·
-  <a href="docs/guide.zh-CN.md">使用指南</a>
-</p>
+<div align="center">
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/zh-CN/panel-dark.png">
-    <img src="docs/screenshots/zh-CN/panel.png" width="720" alt="GPU 核心与显存双折线、CPU 和内存单柱、网络下载与上传速度">
-  </picture><br>
-  <a href="docs/screenshots/README.zh-CN.md#cpu"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/zh-CN/cpu-dark.png">
-    <img src="docs/screenshots/zh-CN/cpu.png" width="358" alt="CPU 详情显示进程排行和 12 个逻辑处理器的使用率">
-  </picture></a>
-  <a href="docs/screenshots/README.zh-CN.md#网络"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/zh-CN/network-dark.png">
-    <img src="docs/screenshots/zh-CN/network.png" width="358" alt="网络详情显示两个 Firefox 进程的流量、协商速率和今日累计">
-  </picture></a>
-</p>
+[English](README.md) ·
+[试用](#独立预览) ·
+[安装](#安装与卸载) ·
+[项目截图](docs/screenshots/README.zh-CN.md) ·
+[使用指南](docs/guide.zh-CN.md)
 
-<p align="center">CPU 与网络详情，使用模拟数据 · <a href="docs/screenshots/README.zh-CN.md#kde-原生配置">KDE 配置界面</a></p>
+[<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/zh-CN/panel-dark.png"><img src="docs/screenshots/zh-CN/panel.png" width="720" alt="GPU 核心与显存双折线、CPU 和内存单柱、网络下载与上传速度"></picture>](docs/screenshots/README.zh-CN.md)<br>
+[<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/zh-CN/cpu-dark.png"><img src="docs/screenshots/zh-CN/cpu.png" width="358" alt="CPU 详情显示进程排行和 12 个逻辑处理器的使用率"></picture>](docs/screenshots/README.zh-CN.md#cpu)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/zh-CN/network-dark.png"><img src="docs/screenshots/zh-CN/network.png" width="358" alt="网络详情显示两个 Firefox 进程的流量、协商速率和今日累计"></picture>](docs/screenshots/README.zh-CN.md#网络)
+
+CPU 与网络详情，使用模拟数据 · [KDE 配置界面](docs/screenshots/README.zh-CN.md#kde-原生配置)
+
+</div>
 
 ## 四个组件能看什么
 

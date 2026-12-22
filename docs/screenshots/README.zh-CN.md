@@ -14,39 +14,47 @@ Bluecurve。点击图片可查看原尺寸 PNG。
 蓝线表示 GPU 核心使用率，棕线表示显存占用率。展开「GPU 引擎与显卡明细」，
 可以对比这张模拟 Radeon 显卡的 3D 渲染、计算、视频编解码和数据拷贝负载。
 
-<p align="center">
-  <a href="zh-CN/gpu.png"><img src="zh-CN/gpu.png" width="358" alt="浅色 GPU 弹窗，展示进程占用、显存和四类引擎负载"></a>
-  <a href="zh-CN/gpu-dark.png"><img src="zh-CN/gpu-dark.png" width="358" alt="深色 GPU 弹窗，展示进程占用、显存和四类引擎负载"></a>
-</p>
+<div align="center">
+
+[<img src="zh-CN/gpu.png" width="358" alt="浅色 GPU 弹窗，展示进程占用、显存和四类引擎负载">](zh-CN/gpu.png)
+[<img src="zh-CN/gpu-dark.png" width="358" alt="深色 GPU 弹窗，展示进程占用、显存和四类引擎负载">](zh-CN/gpu-dark.png)
+
+</div>
 
 ## 网络
 
 点击面板上的下载或上传箭头，可以按对应方向排序。图中展开了 Firefox 进程组，
 分别显示两个 PID 的上下行速率。2.5 Gbps 协商速率下方是今日累计流量，点击可切换统计周期。
 
-<p align="center">
-  <a href="zh-CN/network.png"><img src="zh-CN/network.png" width="358" alt="浅色网络弹窗，展示进程上传下载、今日累计和虚拟网卡流量"></a>
-  <a href="zh-CN/network-dark.png"><img src="zh-CN/network-dark.png" width="358" alt="深色网络弹窗，展示进程上传下载、今日累计和虚拟网卡流量"></a>
-</p>
+<div align="center">
+
+[<img src="zh-CN/network.png" width="358" alt="浅色网络弹窗，展示进程上传下载、今日累计和虚拟网卡流量">](zh-CN/network.png)
+[<img src="zh-CN/network-dark.png" width="358" alt="深色网络弹窗，展示进程上传下载、今日累计和虚拟网卡流量">](zh-CN/network-dark.png)
+
+</div>
 
 ## CPU
 
 整机 CPU 使用率为 44.2%。展开「各核心使用率」，可以看到 12 个逻辑处理器中
 最忙的是 CPU 6，使用率达到 65%。
 
-<p align="center">
-  <a href="zh-CN/cpu.png"><img src="zh-CN/cpu.png" width="358" alt="浅色 CPU 弹窗，展示进程排行和 12 个逻辑处理器的使用率"></a>
-  <a href="zh-CN/cpu-dark.png"><img src="zh-CN/cpu-dark.png" width="358" alt="深色 CPU 弹窗，展示进程排行和 12 个逻辑处理器的使用率"></a>
-</p>
+<div align="center">
+
+[<img src="zh-CN/cpu.png" width="358" alt="浅色 CPU 弹窗，展示进程排行和 12 个逻辑处理器的使用率">](zh-CN/cpu.png)
+[<img src="zh-CN/cpu-dark.png" width="358" alt="深色 CPU 弹窗，展示进程排行和 12 个逻辑处理器的使用率">](zh-CN/cpu-dark.png)
+
+</div>
 
 ## 内存
 
 顶部显示已用和可用内存。进程按估算的私有驻留内存排序，右侧横条表示各项占用量与第一名的比例。
 
-<p align="center">
-  <a href="zh-CN/memory.png"><img src="zh-CN/memory.png" width="358" alt="浅色内存弹窗，展示私有驻留内存、交换空间、缓存和共享内存"></a>
-  <a href="zh-CN/memory-dark.png"><img src="zh-CN/memory-dark.png" width="358" alt="深色内存弹窗，展示私有驻留内存、交换空间、缓存和共享内存"></a>
-</p>
+<div align="center">
+
+[<img src="zh-CN/memory.png" width="358" alt="浅色内存弹窗，展示私有驻留内存、交换空间、缓存和共享内存">](zh-CN/memory.png)
+[<img src="zh-CN/memory-dark.png" width="358" alt="深色内存弹窗，展示私有驻留内存、交换空间、缓存和共享内存">](zh-CN/memory-dark.png)
+
+</div>
 
 ## KDE 原生配置
 
@@ -70,6 +78,8 @@ Bluecurve。点击图片可查看原尺寸 PNG。
 ./dev.sh preview all --mock --expand --panel-height 36
 ```
 
-<p align="center">
-  <a href="zh-CN/preview.png"><img src="zh-CN/preview.png" width="680" alt="独立预览窗口中的四个面板组件与网络详情"></a>
-</p>
+<div align="center">
+
+[<img src="zh-CN/preview.png" width="680" alt="独立预览窗口中的四个面板组件与网络详情">](zh-CN/preview.png)
+
+</div>

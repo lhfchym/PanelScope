@@ -16,10 +16,12 @@ The blue line tracks GPU load and the brown line tracks the percentage of VRAM
 in use. Expand **GPU engines and details** to compare 3D rendering, compute,
 video and copy activity on the simulated Radeon.
 
-<p align="center">
-  <a href="en/gpu.png"><img src="en/gpu.png" width="358" alt="GPU in light colors with process usage, VRAM and four engines"></a>
-  <a href="en/gpu-dark.png"><img src="en/gpu-dark.png" width="358" alt="GPU in dark colors with process usage, VRAM and four engines"></a>
-</p>
+<div align="center">
+
+[<img src="en/gpu.png" width="358" alt="GPU in light colors with process usage, VRAM and four engines">](en/gpu.png)
+[<img src="en/gpu-dark.png" width="358" alt="GPU in dark colors with process usage, VRAM and four engines">](en/gpu-dark.png)
+
+</div>
 
 ## Network
 
@@ -27,30 +29,36 @@ Select a panel arrow to sort by download or upload. Here the two Firefox
 processes share a row that expands to show each PID. The totals below the
 2.5 Gbps link speed are for today. Click them to change the period.
 
-<p align="center">
-  <a href="en/network.png"><img src="en/network.png" width="358" alt="Light network popup with downloads, uploads, daily totals and a virtual interface"></a>
-  <a href="en/network-dark.png"><img src="en/network-dark.png" width="358" alt="Dark network popup with downloads, uploads, daily totals and a virtual interface"></a>
-</p>
+<div align="center">
+
+[<img src="en/network.png" width="358" alt="Light network popup with downloads, uploads, daily totals and a virtual interface">](en/network.png)
+[<img src="en/network-dark.png" width="358" alt="Dark network popup with downloads, uploads, daily totals and a virtual interface">](en/network-dark.png)
+
+</div>
 
 ## CPU
 
 CPU usage is 44.2% across the machine. Expand **Per-core usage** to see which
 logical processor is busiest. In this sample CPU 6 reaches 65%.
 
-<p align="center">
-  <a href="en/cpu.png"><img src="en/cpu.png" width="358" alt="Light CPU popup showing process rankings and 12 logical processors"></a>
-  <a href="en/cpu-dark.png"><img src="en/cpu-dark.png" width="358" alt="Dark CPU popup showing process rankings and 12 logical processors"></a>
-</p>
+<div align="center">
+
+[<img src="en/cpu.png" width="358" alt="Light CPU popup showing process rankings and 12 logical processors">](en/cpu.png)
+[<img src="en/cpu-dark.png" width="358" alt="Dark CPU popup showing process rankings and 12 logical processors">](en/cpu-dark.png)
+
+</div>
 
 ## Memory
 
 The header shows used and available memory. The table ranks applications by
 estimated private resident memory. Each bar is relative to the largest entry.
 
-<p align="center">
-  <a href="en/memory.png"><img src="en/memory.png" width="358" alt="Light memory popup with private memory, swap, cache and shared memory"></a>
-  <a href="en/memory-dark.png"><img src="en/memory-dark.png" width="358" alt="Dark memory popup with private memory, swap, cache and shared memory"></a>
-</p>
+<div align="center">
+
+[<img src="en/memory.png" width="358" alt="Light memory popup with private memory, swap, cache and shared memory">](en/memory.png)
+[<img src="en/memory-dark.png" width="358" alt="Dark memory popup with private memory, swap, cache and shared memory">](en/memory-dark.png)
+
+</div>
 
 ## KDE settings
 
@@ -76,6 +84,8 @@ and click the totals once to see today's traffic.
 ./dev.sh preview all --mock --expand --panel-height 36
 ```
 
-<p align="center">
-  <a href="en/preview.png"><img src="en/preview.png" width="680" alt="Standalone preview with the four panel widgets and network details open"></a>
-</p>
+<div align="center">
+
+[<img src="en/preview.png" width="680" alt="Standalone preview with the four panel widgets and network details open">](en/preview.png)
+
+</div>

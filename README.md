@@ -10,30 +10,21 @@
   Click a panel reading to see the last minute of activity and the busiest processes.
 </p>
 
-<p align="center">
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="#standalone-preview">Try it</a> ·
-  <a href="#install-for-the-current-user">Install</a> ·
-  <a href="docs/screenshots/README.md">Screenshots</a> ·
-  <a href="docs/guide.md">Guide</a>
-</p>
+<div align="center">
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/panel-dark.png">
-    <img src="docs/screenshots/en/panel.png" width="720" alt="GPU and VRAM trends, CPU and memory meters, and download and upload speeds">
-  </picture><br>
-  <a href="docs/screenshots/README.md#cpu"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/cpu-dark.png">
-    <img src="docs/screenshots/en/cpu.png" width="358" alt="CPU details with the busiest processes and load across 12 logical CPUs">
-  </picture></a>
-  <a href="docs/screenshots/README.md#network"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/network-dark.png">
-    <img src="docs/screenshots/en/network.png" width="358" alt="Network details with two Firefox processes, link speed and daily traffic">
-  </picture></a>
-</p>
+[简体中文](README.zh-CN.md) ·
+[Try it](#standalone-preview) ·
+[Install](#install-for-the-current-user) ·
+[Screenshots](docs/screenshots/README.md) ·
+[Guide](docs/guide.md)
 
-<p align="center">CPU and network popups with simulated data · <a href="docs/screenshots/README.md#kde-settings">KDE settings</a></p>
+[<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/panel-dark.png"><img src="docs/screenshots/en/panel.png" width="720" alt="GPU and VRAM trends, CPU and memory meters, and download and upload speeds"></picture>](docs/screenshots/README.md)<br>
+[<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/cpu-dark.png"><img src="docs/screenshots/en/cpu.png" width="358" alt="CPU details with the busiest processes and load across 12 logical CPUs"></picture>](docs/screenshots/README.md#cpu)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/network-dark.png"><img src="docs/screenshots/en/network.png" width="358" alt="Network details with two Firefox processes, link speed and daily traffic"></picture>](docs/screenshots/README.md#network)
+
+CPU and network popups with simulated data · [KDE settings](docs/screenshots/README.md#kde-settings)
+
+</div>
 
 ## What each widget shows
 

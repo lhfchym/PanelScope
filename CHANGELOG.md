@@ -29,6 +29,8 @@ and the Git commit ID to identify a development build.
   `PATH` on Arch Linux. The report includes the Qt version again.
 - The standalone preview initializes KDE translation support on the GUI
   thread, preventing a Qt event filter warning during offscreen rendering.
+- English and Chinese README links now open the correct guides, screenshots
+  and full-size images from branch and directory pages on Forgejo.
 
 ### Upgrading development builds
 
