@@ -172,6 +172,5 @@ the Free Software Foundation, either version 3 or, at your option, any later
 version (`GPL-3.0-or-later`). PanelScope comes without warranty.
 
 This covers the project's code, translations, documentation and
-[original artwork](artwork/README.md). External
-dependencies, including KDE, Qt, Python bindings and GPU drivers, are
-provided separately under their own licenses.
+[original artwork](artwork/README.md). See [Licensing and credits](docs/licensing.md)
+for the wordmark, desktop icons in screenshots and separately installed dependencies.

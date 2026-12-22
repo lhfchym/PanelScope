@@ -3,8 +3,9 @@
 [简体中文](README.zh-CN.md) · [Project overview](../../README.md) · [KDE settings](#kde-settings) · [Standalone preview](#standalone-preview)
 
 The panel and popups show the same simulated workload in light and dark colors.
-The icons follow the desktop theme, shown here with Bluecurve. Select an image
-to open the full-resolution PNG.
+The icons follow the desktop theme, shown here with Bluecurve.
+See [desktop and icon credits](../licensing.md#screenshots).
+Select an image to open the full-resolution PNG.
 
 [![Light panel with all four widgets](en/panel.png)](en/panel.png)
 

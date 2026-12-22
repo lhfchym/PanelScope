@@ -151,5 +151,4 @@ cd PanelScope-0.1.0
 （`GPL-3.0-or-later`）再分发和修改 PanelScope。本软件不提供任何担保。
 
 该许可适用于项目代码、翻译、文档和[原创标识](artwork/README.md)。
-KDE、Qt、Python 绑定和显卡驱动等外部依赖
-由各自的提供方单独分发，沿用各自的许可证。
+字标使用的字体、截图中的桌面图标及单独安装的依赖见[许可证与致谢](docs/licensing.zh-CN.md)。

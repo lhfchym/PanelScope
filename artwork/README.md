@@ -15,9 +15,10 @@ The P is the first letter of the wordmark. Use the full wordmark on its own.
 For icons at 48 px and above, scale the project icon. The smaller drawings
 adjust the outlines and highlights for legibility. The lettering is based on
 IBM Plex Sans Bold and converted to paths. No font files are needed.
+See [font credits and licensing](../docs/licensing.md#wordmark).
 
 图形 P 已经是组合字标的首字母，使用完整字标时无需再加图标。48 像素及以上可直接缩放
 矢量版。较小的尺寸单独调整了描边和高光。字标使用 IBM Plex Sans Bold 字形，已转为
-矢量路径，无需安装字体。
+矢量路径，无需安装字体。详见[字体来源与许可](../docs/licensing.zh-CN.md#字标)。
 
 © 2026 PanelScope contributors · [GPL-3.0-or-later](../LICENSE)

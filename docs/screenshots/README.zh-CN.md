@@ -3,7 +3,7 @@
 [English](README.md) · [项目首页](../../README.zh-CN.md) · [KDE 原生配置](#kde-原生配置) · [独立预览](#独立预览)
 
 浅色和深色面板及弹窗使用同一组模拟数据，方便对照读数。图标跟随桌面主题，这里使用
-Bluecurve。点击图片可查看原尺寸 PNG。
+Bluecurve。详见[桌面与图标来源](../licensing.zh-CN.md#截图)。点击图片可查看原尺寸 PNG。
 
 [![浅色面板上的四个组件](zh-CN/panel.png)](zh-CN/panel.png)
 

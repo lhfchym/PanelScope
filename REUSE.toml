@@ -1,0 +1,24 @@
+version = 1
+
+[[annotations]]
+path = [
+    "*.md",
+    "artwork/README.md",
+    "docs/*.md",
+    "docs/screenshots/*.md",
+    "packaging/legacy_files.json",
+    "packaging/panelscope.service",
+    "tools/wallpaper/metadata.json",
+    "ui/i18n/qmldir",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 PanelScope contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Covers PanelScope's contribution to the screenshots. For the desktop
+# interface and theme icons shown in them, see docs/licensing.md.
+[[annotations]]
+path = ["docs/screenshots/en/*.png", "docs/screenshots/zh-CN/*.png"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 PanelScope contributors (screenshot composition)"
+SPDX-License-Identifier = "GPL-3.0-or-later"

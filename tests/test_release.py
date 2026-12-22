@@ -19,8 +19,8 @@ class SourcePackage(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
         release.git(self.root, "init", "--quiet", "--template=")
-        for name in (*release.SCRIPTS, *release.NOTES, "LICENSE", "stage.py", "packaging/manage.py",
-                     "backend/__init__.py"):
+        for name in (*release.SCRIPTS, *release.NOTES, "LICENSE", release.LICENSE_COPY,
+                     "REUSE.toml", "stage.py", "packaging/manage.py", "backend/__init__.py"):
             dest = self.root / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(release.ROOT / name, dest)
@@ -84,6 +84,18 @@ class SourcePackage(unittest.TestCase):
         script.chmod(0o644)
         self.commit()
         with self.assertRaisesRegex(ValueError, "execute permission"):
+            release.package(self.root)
+
+    def test_missing_or_inconsistent_licensing_metadata(self):
+        copy = self.root / release.LICENSE_COPY
+        copy.write_text("different license")
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "differs from LICENSE"):
+            release.package(self.root)
+        shutil.copyfile(self.root / "LICENSE", copy)
+        (self.root / "REUSE.toml").unlink()
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "Incomplete distribution"):
             release.package(self.root)
 
     def test_rebuild_and_verify_all_downloads(self):

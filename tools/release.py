@@ -17,6 +17,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 NOTES = ("RELEASE-NOTES.md", "RELEASE-NOTES.zh-CN.md")
 SCRIPTS = ("dev.sh", "install.sh", "uninstall.sh")
+LICENSE_COPY = "LICENSES/GPL-3.0-or-later.txt"
 
 
 def git(root, *args):
@@ -40,8 +41,11 @@ def build(root, commit, version):
     name = f"PanelScope-{version}"
     prefix = name + "/"
     files = set(git(root, "ls-tree", "-r", "-z", "--name-only", commit).decode().split("\0")[:-1])
-    if not {*SCRIPTS, *NOTES, "LICENSE", "stage.py", "packaging/manage.py"} <= files:
+    if not {*SCRIPTS, *NOTES, "LICENSE", LICENSE_COPY, "REUSE.toml",
+            "stage.py", "packaging/manage.py"} <= files:
         raise ValueError("Incomplete distribution tree")
+    if git(root, "show", commit + ":LICENSE") != git(root, "show", commit + ":" + LICENSE_COPY):
+        raise ValueError("The REUSE license text differs from LICENSE")
     data = git(root, "-c", "tar.umask=0022", "-c", "core.autocrlf=false",
                "archive", "--format=tar", "--prefix=" + prefix, commit)
     artifacts = {}
