@@ -2,49 +2,74 @@
 
 [English](RELEASE-NOTES.md)
 
-PanelScope 0.1.0 适用于 Linux 和 KDE Plasma 6。GPU、CPU、内存和网络
-四个组件可按需添加，共用一个用户服务。点击面板读数可查看近期趋势和进程排行。
+PanelScope 为 Linux 上的 KDE Plasma 6 提供四个 Bluecurve 风格的资源监控组件。
+可以按需添加，所有组件共用一个本地用户服务。点击面板读数即可查看最长一分钟的
+活动趋势和进程排行。
 
-## 网络流量归属
+## 主要功能
 
-网络弹窗在排行下方单列「未归属流量」。当 KDE 无法确定进程号或进程已退出时，
-这里会显示这部分流量的下载和上传速率。该行不占用进程名额，流量也不会重复计入网卡总量。
+- **CPU 和内存**可选单柱、折线或圆环。展开同名进程组可查看各个 PID，
+  鼠标停在排行上时顺序保持不变。
+- **GPU** 用两条折线显示核心与显存占用，支持分别设置变色告警。
+  驱动提供相应数据时，还可以对比各引擎的负载。
+- **网络**可按下载或上传速率排序，查看协商速率，以及本次开机、今日和本月累计流量。
+  无法对应到具体进程的速率单列为「未归属流量」，不占用进程名额。
+- **Plasma 原生配置**支持单独设置每个组件，也可将配置导出后导入同类组件。
+  支持横向和竖向面板、深浅配色、简体中文和英文。
 
-## 试用 PanelScope
+## 校验和安装
 
-请把源码压缩包、两份发布说明和 `SHA256SUMS` 放在同一个新目录中，依次运行以下命令。
-任何一步检查失败时请先停止。最后一条命令使用模拟数据预览，需要 PyQt6 和 dbus-run-session。
+将以下四个文件放在同一个新目录中，在该目录打开终端。
+
+- `PanelScope-0.1.0.tar.gz`
+- `SHA256SUMS`
+- `RELEASE-NOTES.md`
+- `RELEASE-NOTES.zh-CN.md`
 
 ```sh
-sha256sum --check SHA256SUMS
+sha256sum --strict --check SHA256SUMS &&
 tar -xzf PanelScope-0.1.0.tar.gz
-cd PanelScope-0.1.0
-./dev.sh --version
-./install.sh --check
-./dev.sh preview all --mock --expand
 ```
 
-依赖清单见压缩包内的 `README.zh-CN.md`。如需安装或升级，在 Plasma 桌面中以普通用户
-运行 `./install.sh`。升级时请沿用原账号和 XDG 目录，检查原有的读数布局、告警阈值及流量
-统计是否保留。若安装器报告文件冲突，请先备份本地修改。卸载时先从面板移除组件，再运行
-`./uninstall.sh`，流量历史会保留。
+三项校验全部通过后才会解压。解压成功后，在 Plasma 会话中以普通用户身份运行以下命令。
 
-## 建议测试的功能
+```sh
+cd PanelScope-0.1.0 &&
+./dev.sh --version &&
+./install.sh --check
+```
 
-- 观察入站连接的上下行速率。存在未归属流量时，切换排序并检查该行是否仍在表格底部。
-  所有未归属流量停止后，该行应自动消失。
-- 切换单柱、折线和圆环，试用竖向面板。将鼠标停在排行上展开进程组，检查列表是否保持顺序。
-- 分别测试 GPU 核心与显存告警。切换网卡和本次开机、今日、本月累计流量，重启后检查当日统计。
-- 导出配置并将其导入另一个同类组件，检查导出失败时原有文件是否完好。
+版本应显示 `PanelScope 0.1.0`。首次安装前，服务未运行是正常情况。
+必需依赖包括 systemd 用户会话、Plasma QML 模块、系统 Python 3.9 或更高版本、
+dbus-python、PyGObject 和 GNU gettext。各发行版的补装命令见解压目录中的 `README.zh-CN.md`。
 
-## 已知限制
+必需项检查通过后，运行 `./install.sh`。打开 Plasma 的「添加部件」，搜索 **PanelScope**，
+把需要的组件拖到面板上。
 
-- 开发版曾在 Radeon RX 7800 XT 实机上测试。NVIDIA NVML 和 Intel i915/Xe 仍为实验性支持，
-  仅通过模拟测试。传感器和进程计数器受驱动及权限限制。没有受支持的 GPU 时，其余组件仍可使用。
-- 进程流量需要 KDE 的 `ksgrd_network_helper`。即使只选一张网卡，进程排行仍按整机统计。
-  部分虚拟网卡不提供协商速率。
-- RC1 已在 Kubuntu、Fedora 和 Arch 上完成回归测试，网络修复已在 Kubuntu 和 Arch 上复测。
-  RC2 已在 AMD 实机上完成 12 小时稳定性测试。
+如需先试用，可在安装前运行 `./dev.sh preview all --mock --expand`。
+预览使用模拟数据，另需 PyQt6 和 `dbus-run-session`。
 
-反馈时请附上版本号、压缩包校验值、发行版、Plasma 版本和复现步骤。分享诊断文件前请检查内容。
-普通问题反馈见 `CONTRIBUTING.zh-CN.md`，私下报告安全问题见 `SECURITY.zh-CN.md`。
+## 升级或卸载
+
+- **从 RC1 或 RC2 升级**时，保留面板上的组件。沿用原账号和原 XDG 目录，
+  在新版本源码目录中运行检查和安装脚本。遇到文件冲突时请先备份本地修改。
+  从 RC2 到 0.1.0 的变化仅涉及版本信息和文档。
+- **卸载**时，先从面板移除组件，再在源码目录执行 `./uninstall.sh`。已保存的累计流量会保留。
+
+## 验证范围与已知限制
+
+RC1 已在 Kubuntu 26.04.1 LTS、搭载 KDE 的 Fedora 45 和 Arch Linux 上测试。
+网络修复已在 Kubuntu 和 Arch 上复测。RC2 使用 Radeon RX 7800 XT 实机完成 12 小时离屏测试，
+43,200 次轮询全部成功，采集服务未重启。详见压缩包内的 `docs/compatibility.zh-CN.md`。
+
+- **NVIDIA NVML 和 Intel i915/Xe 为实验性支持**，仅做过模拟测试。
+  传感器和进程计数器受驱动及权限限制。没有受支持的显卡时，CPU、内存和网络组件仍可使用。
+- **进程流量**需要 KDE 的 `ksgrd_network_helper`。即使只选一张网卡，排行和未归属流量
+  仍按整机统计。工具不可用时仍可查看网卡速率和累计流量。部分虚拟网卡不提供协商速率。
+
+## 反馈与许可证
+
+普通问题反馈见压缩包内的 `CONTRIBUTING.zh-CN.md`，私下报告安全问题请参阅
+`SECURITY.zh-CN.md`。分享诊断文件前请先检查内容。
+
+PanelScope 采用 GPL-3.0-or-later 许可证，全文见压缩包内的 `LICENSE`。

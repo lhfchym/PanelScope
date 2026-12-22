@@ -2,63 +2,85 @@
 
 [简体中文](RELEASE-NOTES.zh-CN.md)
 
-PanelScope 0.1.0 runs on Linux with KDE Plasma 6.
-Add any combination of GPU, CPU, memory and network widgets. They share one
-user service. Click a reading to see recent activity and the busiest processes.
+PanelScope brings four Bluecurve-style resource monitors to KDE Plasma 6 on
+Linux. Add just the widgets you need. They share one local user service.
+Click a reading to see up to a minute of activity and the busiest processes.
 
-## Network traffic attribution
+## Highlights
 
-The network popup now shows an **Unattributed** row below the process ranking.
-It includes download and upload rates when KDE cannot identify the PID or a
-process has already exited. The row leaves all ranking slots available for
-named processes and does not add traffic to interface totals a second time.
+- **CPU and memory.** Choose bars, line charts or rings. Expand a process
+  group to see individual PIDs. Hover over the ranking to keep its order.
+- **GPU.** Follow core and memory usage on two lines, set independent color
+  alerts and compare engine activity when the driver provides it.
+- **Network.** Sort by download or upload, check the link speed and switch
+  between traffic totals since boot, today and this month. The **Unattributed**
+  row shows traffic that could not be matched to a process without taking
+  a slot in the ranking.
+- **Plasma settings.** Configure each widget independently. Export its
+  settings to another instance of the same widget. Horizontal and vertical
+  panels, light and dark themes, English and Simplified Chinese are supported.
 
-## Try PanelScope
+## Verify and install
 
-Keep the source archive, both release notes and `SHA256SUMS` together.
-In a fresh directory, run the following commands in order. Stop if any check
-fails. The preview uses simulated data and requires PyQt6 and dbus-run-session.
+Place these four files in a new directory and open a terminal there.
+
+- `PanelScope-0.1.0.tar.gz`
+- `SHA256SUMS`
+- `RELEASE-NOTES.md`
+- `RELEASE-NOTES.zh-CN.md`
 
 ```sh
-sha256sum --check SHA256SUMS
+sha256sum --strict --check SHA256SUMS &&
 tar -xzf PanelScope-0.1.0.tar.gz
-cd PanelScope-0.1.0
-./dev.sh --version
-./install.sh --check
-./dev.sh preview all --mock --expand
 ```
 
-See `README.md` inside the archive for dependencies. To install or upgrade,
-run `./install.sh` as your regular user in Plasma, keeping the same account
-and XDG directories. Reopen the widget settings and check saved readouts,
-alert thresholds and traffic totals. If the installer reports a conflict,
-back up local edits before proceeding. To uninstall, remove the widgets from
-your panel and run `./uninstall.sh`. Traffic history is retained.
+The archive is extracted only if all three checks pass. After successful
+extraction, run these commands as your regular user in a Plasma session.
 
-## What to test
+```sh
+cd PanelScope-0.1.0 &&
+./dev.sh --version &&
+./install.sh --check
+```
 
-- With incoming connections, check that any unattributed traffic stays below
-  the ranked processes when you change the sort order. The row should disappear
-  when there is no more unattributed traffic.
-- Switch between bars, charts and rings, try a vertical panel and expand
-  grouped processes while the pointer holds the ranking order.
-- Compare GPU core and VRAM alerts. Change the network interface and switch
-  between boot, daily and monthly totals. Check that daily totals survive a reboot.
-- Export and import settings on a second widget of the same type. Verify that
-  a failed export leaves existing files intact.
+Expect `PanelScope 0.1.0`. An inactive service is normal before the first
+install. The installer requires a systemd user session, Plasma QML modules,
+system Python 3.9 or later with dbus-python and PyGObject, and GNU gettext.
+See `README.md` in the extracted directory for distribution-specific packages.
 
-## Known limits
+After the required checks pass, run `./install.sh`. Open **Add Widgets** in
+Plasma, search for **PanelScope** and drag the widgets onto your panel.
 
-- Development builds were tested on a Radeon RX 7800 XT. NVIDIA NVML and
-  Intel i915/Xe are experimental and have only simulated coverage. Sensors
-  and per-process counters depend on drivers and permissions. The other
-  widgets work without a supported GPU.
-- Per-process traffic needs KDE's `ksgrd_network_helper`. Rankings cover
-  the whole machine even when a single interface is selected.
-  Some virtual interfaces report no link speed.
-- RC1 was tested on Kubuntu, Fedora and Arch. The network fix was retested
-  on Kubuntu and Arch. RC2 completed a 12-hour test on AMD hardware.
+For an optional preview before installing, run `./dev.sh preview all --mock --expand`.
+This uses simulated data and also needs PyQt6 and `dbus-run-session`.
 
-For feedback, include the version, archive checksum, distribution, Plasma
-version and steps to reproduce. Review diagnostic files before sharing.
-See `CONTRIBUTING.md` for bug reports and `SECURITY.md` for private reports.
+## Upgrade or remove
+
+- **From RC1 or RC2**, keep your widgets on the panel. Run the check and
+  installer from the new source directory using the same account and XDG
+  directories. Back up any local edits if the installer reports a conflict.
+  The change from RC2 to 0.1.0 covers version metadata and documentation.
+- **To uninstall**, remove the widgets from the panel and run `./uninstall.sh`
+  from the source directory. Saved traffic totals are retained.
+
+## Test coverage and known limits
+
+RC1 was tested on Kubuntu 26.04.1 LTS, Fedora 45 with KDE and Arch Linux.
+The network fix was retested on Kubuntu and Arch. RC2 completed 12 hours of
+offscreen testing on a Radeon RX 7800 XT with 43,200 successful polls and no
+collector restarts. See `docs/compatibility.md` in the archive for details.
+
+- **NVIDIA NVML and Intel i915/Xe are experimental.** Tests used simulations.
+  Sensors and process counters depend on drivers and permissions. CPU, memory
+  and network monitoring work without a supported GPU.
+- **Process traffic** requires KDE's `ksgrd_network_helper`. The ranking and
+  unattributed rates cover the whole machine, even when one interface is
+  selected. Interface speeds and totals still work without the helper.
+  Some virtual interfaces have no reported link speed.
+
+## Feedback and license
+
+For help, see `CONTRIBUTING.md` in the archive. Follow `SECURITY.md` for
+private reports. Review diagnostic files before sharing them.
+
+PanelScope is distributed under GPL-3.0-or-later. See `LICENSE` in the archive.
