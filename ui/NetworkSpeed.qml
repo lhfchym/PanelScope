@@ -27,6 +27,23 @@ Item {
     Layout.minimumWidth: vertical ? 0 : implicitWidth
     Layout.maximumWidth: vertical ? Infinity : implicitWidth
     Layout.preferredWidth: implicitWidth
+    FontMetrics { id: smallest; font.pixelSize: 7 }
+    function verticalRate(value) {
+        if (!Number.isFinite(value)) return "—"
+        // Prefer the requested unit. Drop decimal places before switching
+        // to a larger, explicitly labelled unit on narrow panels.
+        for (let precision = digits; precision >= 0; --precision) {
+            const parts = Rank.rate(value, rateUnit, precision).split(" ")
+            if (parts.every(s => smallest.advanceWidth(s) <= width - 1))
+                return parts.join("\n")
+        }
+        if (rateUnit === 3 && value >= 125000000) {
+            const tera = value >= 125000000000
+            return (value / (tera ? 125000000000 : 125000000)).toFixed(0)
+                + (tera ? "\nTbit/s" : "\nGbit/s")
+        }
+        return Rank.rate(value, 0, 0).replace(" ", "\n")
+    }
     Repeater {
         model: 2
         Text {
@@ -38,14 +55,15 @@ Item {
             y: speeds.stacked ? index * height : 0
             text: {
                 const arrow = up ? "↑" : "↓"
-                const rate = Rank.rate(up ? speeds.sample.up : speeds.sample.down, speeds.rateUnit, speeds.digits)
-                return speeds.vertical ? arrow+"\n"+rate.replace(" ", "\n") : arrow+"  "+rate
+                const value = up ? speeds.sample.up : speeds.sample.down
+                return speeds.vertical ? arrow+"\n"+speeds.verticalRate(value)
+                                       : arrow+"  "+Rank.rate(value, speeds.rateUnit, speeds.digits)
             }
             clip: true
             color: speeds.foreground
             font.pixelSize: speeds.stacked ? 12 : 20
             fontSizeMode: Text.Fit
-            minimumPixelSize: speeds.vertical ? 7 : 9
+            minimumPixelSize: speeds.vertical ? smallest.font.pixelSize : 9
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
             MouseArea {

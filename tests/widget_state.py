@@ -80,6 +80,27 @@ def ranking(engine):
     print("Sparse and newly online CPU labels passed")
 
 
+def vertical_rates(engine):
+    component = load(engine, "ui/NetworkSpeed.qml")
+    speeds = component.createWithInitialProperties({"vertical": True})
+    for width in (24, 30, 46):
+        speeds.setWidth(width)
+        for unit in range(4):
+            speeds.setProperty("rateUnit", unit)
+            for precision in range(3):
+                speeds.setProperty("digits", precision)
+                for value in (1, 110000000, 1250000000, 125000000000):
+                    speeds.setProperty("sample", {"down": value, "up": value})
+                    QGuiApplication.processEvents()
+                    labels = [item for item in speeds.childItems() if item.property("text")]
+                    assert len(labels) == 2
+                    for label in labels:
+                        text = label.property("text")
+                        assert text.endswith("/s") and text.count("\n") == 2, text
+                        assert label.property("contentWidth") <= width, (width, text, label.property("contentWidth"))
+    print("Vertical rates fit at 24, 30 and 46 pixels in all units and precisions")
+
+
 def popup_height(engine):
     window = QQuickWindow()
     window.resize(500, 768)
@@ -115,3 +136,4 @@ if __name__ == "__main__":
     thresholds(engine)
     ranking(engine)
     popup_height(engine)
+    vertical_rates(engine)
