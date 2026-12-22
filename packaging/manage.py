@@ -66,7 +66,7 @@ def safe_parents(path):
                 require(not parent.is_symlink(), parent)
 
 
-def legacy_inventory(install):
+def legacy_inventory(install, repair=False):
     # Empty markers predate per-install inventories. Only adopt recognized
     # files, never infer ownership from the contents of a user's directory.
     # Digests are from the open-source history d9de1bb..748bf85 inclusive,
@@ -101,9 +101,11 @@ def legacy_inventory(install):
             marker = folder/".panelscope"
             require(marker.is_file(), marker)
             adopt(marker, [sha256(b"").hexdigest()])
-    if not install and not any(folder/".panelscope" in owned for folder in APPLETS):
+    if not any(folder/".panelscope" in owned for folder in APPLETS) and (
+            not install or ((LIB/"monitor.py").exists() and not repair)):
         raise SystemExit("Cannot verify legacy widgets. Use the original XDG_DATA_HOME "
-                         "or repair an interrupted installation there before uninstalling.")
+                         "and XDG_CONFIG_HOME. Only for an interrupted legacy installation "
+                         "there, run ./install.sh --repair-legacy.")
     for key, hashes in known.items():
         if key.startswith("lib/"):
             adopt(LIB/key[4:], hashes)
@@ -136,7 +138,7 @@ def recorded_files(entries):
     return files
 
 
-def inventory(install):
+def inventory(install, repair=False):
     require(all(p.is_absolute() for p in (LIB, CONFIG, DATA)), "XDG paths")
     for p in [LIB, *APPLETS, MARKER, UNIT, CATALOG]:
         require(not p.is_symlink(), p)
@@ -156,7 +158,7 @@ def inventory(install):
             # A retry after removing the unit must never disable a replacement.
             owned.pop(UNIT, None)
     else:
-        owned = legacy_inventory(install)
+        owned = legacy_inventory(install, repair)
     for path in owned.keys() | pending.keys():
         require(".." not in path.parts and path != MARKER and
                 (path in (UNIT, CATALOG) or any(folder in path.parents for folder in [LIB, *APPLETS])), path)
@@ -282,10 +284,10 @@ def uninstall(owned):
 
 if __name__ == "__main__":
     try:
-        if sys.argv[1:] not in (["install"], ["uninstall"]):
+        if sys.argv[1:] not in (["install"], ["uninstall"], ["install", "--repair-legacy"]):
             raise SystemExit("Expected install or uninstall")
         installing = sys.argv[1] == "install"
-        owned = inventory(installing)
+        owned = inventory(installing, repair=len(sys.argv) == 3)
         (install if installing else uninstall)(owned)
     except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"PanelScope {sys.argv[1]} failed: {exc}") from exc

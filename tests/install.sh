@@ -116,6 +116,8 @@ if XDG_CONFIG_HOME="$HOME/.config" ./uninstall.sh; then exit 1; fi
 if XDG_CONFIG_HOME="$tmp/empty" FRAGMENT="$unit" ./uninstall.sh; then exit 1; fi
 if XDG_CONFIG_HOME="$tmp/empty" ./uninstall.sh; then exit 1; fi
 if XDG_DATA_HOME="$tmp/empty-data" ./uninstall.sh; then exit 1; fi
+if XDG_DATA_HOME="$tmp/empty-data" ./install.sh; then exit 1; fi
+test ! -s "$HOME/.local/lib/panelscope/.panelscope"
 test -s "$unit"
 test -s "$catalog"
 test -s "$base/org.panelscope.cpu/metadata.json"
@@ -145,7 +147,9 @@ mkdir -p "$HOME/.local/lib/panelscope"
 touch "$HOME/.local/lib/panelscope/.panelscope"
 cp packaging/panelscope.service "$unit"
 ln -s "$unit" "$(dirname "$unit")/graphical-session.target.wants/panelscope.service"
-./install.sh
+cp monitor.py "$HOME/.local/lib/panelscope/"
+if ./install.sh; then exit 1; fi
+./install.sh --repair-legacy
 extra="$HOME/.local/lib/panelscope/__pycache__/monitor.backup.pyc"
 mkdir -p "$(dirname "$extra")"
 echo keep >"$extra"

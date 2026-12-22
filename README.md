@@ -123,6 +123,8 @@ shows cached entries, save your work before signing out and back in.
 **Update or remove.** Run `./install.sh` again to update. To uninstall, remove
 the widgets from the panel and run `./uninstall.sh`. Saved traffic totals are
 retained. Keep the original XDG directories for both operations.
+If a legacy installation stopped after copying the backend but before adding any widgets,
+confirm the original XDG paths and run `./install.sh --repair-legacy` there.
 See [updates and file conflicts](docs/guide.md#updates-and-file-conflicts).
 
 ## Hardware support
