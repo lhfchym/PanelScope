@@ -49,6 +49,16 @@ disturbing a running development desktop.
 For service diagnostics use `journalctl --user -u panelscope.service`.
 See the [contributing guide](../CONTRIBUTING.md) for tests by area.
 
+## Build a release candidate
+
+Set the product version, update both release notes and changelogs, and commit
+the changes. Run `./dev.sh package` in the clean Git checkout. The command
+prints the output directory under `build/release/<version>/<commit>/`.
+It packages the files tracked at HEAD under a single versioned directory
+and copies both release notes from the archive. Untracked files stay local.
+If an existing output differs, inspect it before rebuilding. Packaging is
+local and creates no tag.
+
 ## Nested KDE test desktop
 
 On Wayland, open a separate KWin window with a Plasma desktop, a top panel

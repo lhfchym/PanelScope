@@ -44,6 +44,14 @@ Qt 界面测试需要 Qt 6 Quick 和 Test 开发包、pkg-config 和 g++。加�
 服务日志可通过
 `journalctl --user -u panelscope.service` 查看。各项改动对应的测试见[贡献指南](../CONTRIBUTING.zh-CN.md)。
 
+## 制作候选版
+
+设置项目版本并更新中英文发布说明和更新记录，提交改动后在干净的 Git 仓库中运行
+`./dev.sh package`。命令会输出产物目录 `build/release/<版本号>/<提交号>/`。
+源码包只包含当前提交中受 Git 管理的文件，解压后位于带版本号的同一目录下。
+两份发布说明直接取自源码包。已有产物与新产物不一致时，脚本会停止，请先检查差异。
+打包仅在本地进行，不会创建标签。
+
 ## 独立 KDE 测试桌面
 
 在 Wayland 桌面中打开一个嵌套的 KDE 窗口。使用真实的 KWin、Plasma 面板和
