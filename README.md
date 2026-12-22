@@ -62,6 +62,7 @@ GPU core and VRAM, or [export settings](docs/guide.md#settings-management) for a
 Try all four widgets from the repository root without installing them or
 restarting Plasma. The preview needs the [runtime libraries](#install-for-the-current-user)
 plus PyQt6 with QtQuick and QtQml, and `dbus-run-session`.
+See [packages by distribution](#packages-by-distribution) if a module or command is missing.
 
 ```sh
 ./dev.sh preview all --mock --expand
@@ -88,6 +89,23 @@ stop the installer.
 ```sh
 ./install.sh --check
 ```
+
+### Packages by distribution
+
+These commands cover the gaps we found on three Plasma 6 desktops. Use the
+row for your system if the check reports the listed items. Other installations
+may have a different set of packages. Skip the last column for normal panel use.
+
+| Desktop | Missing in our test | Install missing dependencies | Optional standalone preview |
+| --- | --- | --- | --- |
+| Kubuntu 26.04.1 LTS | `msgfmt`, `org.kde.ki18n` | `sudo apt install gettext qml6-module-org-kde-ki18n` | `sudo apt install python3-pyqt6.qtquick dbus-daemon` |
+| Fedora 45 with `@kde-desktop` | `msgfmt` | `sudo dnf install gettext` | `sudo dnf install python3-pyqt6 dbus-daemon` |
+| Arch Linux with `plasma-meta` | Python `dbus` | `sudo pacman -S --needed python-dbus` | `sudo pacman -S --needed python-pyqt6 dbus` |
+
+Run `./install.sh --check` again in a terminal in your Plasma session.
+Use `sudo` only for the package manager. Run both PanelScope scripts as your own user.
+
+### Install the widgets
 
 Once the required checks pass, install the four widgets and start the shared
 `panelscope.service` user service.

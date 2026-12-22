@@ -58,6 +58,7 @@
 
 在仓库根目录运行以下命令，即可试用四个组件，无需安装组件或重启 Plasma。
 除[运行依赖](#安装与卸载)外，预览还需要 PyQt6 的 QtQuick、QtQml 模块和 `dbus-run-session`。
+如果缺少模块或命令，可查阅[各发行版的依赖安装命令](#各发行版的依赖安装命令)。
 
 ```sh
 ./dev.sh preview all --mock --expand
@@ -81,6 +82,22 @@
 ```sh
 ./install.sh --check
 ```
+
+### 各发行版的依赖安装命令
+
+下表列出三个 Plasma 6 测试环境实际缺少的依赖。各安装方式的预装包可能不同，
+请按照检查结果选择对应命令。只使用面板组件时可以跳过最后一列。
+
+| 桌面环境 | 实测缺项 | 补装运行依赖 | 独立预览可选依赖 |
+| --- | --- | --- | --- |
+| Kubuntu 26.04.1 LTS | `msgfmt`、`org.kde.ki18n` | `sudo apt install gettext qml6-module-org-kde-ki18n` | `sudo apt install python3-pyqt6.qtquick dbus-daemon` |
+| Fedora 45 搭配 `@kde-desktop` | `msgfmt` | `sudo dnf install gettext` | `sudo dnf install python3-pyqt6 dbus-daemon` |
+| Arch Linux 搭配 `plasma-meta` | Python 的 `dbus` 模块 | `sudo pacman -S --needed python-dbus` | `sudo pacman -S --needed python-pyqt6 dbus` |
+
+补装后，在 Plasma 桌面的终端里再次运行 `./install.sh --check`。
+只有系统包管理器需要 `sudo`，PanelScope 的安装和卸载脚本都请使用普通用户账号运行。
+
+### 安装组件
 
 必需项检查通过后，运行安装脚本。它会为当前用户安装四个组件，启用并启动采集服务 `panelscope.service`。
 
