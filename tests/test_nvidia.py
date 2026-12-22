@@ -19,6 +19,7 @@ class Binding:
     NVML_ERROR_FUNCTION_NOT_FOUND = 13
     NVML_ERROR_GPU_IS_LOST = 15
     NVML_ERROR_NO_PERMISSION = 4
+    NVML_ERROR_NOT_FOUND = 6
     NVML_TEMPERATURE_GPU = 0
     NVML_CLOCK_GRAPHICS = 0
     NVML_CLOCK_MEM = 2
@@ -49,6 +50,28 @@ class Binding:
 
 
 class Nvidia(unittest.TestCase):
+    @patch("backend.gpu_backends.nvidia.time.time_ns", return_value=10_000_000_000)
+    def test_process_access_loss_partial_support_and_recovery(self, clock):
+        def detail():
+            return self.pool.snapshot("gpu", str)
+
+        self.assertTrue(detail()["rows"])
+        saved = self.api.values.copy()
+        self.api.values.update(ProcessUtilization=Error(4))
+        self.assertEqual(detail()["rows"][0], ("7", 7, None, 120))
+        self.api.values.update(GraphicsRunningProcesses=Error(4), ComputeRunningProcesses=Error(4))
+        denied = detail()
+        self.assertEqual((denied["issue"], denied["rows"], denied["usage"]), ("gpu-permission", [], 35))
+        self.assertFalse(denied["ready"])
+        self.api.values.update(GraphicsRunningProcesses=[], ComputeRunningProcesses=[],
+                               ProcessUtilization=Error(6))
+        self.assertEqual(detail()["rows"], [])
+        self.assertTrue(detail()["ready"])
+        self.api.values.update(saved)
+        self.assertEqual(detail()["rows"][0], ("7", 7, 50, 120))
+        self.api.values["ProcessUtilization"] = Error(6)
+        self.assertEqual(detail()["rows"][0][2], 50)
+
     def setUp(self):
         self.api = Binding()
         self.pool = GPUDevices.discover([("nvidia", lambda: nvidia.detect(self.api))])

@@ -101,6 +101,11 @@ class Nvidia:
             if field.endswith("RunningProcesses"):
                 return self.query(field+"_v2", *args)
         except self.nv.NVMLError as exc:
+            if field.startswith(("GraphicsRunningProcesses", "ComputeRunningProcesses", "ProcessUtilization")):
+                if exc.value == self.nv.NVML_ERROR_NO_PERMISSION:
+                    raise PermissionError("NVML process counters denied") from exc
+                if field == "ProcessUtilization" and exc.value == self.nv.NVML_ERROR_NOT_FOUND:
+                    return ()  # No samples newer than the requested timestamp.
             if exc.value == self.nv.NVML_ERROR_FUNCTION_NOT_FOUND and field.endswith("RunningProcesses"):
                 return self.query(field+"_v2", *args)
             if exc.value == self.nv.NVML_ERROR_GPU_IS_LOST:
@@ -137,10 +142,27 @@ class Nvidia:
         return self.sensors
 
     def processes(self, process_name):
+        denied = False
+        available = False
+
+        def query(field, *args):
+            nonlocal denied, available
+            try:
+                result = self.query(field, *args)
+            except PermissionError:
+                denied = True
+                if field == "ProcessUtilization":
+                    self.recent.clear()
+                    self.last_seen = 0
+                return ()
+            if result is not None:
+                available = True
+            return result or ()
+
         # A CUDA application may also own a graphics context.
         resident = {}
         for field in ("GraphicsRunningProcesses", "ComputeRunningProcesses"):
-            for proc in self.query(field) or ():
+            for proc in query(field):
                 size = number(proc.usedGpuMemory)
                 if proc.pid not in resident or (size is not None and size > (resident[proc.pid] or 0)):
                     resident[proc.pid] = size
@@ -150,7 +172,7 @@ class Nvidia:
         since = max(self.last_seen, cutoff) if self.last_seen <= now else cutoff
         self.recent = {pid: pair for pid, pair in self.recent.items() if cutoff <= pair[0] <= now}
         self.last_seen = since
-        for row in self.query("ProcessUtilization", since) or ():
+        for row in query("ProcessUtilization", since):
             if row.timeStamp <= max(since, self.recent.get(row.pid, (0,))[0]):
                 continue
             # memUtil is bandwidth utilization, not allocated VRAM.
@@ -159,6 +181,10 @@ class Nvidia:
             self.recent[row.pid] = (row.timeStamp, busy)
             self.last_seen = max(self.last_seen, row.timeStamp)
 
+        if denied and not available:
+            self.recent.clear()
+            self.last_seen = 0
+            raise PermissionError("No accessible NVML process counters")
         rows = []
         for pid in sorted(resident.keys() | self.recent.keys()):
             busy = self.recent.get(pid, (None, None))[1]
