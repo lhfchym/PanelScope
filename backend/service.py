@@ -66,13 +66,13 @@ class Monitor(dbus.service.Object):
             return GLib.SOURCE_CONTINUE
         self.replies.clear()
         try:
-            if fast and not self.failures:
+            if fast:
                 self.collector.subtick()
             else:
                 self.collector.tick()
         except Exception:
-            # GLib removes a timer whose Python callback throws. Retry a full
-            # sample, then let the supervisor restart a persistently bad source.
+            # GLib removes a timer whose Python callback throws. Preserve the
+            # full/subtick phase on retry so history never includes a half bin.
             logging.exception("PanelScope sampling failed")
             self.failures += 1
             if self.failures >= 3 and self.stop:

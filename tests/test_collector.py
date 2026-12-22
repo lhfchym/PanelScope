@@ -9,10 +9,40 @@ import unittest
 from unittest.mock import patch
 
 from backend.collector import Collector
+from backend.service import Monitor
 from backend.gpu_backends import GPUManager
 
 
 class Snapshots(unittest.TestCase):
+    def test_missed_full_tick_does_not_publish_a_half_second_spike(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"eth0/device").mkdir(parents=True)
+            cpu = [{"cpu": pair} for pair in ((0,0), (10,5), (15,10), (20,10), (25,15), (30,15))]
+            with (patch("backend.network.Traffic", return_value=Traffic(root/"traffic.json")),
+                  patch("backend.network.SYS", root),
+                  patch("backend.network.interfaces", side_effect=[{"eth0":[n,0]} for n in (0,0,1024,2048)]),
+                  patch("backend.system.cpu_times", side_effect=cpu),
+                  patch("backend.collector.time.monotonic", return_value=100) as clock,
+                  patch("dbus.service.Object.__init__", return_value=None)):
+                source = Collector(gpu=GPUManager(None))
+                monitor = Monitor(None, source)
+                monitor.fast_until = 103
+                monitor.tick()
+                clock.return_value += .5
+                monitor.tick()
+                clock.return_value += .5
+                with patch("backend.system.mem_info", side_effect=KeyError()), self.assertLogs(level="ERROR"):
+                    monitor.tick()
+                clock.return_value += .5
+                monitor.tick()
+                self.assertEqual(len(source.history), 1)
+                clock.return_value += .5
+                monitor.tick()
+                self.assertEqual(len(source.history), 2)
+                self.assertEqual((source.history[-1][0], source.history[-1][2]), (50, 1024))
+                source.close()
+
     def test_failed_proc_read_preserves_sampling_baselines(self):
         with (patch("backend.collector.Network"), patch("backend.collector.time.monotonic") as clock,
               patch("backend.system.cpu_times", side_effect=[{"cpu": (0,0)}, {"cpu": (10,5)},
