@@ -45,8 +45,12 @@ class GPUManager:
             return
         if reset:
             self.reset()
+        interval_sample = getattr(self.backend, "sample_interval", None)
         try:
-            reading = self.backend.sample()
+            if interval_sample:
+                reading, history_usage = interval_sample(intermediate)
+            else:
+                reading = self.backend.sample()
         except OSError:
             reading = None
         if reading is None or (reading.usage is not None and
@@ -59,13 +63,20 @@ class GPUManager:
         if reading.usage is None:
             self.history.clear()
             return
-        point = [reading.usage]
+        if interval_sample:
+            # Asynchronous counters may finish a whole interval on a subtick.
+            if history_usage is None:
+                return
+        else:
+            if intermediate and self.history:
+                return
+            history_usage = reading.usage
+        point = [history_usage]
         if reading.total and reading.total > 0 and reading.used is not None:
             point.append(round(min(100, max(0, reading.used * 100 / reading.total)), 2))
         if self.history and len(point) != len(self.history[-1]):
             self.history.clear()
-        if not intermediate or not self.history:
-            self.history.append(point)
+        self.history.append(point)
 
     def _data(self, length):
         sample = self.current

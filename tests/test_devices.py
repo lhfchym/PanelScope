@@ -4,12 +4,12 @@
 from unittest.mock import Mock
 import unittest
 from backend.gpu_backends import GPUDevices
-from backend.gpu_backends.api import Discovery, Sample
+from backend.gpu_backends.api import Backend, Discovery, Sample
 
 
 class Inventory(unittest.TestCase):
     def test_mixed_devices_and_failure_isolation(self):
-        cards = [Mock(pci="0000:0%d:00.0" % i, driver="test") for i in range(2)]
+        cards = [Mock(spec=Backend, pci="0000:0%d:00.0" % i, driver="test") for i in range(2)]
         for i, card in enumerate(cards):
             card.sample.return_value = Sample(str(i), 30+i)
         cleanup = Mock()

@@ -159,6 +159,8 @@ class Intel:
         self.active_until = self.scanned = self.last = 0
         self.handles = None
         self.previous = {}
+        self.history_clients = {}
+        self.history_stamp = 0
         self.readings = estimate({}, {}, 0)
 
     def activate(self):
@@ -168,31 +170,44 @@ class Intel:
         self.active_until = now + ACTIVE_NS
         self.schedule(now)
 
-    def schedule(self, now):
+    def schedule(self, now, intermediate=False):
         if self.pending is None and now - self.last >= 400_000_000:
             if self.handles is None or now - self.scanned >= SCAN_NS:
                 self.handles, self.scanned = None, now
+            self.pending_full = not intermediate
             self.pending = self.worker.submit(collect, self.devices, self.pci, self.driver, self.handles)
 
     def sample(self):
+        return self.sample_interval(False)[0]
+
+    def sample_interval(self, intermediate):
+        """Keep a full-tick baseline independent of the last live reading."""
         if self.device.resolve().name != self.pci or not (self.device/"driver").exists():
-            return None
+            return None, None
         now = time.monotonic_ns()
+        history_usage = None
         if self.active_until and now > self.active_until:
             self.reset()
         if self.pending and self.pending.done():
             job, self.pending = self.pending, None
             stamp, self.handles, current = job.result()
             self.readings = estimate(current, self.previous, stamp - self.last)
+            if self.pending_full:
+                if self.history_stamp == self.last:
+                    history_usage = self.readings[0]
+                else:
+                    history_usage = estimate(current, self.history_clients, stamp - self.history_stamp)[0]
+                self.history_clients, self.history_stamp = current, stamp
             self.previous, self.last = current, stamp
         if self.active_until:
-            self.schedule(now)
+            self.schedule(now, intermediate)
         if self.last and now - self.last >= SCAN_NS:
             self.readings = estimate({}, {}, 0)
         usage, used, shared, _, _ = self.readings
-        return Sample(self.name, usage, used=used, shared=shared, estimated=True,
-                      temp=number(self.hw/"temp1_input", 1000),
-                      watts=number(self.hw/"power1_average", 1_000_000))
+        sample = Sample(self.name, usage, used=used, shared=shared, estimated=True,
+                        temp=number(self.hw/"temp1_input", 1000),
+                        watts=number(self.hw/"power1_average", 1_000_000))
+        return sample, history_usage
 
     def panel_sensors(self):
         return PanelSensors(fan=number(self.hw/"fan1_input"), core_mhz=number(self.freq))

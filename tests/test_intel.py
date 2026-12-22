@@ -90,6 +90,36 @@ drm-resident-vram1: 3 KiB""")
 
 
 class IntelDevices(unittest.TestCase):
+    def test_alternating_load_uses_whole_intervals_across_refresh_changes(self):
+        for driver in ("i915", "xe"):
+            for phase in (0, 1):
+                with self.subTest(driver=driver, phase=phase), tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder)/"card1"
+                    (path/"device/driver").mkdir(parents=True)
+                    card = intel.Intel(path, driver)
+                    pool = GPUDevices.discover([("intel", lambda: intel.Discovery([card]))])
+                    with (patch.object(intel.time, "monotonic_ns") as clock,
+                          patch.object(intel, "find_handles", return_value=[(4, "5")]),
+                          patch.object(intel, "read") as info):
+                        try:
+                            live = []
+                            for i in (0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12):
+                                clock.return_value = 10*SECOND + i*SECOND//2
+                                ns = (i+phase)//2 * (SECOND//2)
+                                field = (f"drm-engine-render: {ns} ns" if driver == "i915" else
+                                         f"drm-cycles-rcs: {ns}\ndrm-total-cycles-rcs: {clock.return_value}")
+                                info.return_value = raw(driver, 1, field).replace(PCI, card.pci)
+                                pool.tick(intermediate=bool(i%2))
+                                data = pool.snapshot("gpuSummary", str)
+                                live.append(data["usage"])
+                                card.pending.result(timeout=2)
+                            self.assertEqual(data["history"], [[50]]*5)
+                            self.assertTrue({0, 50, 100}.issubset(live))
+                            pool.tick(reset=True)
+                            self.assertEqual(pool.snapshot("gpuSummary", str)["history"], [])
+                        finally:
+                            card.close()
+
     def test_demand_sampling_cache_and_timeout(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
