@@ -146,11 +146,14 @@ class AMDGPU:
         elapsed = now - self.last if self.last is not None else 0
         previous = self.past if 0 < elapsed < SCAN_NS else {}
         data, totals = calculate(current, previous, elapsed, self.unified)
+        # A missing client counter makes the PID total unknown, but a
+        # positive allocation on any other client still makes it visible.
+        resident = {pid for pid, size, _ in current.values() if size}
         self.last, self.past = now, current
         rows = []
         for pid, busy, mem in data:
             name = process_name(pid)
-            if name and (busy or mem):
+            if name and (busy or pid in resident):
                 rows.append((name, pid, busy, mem))
         # A completed empty scan needs no per-client delta to be meaningful.
         has_delta = bool(previous.keys() & current.keys())

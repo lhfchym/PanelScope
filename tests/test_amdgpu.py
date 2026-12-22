@@ -180,6 +180,17 @@ class Device(unittest.TestCase):
                 self.assertEqual(details.ready, ready)
                 self.assertEqual(details.rows, [] if ns is None else [("2", 2, 10 if ns else None, 12)])
 
+    def test_idle_process_with_partly_unknown_residency_remains_visible(self):
+        backend = amdgpu.probe(self.root, self.ids)
+        with (patch.object(amdgpu, "find_handles", return_value=[]),
+              patch.object(amdgpu, "collect_clients") as clients,
+              patch.object(amdgpu.time, "monotonic_ns") as clock):
+            for i, (ns, expected) in enumerate(((0, None), (0, 0), (200, 20), (200, 0))):
+                clock.return_value = (i+1)*10**9
+                clients.return_value = {"a": (22, None, {"gfx": ns*10**6}),
+                                        "b": (22, 256*1024**2, {"gfx": 0})}
+                self.assertEqual(backend.details(str).rows, [("22", 22, expected, None)])
+
     def test_new_process_has_no_rate_until_two_samples(self):
         backend = amdgpu.probe(self.root, self.ids)
         with (patch.object(amdgpu, "find_handles", return_value=[]),
