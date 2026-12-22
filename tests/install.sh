@@ -185,10 +185,11 @@ test -s "$other"
 
 # Canonical and parent-relative spellings must share a safe inventory.
 mkdir "$tmp/aux"
-XDG_DATA_HOME="$tmp/aux/../data" XDG_CONFIG_HOME="$tmp/aux/../config" ./install.sh
+ln -s "$tmp/data" "$tmp/alias"
+XDG_DATA_HOME="$tmp/aux/../alias" XDG_CONFIG_HOME="$tmp/aux/../config" ./install.sh
 marker="$HOME/.local/lib/panelscope/.panelscope"
 if grep -Fq '/../' "$marker"; then exit 1; fi
-./install.sh
+XDG_DATA_HOME="$tmp/alias" ./install.sh
 # Simulate an old inventory that stored raw paths along with resolved roots.
 python3 - "$marker" "$tmp" <<'PY'
 from pathlib import Path
@@ -209,6 +210,14 @@ cp "$tmp/legacy-paths" "$marker"
 XDG_DATA_HOME="$tmp/aux/../data" ./uninstall.sh
 test ! -e "$marker"
 test ! -e "$unit"
+
+# Staging must read the installed schema through the same canonical root.
+mkdir -p "$base/org.panelscope.cpu"
+touch "$base/org.panelscope.cpu/.panelscope"
+python3 stage.py "$tmp/missing/../data/plasma/plasmoids"
+grep -q '<default>-1</default>' build/stage/plasma/plasmoids/org.panelscope.cpu/contents/config/main.xml
+rm "$base/org.panelscope.cpu/.panelscope"
+rmdir "$base/org.panelscope.cpu"
 
 if [[ $EUID != 0 ]]; then
     ./install.sh

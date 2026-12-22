@@ -150,4 +150,4 @@ def prepare(dest=DEST, installed=None):
 
 
 if __name__ == "__main__":
-    prepare(installed=Path(sys.argv[1]) if len(sys.argv)>1 else None)
+    prepare(installed=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None)

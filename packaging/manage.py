@@ -11,10 +11,11 @@ import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 
+
 def installation_root(path):
     # Resolve parent components in the user-supplied root only. Never follow
     # symlinks in the managed part of a file path to establish ownership.
-    return path.resolve() if path.is_absolute() and ".." in path.parts else path
+    return path.resolve() if path.is_absolute() else path
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -119,14 +120,14 @@ def recorded_files(entries):
     files = {}
     for key, value in entries.items():
         path = Path(key)
-        if ".." in path.parts:
+        if path not in (UNIT, CATALOG) and not any(p in path.parents for p in [LIB, *APPLETS]):
             # Older manifests stored the raw XDG prefix despite recording
             # canonical roots. Only rebase a prefix matching the original root.
             require(path.is_absolute(), path)
             for parent in path.parents:
-                if ".." not in parent.parts:
-                    break
                 suffix = path.relative_to(parent)
+                if ".." in suffix.parts:
+                    break
                 if suffix.parts[0] not in ("plasma", "locale", "systemd", ".local"):
                     continue
                 root = {"systemd": CONFIG, ".local": HOME}.get(suffix.parts[0], DATA)
