@@ -13,9 +13,12 @@ def parse_client(raw, pci, region="vram"):
     if (values.get("driver") != "amdgpu" or values.get("pdev") != pci
             or not values.get("client-id")):
         return None
-    resident = values.get("resident-"+region, values.get("memory-"+region, "0")).split()
+    resident = values.get("resident-"+region, values.get("memory-"+region))
+    vram = None
     try:
-        vram = int(resident[0]) * {"KiB": 1024, "MiB": 1048576}.get(resident[-1], 1)
+        if resident is not None:
+            parts = resident.split()
+            vram = int(parts[0]) * {"KiB": 1024, "MiB": 1048576}.get(parts[-1], 1)
         counters = {k[7:]: int(v.split()[0]) for k, v in values.items()
                     if k.startswith("engine-") and v.endswith(" ns")}
     except (ValueError, IndexError):
@@ -39,7 +42,7 @@ def calculate(current, previous, elapsed_ns, unified):
     totals = defaultdict(int)
     for cid, (pid, vram, counters) in current.items():
         proc = by_pid[pid]
-        proc[0] += vram
+        proc[0] = None if vram is None or proc[0] is None else proc[0] + vram
         if cid not in previous or previous[cid][0] != pid or elapsed_ns <= 0:
             continue
         before = previous[cid][2]

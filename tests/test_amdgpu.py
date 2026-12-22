@@ -33,6 +33,18 @@ class Clients(unittest.TestCase):
         self.assertEqual(len(snap),1)
         self.assertEqual(snap["11"][0],55)
 
+    def test_missing_allocation_is_not_a_zero_or_partial_sum(self):
+        raw = "\n".join(line for line in SAMPLE.splitlines() if "vram" not in line)
+        for region in ("vram", "gtt"):
+            cid, size, counters = parse_client(raw, PCI, region)
+            self.assertIsNone(size)
+            self.assertEqual(parse_client(raw+f"\ndrm-memory-{region}: 0 KiB", PCI, region)[1], 0)
+            current = {cid: (20, size, counters)}
+            before = {cid: (20, None, {"gfx": 0})}
+            for data in (current, dict(current, second=(20, 123, {})),
+                         {"second": (20, 123, {}), **current}):
+                self.assertEqual(calculate(data, before, 10**9, False)[0], [(20, 5, None)])
+
     def test_unified(self):
         cid,vram,engines=parse_client(SAMPLE,PCI)
         snap={cid:(22,vram,engines)}

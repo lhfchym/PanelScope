@@ -22,6 +22,7 @@ const gpu = [["A",1,73,20],["A",2,43,15],["B",3,27,180]]
 assert.equal(rank(gpu,false,[],"",true)[0].a,100)
 assert.equal(rank(gpu,true,[],"",true)[0].name,"B")
 assert.equal(rank(gpu,true,[],"A",true)[1].b,35)
+assert.equal(rank([["A",1,20,null],["A",2,10,120]],false,[],"",true)[0].b,null)
 assert.equal(rank(rows,false,[],"",false,10).length,6)
 const flat=rank(rows,false,[],"",false,15,false)
 assert.equal(flat.length,7)
