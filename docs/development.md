@@ -49,7 +49,7 @@ disturbing a running development desktop.
 For service diagnostics use `journalctl --user -u panelscope.service`.
 See the [contributing guide](../CONTRIBUTING.md) for tests by area.
 
-## Build a release candidate
+## Build a release or release candidate
 
 Set the product version, update both release notes and changelogs, and commit
 the changes. Run `./dev.sh package` in the clean Git checkout. The command

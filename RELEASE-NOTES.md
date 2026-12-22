@@ -1,19 +1,19 @@
-# PanelScope 0.1.0-rc.2
+# PanelScope 0.1.0
 
 [简体中文](RELEASE-NOTES.zh-CN.md)
 
-This second release candidate is for testing on Linux with KDE Plasma 6.
+PanelScope 0.1.0 runs on Linux with KDE Plasma 6.
 Add any combination of GPU, CPU, memory and network widgets. They share one
 user service. Click a reading to see recent activity and the busiest processes.
 
-## Changes in RC2
+## Network traffic attribution
 
 The network popup now shows an **Unattributed** row below the process ranking.
 It includes download and upload rates when KDE cannot identify the PID or a
 process has already exited. The row leaves all ranking slots available for
 named processes and does not add traffic to interface totals a second time.
 
-## Try the candidate
+## Try PanelScope
 
 Keep the source archive, both release notes and `SHA256SUMS` together.
 In a fresh directory, run the following commands in order. Stop if any check
@@ -21,8 +21,8 @@ fails. The preview uses simulated data and requires PyQt6 and dbus-run-session.
 
 ```sh
 sha256sum --check SHA256SUMS
-tar -xzf PanelScope-0.1.0-rc.2.tar.gz
-cd PanelScope-0.1.0-rc.2
+tar -xzf PanelScope-0.1.0.tar.gz
+cd PanelScope-0.1.0
 ./dev.sh --version
 ./install.sh --check
 ./dev.sh preview all --mock --expand
@@ -57,7 +57,7 @@ your panel and run `./uninstall.sh`. Traffic history is retained.
   the whole machine even when a single interface is selected.
   Some virtual interfaces report no link speed.
 - RC1 was tested on Kubuntu, Fedora and Arch. The network fix was retested
-  on Kubuntu and Arch. RC2 still needs endurance testing.
+  on Kubuntu and Arch. RC2 completed a 12-hour test on AMD hardware.
 
 For feedback, include the version, archive checksum, distribution, Plasma
 version and steps to reproduce. Review diagnostic files before sharing.

@@ -44,7 +44,7 @@ Qt 界面测试需要 Qt 6 Quick 和 Test 开发包、pkg-config 和 g++。加�
 服务日志可通过
 `journalctl --user -u panelscope.service` 查看。各项改动对应的测试见[贡献指南](../CONTRIBUTING.zh-CN.md)。
 
-## 制作候选版
+## 制作正式版或候选版
 
 设置项目版本并更新中英文发布说明和更新记录，提交改动后在干净的 Git 仓库中运行
 `./dev.sh package`。命令会输出产物目录 `build/release/<版本号>/<提交号>/`。

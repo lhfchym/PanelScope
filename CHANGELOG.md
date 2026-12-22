@@ -2,9 +2,11 @@
 
 [简体中文](CHANGELOG.zh-CN.md) · [README](README.md)
 
-## 0.1.0-rc.2
+## 0.1.0
 
 [Release notes and known limits](RELEASE-NOTES.md)
+
+## 0.1.0-rc.2
 
 - The network popup now shows **Unattributed** download and upload rates
   when KDE reports an unknown PID or the process name is unavailable.
