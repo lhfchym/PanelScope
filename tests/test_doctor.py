@@ -12,6 +12,35 @@ from backend import __version__, doctor
 
 
 class Preflight(unittest.TestCase):
+    def test_qtpaths_prefers_versioned_tool_on_path(self):
+        with (patch("shutil.which", return_value="/opt/qt/bin/qtpaths6") as which,
+              patch.object(doctor, "run", return_value="6.10.1") as run):
+            self.assertEqual(doctor.qtpaths("--qt-version"), "6.10.1")
+        which.assert_called_once_with("qtpaths6")
+        run.assert_called_once_with("/opt/qt/bin/qtpaths6", "--qt-version")
+
+    def test_qtpaths_finds_arch_tools_for_version_and_qml(self):
+        def lookup(name, path=None):
+            if path and "/usr/lib/qt6/bin" in path.split(":") and name == "qtpaths6":
+                return "/usr/lib/qt6/bin/qtpaths6"
+
+        with (patch("shutil.which", side_effect=lookup),
+              patch.object(doctor, "run", side_effect=["6.12.1", "/opt/custom/qml"]) as run):
+            self.assertEqual(doctor.qtpaths("--qt-version"), "6.12.1")
+            self.assertIn(Path("/opt/custom/qml"), doctor.qml_roots())
+        run.assert_any_call("/usr/lib/qt6/bin/qtpaths6", "--qt-version")
+        run.assert_any_call("/usr/lib/qt6/bin/qtpaths6", "--query", "QT_INSTALL_QML")
+
+    def test_qtpaths_absent_skips_generic_tool_on_path(self):
+        def lookup(name, path=None):
+            if name == "qtpaths" and path is None:
+                return "/usr/bin/qtpaths"
+
+        with patch("shutil.which", side_effect=lookup), patch.object(doctor, "run") as run:
+            self.assertIsNone(doctor.qtpaths("--qt-version"))
+            self.assertIn(Path("/usr/lib/qt6/qml"), doctor.qml_roots())
+        run.assert_not_called()
+
     def test_optional_failures_and_missing_dependencies(self):
         data = dict(required={"qt":True}, network="missing", gpu=False, service=False)
         with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:

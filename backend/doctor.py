@@ -26,9 +26,18 @@ def run(*args):
         return None
 
 
+def qtpaths(*args):
+    # Arch ships the Qt tools outside the default PATH. Only use an
+    # unversioned qtpaths inside a Qt 6 directory to avoid picking up Qt 5.
+    qt6_bins = os.pathsep.join(("/usr/lib/qt6/bin", "/usr/lib64/qt6/bin"))
+    tool = (shutil.which("qtpaths6") or shutil.which("qtpaths6", path=qt6_bins)
+            or shutil.which("qtpaths", path=qt6_bins))
+    return run(tool, *args) if tool else None
+
+
 def qml_roots():
     dirs = os.environ.get("QML_IMPORT_PATH", "").split(os.pathsep)
-    dirs.append(run("qtpaths6", "--query", "QT_INSTALL_QML"))
+    dirs.append(qtpaths("--query", "QT_INSTALL_QML"))
     arch = sysconfig.get_config_var("MULTIARCH")
     dirs.extend(f"{prefix}/{lib}/qt6/qml" for prefix in ("/usr", "/usr/local")
                 for lib in ("lib", "lib64", f"lib/{arch}"))

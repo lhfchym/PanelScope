@@ -23,6 +23,11 @@ and the Git commit ID to identify a development build.
 - A blue P with a copper wave identifies PanelScope in the README and
   standalone preview. The four Plasma widgets keep their individual icons.
 
+### Fixed
+
+- Diagnostics and installation checks now find Qt 6 tools outside the default
+  `PATH` on Arch Linux. The report includes the Qt version again.
+
 ### Upgrading development builds
 
 - Old ring displays and GPU readout choices survive upgrades. Keep the

@@ -17,11 +17,12 @@ class SupportReport(unittest.TestCase):
         sensitive = "private-name /home/test/notes 192.0.2.41 gpu=0000:99:00.1"
         status = dict(required={"qt":False}, service=False, network="missing", gpu=False, drivers={"amdgpu":"gpu-absent"})
         with (patch.object(diagnostics, "inspect", return_value=status),
-              patch.object(diagnostics, "run", side_effect=[
-                  "Permission denied "+sensitive+"\nImportError "+sensitive, "6.10.3-"+sensitive]),
+              patch.object(diagnostics, "run", return_value="Permission denied "+sensitive+"\nImportError "+sensitive),
+              patch.object(diagnostics, "qtpaths", return_value="6.10.3-"+sensitive) as qtpaths,
               patch("platform.release", return_value="6.11-"+sensitive),
               patch.dict(os.environ, XDG_SESSION_TYPE=sensitive, KDE_SESSION_VERSION=sensitive)):
             data = diagnostics.generate()
+        qtpaths.assert_called_once_with("--qt-version")
         self.assertEqual(data["version"], __version__)
         self.assertEqual(data["recent_service_log"]["matches"], {"permission": 1, "dependency": 1})
         self.assertEqual(data["environment"]["qt"], "6.10")

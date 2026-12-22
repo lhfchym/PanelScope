@@ -12,7 +12,7 @@ import re
 from tempfile import NamedTemporaryFile
 
 from . import __version__
-from .doctor import inspect, run
+from .doctor import inspect, qtpaths, run
 
 # Only these category names can leave the journal reader.
 CATEGORIES = (
@@ -57,7 +57,7 @@ def generate():
             "isolated_desktop": "PANELSCOPE_PARENT_NS" in os.environ,
             "python": version(platform.python_version()),
             "linux": version(platform.release()),
-            "qt": version(run("qtpaths6", "--qt-version")),
+            "qt": version(qtpaths("--qt-version")),
             "kde_session_major": os.getenv("KDE_SESSION_VERSION")
             if os.getenv("KDE_SESSION_VERSION") in ("5", "6") else None,
             "session": session if session in ("x11", "wayland") else "unknown",
