@@ -5,14 +5,13 @@
 import argparse
 import json
 import math
-import os
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 import time
 
 from backend.gpu_backends import GPUDevices, GPUManager
 from backend.gpu_backends.api import Details, PanelSensors, Sample
 from backend.system import process_name
+from backend.output import write_report
 
 FORMAT = "PanelScope GPU"
 DRIVERS = {"amdgpu": "AMD", "nvidia": "NVIDIA", "i915": "Intel i915", "xe": "Intel Xe"}
@@ -131,15 +130,7 @@ def record(pool, samples):
 def save(data, output):
     raw = (json.dumps(validate(data), allow_nan=False, separators=(",", ":"))+"\n").encode()
     require(len(raw) <= MAX_BYTES)
-    if output is None:
-        Path("build").mkdir(exist_ok=True)
-        stream = NamedTemporaryFile(dir="build", prefix="gpu-", suffix=".json", delete=False)
-        output = Path(stream.name)
-    else:
-        stream = os.fdopen(os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb")
-    with stream:
-        stream.write(raw)
-    return output.absolute()
+    return write_report(output, "gpu", raw)
 
 
 class ReplayCard:

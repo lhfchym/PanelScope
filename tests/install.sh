@@ -100,6 +100,8 @@ test ! -e "$HOME/disabled"
 cp "$tmp/saved" "$catalog"
 # Empty markers from previous releases migrate to a file inventory.
 : >"$HOME/.local/lib/panelscope/.panelscope"
+# The legacy file set predates the shared export helper.
+mv "$HOME/.local/lib/panelscope/backend/output.py" "$tmp/new-helper"
 # Old installations did not ship a license file. Never overwrite an unrelated one.
 echo mine >"$HOME/.local/lib/panelscope/LICENSE"
 if ./install.sh; then exit 1; fi

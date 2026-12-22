@@ -3,6 +3,8 @@
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -10,6 +12,32 @@ from backend.profiles import OPTIONS, defaults, transfer
 
 
 class Profiles(unittest.TestCase):
+    def test_failed_publication_leaves_no_partial_file(self):
+        # A file size limit exercises buffered write/close errors. Confine
+        # the resource limit to a disposable interpreter.
+        subprocess.run([sys.executable, "-B", "-c", """
+import json, resource, sys
+from pathlib import Path
+from backend.profiles import defaults, transfer
+from backend.output import write_report
+folder = Path(sys.argv[1])
+path = folder/"gpu.panelscope.json"
+args = ("export", "gpu", path.as_uri(), json.dumps(defaults("gpu")))
+limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+resource.setrlimit(resource.RLIMIT_FSIZE, (64, limits[1]))
+assert transfer(*args) == {"error": "io"}
+try:
+    write_report(folder/"report.json", "gpu", b"x"*500)
+except OSError:
+    pass
+else:
+    raise AssertionError("Report write should have failed")
+resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+assert not list(folder.iterdir())
+assert transfer(*args) == {"saved": True}
+assert transfer("import", "gpu", path.as_uri(), "")["settings"] == defaults("gpu")
+""", str(self.folder)], check=True)
+
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)

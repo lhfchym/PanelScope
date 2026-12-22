@@ -9,10 +9,10 @@ import os
 from pathlib import Path
 import platform
 import re
-from tempfile import NamedTemporaryFile
 
 from . import __version__
 from .doctor import inspect, qtpaths, run
+from .output import write_report
 
 # Only these category names can leave the journal reader.
 CATEGORIES = (
@@ -80,17 +80,7 @@ def main():
     args = parser.parse_args()
     try:
         report = formatted()
-        if args.output is None:
-            Path("build").mkdir(exist_ok=True)
-            stream = NamedTemporaryFile(mode="w", dir="build", prefix="panelscope-diagnostics-",
-                                        suffix=".json", delete=False)
-            dest = Path(stream.name)
-        else:
-            dest = args.output
-            stream = os.fdopen(os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w")
-        with stream:
-            stream.write(report)
-        print(dest.absolute())
+        print(write_report(args.output, "panelscope-diagnostics", report.encode()))
     except FileExistsError:
         parser.error("Report already exists. Choose a new file.")
     except OSError:

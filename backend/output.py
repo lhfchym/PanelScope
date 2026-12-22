@@ -4,6 +4,7 @@
 """Publish complete, private exports without replacing an existing path."""
 import os
 from pathlib import Path
+from secrets import token_hex
 from tempfile import NamedTemporaryFile
 
 
@@ -16,3 +17,11 @@ def write_new(path: Path, data: bytes):
         os.link(stream.name, path)
     finally:
         Path(stream.name).unlink(missing_ok=True)
+
+
+def write_report(path, prefix, data):
+    if path is None:
+        Path("build").mkdir(exist_ok=True)
+        path = Path("build") / f"{prefix}-{token_hex(8)}.json"
+    write_new(path, data)
+    return path.absolute()

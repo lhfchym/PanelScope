@@ -9,6 +9,8 @@ import re
 import stat
 from urllib.parse import unquote, urlsplit
 
+from .output import write_new
+
 COMMON = dict(refreshChoice=1, historyChoice=2, rankChoice=0,
               mergeProcesses=True, freezeRanking=True, middleClick=0)
 DISPLAY = dict(systemStyle=2, readoutLayout=2, primaryReading=0, secondaryReading=1,
@@ -95,9 +97,7 @@ def transfer(action, widget, url, payload):
             if not valid(widget, values):
                 return {"error": "invalid"}
             data = dict(format="PanelScope", version=VERSION, widget=widget, settings=values)
-            with os.fdopen(os.open(path, os.O_CREAT | os.O_WRONLY | os.O_EXCL, 0o600), "w") as fp:
-                json.dump(data, fp, indent=2, sort_keys=True)
-                fp.write("\n")
+            write_new(path, (json.dumps(data, indent=2, sort_keys=True)+"\n").encode())
             return {"saved": True}
         if action == "import":
             doc = read_document(path)
