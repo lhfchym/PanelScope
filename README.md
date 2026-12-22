@@ -13,6 +13,7 @@
 <div align="center">
 
 [简体中文](README.zh-CN.md) ·
+[0.1.0 release notes](RELEASE-NOTES.md) ·
 [Try it](#standalone-preview) ·
 [Install](#install-for-the-current-user) ·
 [Screenshots](docs/screenshots/README.md) ·
@@ -52,8 +53,9 @@ GPU core and VRAM, or [export settings](docs/guide.md#settings-management) for a
 
 ## Standalone preview
 
-Try all four widgets from the repository root without installing them or
-restarting Plasma. The preview needs the [runtime libraries](#install-for-the-current-user)
+Run the preview from the extracted source directory or the repository root.
+You can try all four widgets without installing them or restarting Plasma.
+The preview needs the [runtime libraries](#install-for-the-current-user)
 plus PyQt6 with QtQuick and QtQml, and `dbus-run-session`.
 See [packages by distribution](#packages-by-distribution) if a module or command is missing.
 
@@ -67,9 +69,21 @@ shareable screenshots. [Live mode](docs/guide.md#standalone-preview) can show re
 
 ## Install for the current user
 
-This is a **release candidate**. Read the [release notes and known limits](RELEASE-NOTES.md).
-On a Linux desktop running Plasma 6, use
-your regular account and run commands from the repository root.
+Use a terminal in your Plasma 6 session and run the scripts as your regular
+user. For **PanelScope 0.1.0**, put `PanelScope-0.1.0.tar.gz`, `SHA256SUMS`,
+`RELEASE-NOTES.md` and `RELEASE-NOTES.zh-CN.md` in a new directory. From there,
+verify all three files before extracting the archive.
+
+```sh
+sha256sum --strict --check SHA256SUMS &&
+tar -xzf PanelScope-0.1.0.tar.gz &&
+cd PanelScope-0.1.0
+```
+
+Stop if verification or extraction fails. If you already have a Git checkout,
+skip this step and start in the repository root.
+
+### Check your environment
 
 - **Desktop** — A systemd user session, Qt 6 Quick and the Plasma QML modules,
   including Kirigami, KI18n, KCMUtils, KQuickControls, Plasma5Support and workspace D-Bus.
@@ -83,8 +97,12 @@ installation. Missing requirements or an unreachable systemd user session
 stop the installer.
 
 ```sh
+./dev.sh --version
 ./install.sh --check
 ```
+
+For the release archive, expect `PanelScope 0.1.0`. If all required checks
+pass, go straight to [installing the widgets](#install-the-widgets).
 
 ### Packages by distribution
 
@@ -114,12 +132,17 @@ Open Plasma's **Add Widgets**, search for **PanelScope** and add the widgets
 you want. The installer leaves your panel layout intact. If Plasma still
 shows cached entries, save your work before signing out and back in.
 
-**Update or remove.** Run `./install.sh` again to update. To uninstall, remove
-the widgets from the panel and run `./uninstall.sh`. Saved traffic totals are
-retained. Keep the original XDG directories for both operations.
-If a legacy installation stopped after copying the backend but before adding any widgets,
-confirm the original XDG paths and run `./install.sh --repair-legacy` there.
-See [updates and file conflicts](docs/guide.md#updates-and-file-conflicts).
+### Update or remove
+
+Keep the original user account and XDG directories for both operations.
+
+- **Update from RC1 or RC2.** Run `./install.sh --check` and then `./install.sh`
+  from the new source directory. Leave the widgets on the panel. If the installer
+  reports [file conflicts](docs/guide.md#updates-and-file-conflicts), back up local edits first.
+- **Remove.** Remove the widgets from the panel, then run `./uninstall.sh`.
+  The uninstaller keeps saved traffic totals.
+- **Repair an interrupted legacy installation.** Use `./install.sh --repair-legacy`
+  only if installation stopped after copying the backend and before adding any widgets.
 
 ## Hardware support
 

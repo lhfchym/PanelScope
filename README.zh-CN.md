@@ -13,6 +13,7 @@
 <div align="center">
 
 [English](README.md) ·
+[0.1.0 发布说明](RELEASE-NOTES.zh-CN.md) ·
 [试用](#独立预览) ·
 [安装](#安装与卸载) ·
 [项目截图](docs/screenshots/README.zh-CN.md) ·
@@ -48,7 +49,7 @@ CPU 与网络详情，使用模拟数据 · [KDE 配置界面](docs/screenshots/
 
 ## 独立预览
 
-在仓库根目录运行以下命令，即可试用四个组件，无需安装组件或重启 Plasma。
+在解压后的源码目录或仓库根目录运行以下命令，即可试用四个组件，无需安装组件或重启 Plasma。
 除[运行依赖](#安装与卸载)外，预览还需要 PyQt6 的 QtQuick、QtQml 模块和 `dbus-run-session`。
 如果缺少模块或命令，可查阅[各发行版的依赖安装命令](#各发行版的依赖安装命令)。
 
@@ -61,8 +62,19 @@ CPU 与网络详情，使用模拟数据 · [KDE 配置界面](docs/screenshots/
 
 ## 安装与卸载
 
-当前为**发布候选版**，请先阅读[发布说明与已知限制](RELEASE-NOTES.zh-CN.md)。
-请在运行 Plasma 6 的 Linux 桌面上，使用普通用户账号进入仓库根目录。
+请在 Plasma 6 会话中打开终端，以普通用户身份运行脚本。安装 **PanelScope 0.1.0** 时，
+请将 `PanelScope-0.1.0.tar.gz`、`SHA256SUMS`、`RELEASE-NOTES.md` 和
+`RELEASE-NOTES.zh-CN.md` 放入同一个新目录。在该目录中校验源码包和两份发布说明，校验通过后解压。
+
+```sh
+sha256sum --strict --check SHA256SUMS &&
+tar -xzf PanelScope-0.1.0.tar.gz &&
+cd PanelScope-0.1.0
+```
+
+如果校验或解压失败，请先停止安装。已通过 Git 获取源码的用户可以跳过这一步，从仓库根目录继续。
+
+### 检查运行环境
 
 - **桌面环境**需要 systemd 用户会话、Qt 6 Quick 和 Plasma QML 模块，包括 Kirigami、
   KI18n、KCMUtils、KQuickControls、Plasma5Support 和工作区 D-Bus 模块。
@@ -74,8 +86,11 @@ CPU 与网络详情，使用模拟数据 · [KDE 配置界面](docs/screenshots/
 如果缺少必需依赖或无法连接 systemd 用户会话，安装脚本会停止并列出问题。
 
 ```sh
+./dev.sh --version
 ./install.sh --check
 ```
+
+正式版源码包应显示 `PanelScope 0.1.0`。必需项全部通过后，可直接[安装组件](#安装组件)。
 
 ### 各发行版的依赖安装命令
 
@@ -102,10 +117,14 @@ CPU 与网络详情，使用模拟数据 · [KDE 配置界面](docs/screenshots/
 打开 Plasma 的「添加部件」，搜索 **PanelScope**，再把需要的组件添加到面板。
 安装脚本会保留现有面板布局。如果部件列表仍显示缓存的旧内容，请先保存工作，再注销并重新登录。
 
-**更新或卸载**时请沿用原来的 XDG 目录。再次运行 `./install.sh` 即可更新。
-卸载时先从面板移除组件，再运行 `./uninstall.sh`，已保存的累计流量会保留。
-仅当旧版安装在复制后端后、添加部件前中断时，请确认使用原来的 XDG 目录，再运行 `./install.sh --repair-legacy`。
-详见[更新与文件冲突](docs/guide.zh-CN.md#更新与文件冲突)。
+### 更新或卸载
+
+请沿用原来的用户账号和 XDG 目录。
+
+- **从 RC1 或 RC2 升级**时，保留面板上的组件。在新版本源码目录运行 `./install.sh --check`，
+  检查通过后执行 `./install.sh`。如遇[文件冲突](docs/guide.zh-CN.md#更新与文件冲突)，请先备份本地修改。
+- **卸载**时，先从面板移除组件，再运行 `./uninstall.sh`。已保存的累计流量会保留。
+- **修复旧版安装**时，仅当旧版安装在复制后端后、添加部件前中断，才使用 `./install.sh --repair-legacy`。
 
 ## 硬件支持
 
