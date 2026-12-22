@@ -37,7 +37,8 @@ def qtpaths(*args):
 
 
 def qml_roots():
-    dirs = os.environ.get("QML_IMPORT_PATH", "").split(os.pathsep)
+    dirs = [entry for key in ("QML2_IMPORT_PATH", "QML_IMPORT_PATH")
+            for entry in os.environ.get(key, "").split(os.pathsep)]
     dirs.append(qtpaths("--query", "QT_INSTALL_QML"))
     arch = sysconfig.get_config_var("MULTIARCH")
     dirs.extend(f"{prefix}/{lib}/qt6/qml" for prefix in ("/usr", "/usr/local")
@@ -57,9 +58,12 @@ def translation_context(roots):
             files = re.findall(r"(?m)^[ \t]*typeinfo[ \t]+(\S+)", manifest)
             for name in files:
                 data = (folder/name).read_text()
-                for exports in re.findall(r"\bexports\s*:\s*\[([^]]*)\]", data):
-                    if re.search(r'"org\.kde\.ki18n/KLocalizedQmlContext(?:\s+[\d.]+)?"', exports):
-                        return True
+                for component in re.split(r"\bComponent\s*\{", data):
+                    if re.search(r"\b(?:isCreatable\s*:\s*false|isSingleton\s*:\s*true)\b", component):
+                        continue
+                    for exports in re.findall(r"\bexports\s*:\s*\[([^]]*)\]", component):
+                        if re.search(r'"org\.kde\.ki18n/KLocalizedQmlContext(?:\s+[\d.]+)?"', exports):
+                            return True
         except (OSError, UnicodeError):
             return False
         return False

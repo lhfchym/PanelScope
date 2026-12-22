@@ -3,6 +3,7 @@
 
 from contextlib import redirect_stderr, redirect_stdout
 import io
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -23,6 +24,15 @@ class Preflight(unittest.TestCase):
                     'name: "KLocalizedQmlContext"\nexports: [\n"org.kde.ki18n/' + name + ' 1.0"]')
             self.assertFalse(doctor.translation_context([old, new]))
             self.assertTrue(doctor.translation_context([new, old]))
+            with patch.dict(os.environ, QML2_IMPORT_PATH=str(old), QML_IMPORT_PATH=str(new)):
+                self.assertFalse(doctor.translation_context(doctor.qml_roots()))
+            info = new/"org/kde/ki18n/types.qmltypes"
+            export = info.read_text()
+            for flag in ("isSingleton: true", "isCreatable: false"):
+                info.write_text("Component {\n" + export + "\n" + flag + "\n}")
+                self.assertFalse(doctor.translation_context([new]))
+            info.write_text("Component { isSingleton: true }\nComponent {\n" + export + "\n}")
+            self.assertTrue(doctor.translation_context([new]))
             (new/"org/kde/ki18n/types.qmltypes").unlink()
             self.assertFalse(doctor.translation_context([new]))
 
