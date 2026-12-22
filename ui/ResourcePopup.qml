@@ -47,6 +47,7 @@ Rectangle {
     onSourceFailedChanged: if (sourceFailed) resetRanking()
     onQueryChanged: resetRanking()
     readonly property var rows: sourceFailed ? [] : Rank.group(d.rows || [], sortable && upload, hold, expandedName, gpu, limit, merge)
+    readonly property real relativePeak: sortable ? 0 : rows.reduce((peak, r) => r.pid ? peak : Math.max(peak, r.a), 0)
     readonly property var totals: [d.totals,d.today,d.month][period] || [undefined,undefined]
     readonly property var cores: d.cores || []
     readonly property int busiest: cores.indexOf(Math.max(...cores.filter(Number.isFinite)))
@@ -289,7 +290,7 @@ Rectangle {
                         color:panel.color; border.color:"#999"
                         Rectangle {
                             x:1; y:1; height:10
-                            width:Math.min(1,row.r.a/(panel.rows[0]?.a || 1))*(parent.width-2)
+                            width:panel.relativePeak ? Math.min(1,row.r.a/panel.relativePeak)*(parent.width-2) : 0
                             gradient: Gradient {
                                 GradientStop {position:0; color:"#94a9d2"}
                                 GradientStop {position:1; color:"#3c5894"}

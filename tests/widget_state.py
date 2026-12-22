@@ -58,6 +58,18 @@ def ranking(engine):
     panel.setProperty("query", "net:if:eth0")
     assert not panel.property("hold").toVariant() and not panel.property("expandedName")
     print("Errors and device switches clear frozen rankings")
+    for mode in ("cpu", "ram"):
+        panel.setProperty("mode", mode)
+        panel.setProperty("hold", ["A", "B"])
+        panel.setProperty("expandedName", "B")
+        for rows, peak in (([["A", 1, 50, 0], ["B", 2, 1, 0]], 50),
+                           ([["A", 1, 1, 0], ["B", 2, 20, 0], ["B", 3, 30, 0]], 50),
+                           ([["B", 2, 0.25, 0], ["C", 4, 70, 0]], 0.25), ([], 0)):
+            feed.setProperty("snapshot", {"rows": rows})
+            assert panel.property("relativePeak") == peak
+        panel.setProperty("hold", [])
+        panel.setProperty("expandedName", "")
+    print("Frozen CPU and memory rankings use the largest displayed group")
     panel.setProperty("mode", "cpu")
     for ids, values, busiest in (([0, 2], [0, 100], 2), ([1, 2], [None, 0], 2),
                                  ([2], [None], -1), ([], [20, 80], 1)):
