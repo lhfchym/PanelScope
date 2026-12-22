@@ -2,10 +2,16 @@
 
 [简体中文](compatibility.zh-CN.md) · [Installation commands](../README.md#packages-by-distribution) · [Development guide](development.md)
 
-On 2026-12-22, all three desktops passed the installation, panel, upgrade
-and removal checks with development build `ab8898b` after installing the
-packages listed below. Each guest ran an x86-64 Plasma Wayland session with
-four virtual CPUs, 8 GiB of memory, VirtIO graphics and a VirtIO network adapter.
+The 0.1.0 release series was tested in two stages. RC1 covered installation
+and desktop integration on three distributions. RC2 covered 12 hours of
+continuous sampling on AMD hardware. The results below identify the exact
+builds used for each test.
+
+## RC1 distribution tests
+
+On 2026-12-22 we tested the same `0.1.0-rc.1` source archive (commit
+`99498df`) on three x86-64 Plasma Wayland guests. Each had four virtual
+CPUs, 8 GiB of memory, VirtIO graphics and a VirtIO network adapter.
 
 | Desktop | Plasma | Qt | Python | Linux | Added for installation |
 | --- | --- | --- | --- | --- | --- |
@@ -25,13 +31,59 @@ package selections may have different prerequisites.
 | First install | English and Simplified Chinese checks identified missing packages. Installation stopped cleanly until the requirements were met. |
 | Panel and service | The installer preserved the existing panel. All four widgets loaded on an added top panel and shared the running user service. |
 | CPU and memory | Popups showed history and process rankings. Four logical CPUs were detected. Used and available memory added up to the total. |
-| Network | A real HTTPS download appeared in the process table with both transfer rates. Daily totals persisted across a reboot and the boot counter restarted. |
-| Native settings | All four configuration pages opened. A changed CPU reading layout survived reopening the dialog. The GPU alert controls and diagnostics page were accessible. |
-| Reinstall and upgrade | Reinstalling preserved the panel. Upgrading from development commit `326c154` kept the four widgets and restored live readings. |
+| Network | TCP clients appeared with both rates. Daily and monthly totals survived reboot. The boot counter restarted. See the server case below. |
+| Native settings | All four settings dialogs and diagnostics opened. The large CPU reading and both GPU alert switches survived reboot. |
+| Reinstall and upgrade | Reinstallation and upgrades from `326c154` and `ab8898b` preserved panel IDs and settings. All four widgets updated and resumed sampling. |
 | Removal | After removing the test panel, uninstalling removed the widgets, backend, service and translation catalog while keeping traffic history. |
-| Recovery and tests | The installed snapshot started successfully after restoration. All 75 Python tests in `ab8898b` passed in each guest. |
+| Recovery and tests | After an intentional interruption the service restarted once and recovered. All 99 Python tests passed in each guest. |
 
-## Follow-up checks
+## RC1 network traffic
+
+During the `0.1.0-rc.1` regression, incoming TCP connections on Kubuntu and
+Arch sometimes appeared in the interface totals without a matching process
+in the ranking. On Kubuntu, KDE's `ksgrd_network_helper` reported PID `-1`.
+
+The fix included in RC2 displays these rates in the
+[Unattributed row](guide.md#unattributed-traffic). In a follow-up test, Kubuntu
+and Arch took turns accepting TCP connections. On both systems the client
+appeared by name and the server's unmatched traffic appeared below the ranking.
+The row disappeared after the transfer. The interface counters counted the
+transfer once. When each guest acted as both client and server, each showed
+named and unattributed traffic together for 15 samples.
+
+## AMD hardware and RC2 endurance test
+
+The test machine ran Plasma 6.6.7 with a Radeon RX 7800 XT and the AMDGPU
+driver. With RC1 we matched a physical adapter's 1 Gbps full-duplex link to
+the system counters and recorded 60 valid GPU samples. We replayed them
+with lower alert thresholds to check core and VRAM colors independently.
+
+On 2026-12-22 and 23, the `0.1.0-rc.2` archive (commit `01e4fcc`) ran for
+12 hours under normal desktop load. A private session bus and an offscreen
+QML view exercised all four details panes, network sorting and the collapsed
+panel. The test used its own traffic history. All 19 package checks passed,
+including 102 Python tests and an NVML test with a simulated driver.
+
+| Measurement | Result on this machine |
+| --- | --- |
+| Sampling | 43,200 successful polls, no errors or collector restarts |
+| D-Bus | 113,401 calls, 95th percentile 18.17 ms |
+| Collector | 0.823% of one CPU core on average, resident memory from 34.76 to 35.51 MiB |
+| Network | 10,800 detail checks, including 5,488 with unattributed traffic |
+| Midnight rollover | Daily totals restarted and monthly totals continued increasing |
+
+## Hardware coverage
+
+The guests showed the unavailable state for unsupported graphics and kept
+the other widgets running. The virtual network adapters reported no negotiated
+speed, so the network popup showed **Unknown**.
+
+The 12-hour test ran on the AMD machine only, without a synthetic GPU stress
+load. Results can vary with workload and hardware. [NVIDIA and Intel support](../README.md#hardware-support)
+is experimental and has only been tested with simulations. To contribute a
+hardware sample, follow the [GPU recording guide](development.md#record-and-replay-gpu-samples).
+
+## Earlier development builds
 
 - **Arch Linux, `4d158e8`.** The original diagnostic report omitted Qt because
   `qtpaths6` was outside the default `PATH`. With the fix, the report showed
@@ -42,29 +94,4 @@ package selections may have different prerequisites.
   did not recur in any of the nine offscreen screenshots across the three
   simulated GPU profiles. Preview interaction and translation checks passed.
 
-These follow-up runs covered the fixes. The full installation cycle above
-was run on `ab8898b`.
-
-## RC1 network traffic
-
-During the `0.1.0-rc.1` regression, incoming TCP connections on Kubuntu and
-Arch sometimes appeared in the interface totals without a matching process
-in the ranking. On Kubuntu, KDE's `ksgrd_network_helper` reported PID `-1`.
-
-The development build after RC1 displays these rates in the
-[Unattributed row](guide.md#unattributed-traffic). In a follow-up test, Kubuntu
-and Arch took turns accepting TCP connections. On both systems the client
-appeared by name and the server's unmatched traffic appeared below the ranking.
-The row disappeared after the transfer. The interface counters counted the
-transfer once.
-
-## Hardware coverage
-
-The guests showed the unavailable state for unsupported graphics and kept
-the other widgets running. The virtual network adapters reported no negotiated
-speed, so the network popup showed **Unknown**. Physical link speed, real GPU
-counters and hardware-triggered alerts require separate tests.
-
-See [hardware support](../README.md#hardware-support) for the separate Radeon
-test. Intel and NVIDIA support remains experimental. To contribute a hardware
-sample, follow the [GPU recording guide](development.md#record-and-replay-gpu-samples).
+The earlier full installation cycle on `ab8898b` passed 75 Python tests per guest.
