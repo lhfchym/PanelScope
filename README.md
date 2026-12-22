@@ -11,6 +11,16 @@ Four panel widgets for KDE Plasma 6 on Linux. Add CPU, memory, network and GPU
 individually. Each opens a history chart with a sortable or expandable process
 list. All four use one local Python service.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/panel-dark.png">
+    <img src="docs/screenshots/en/panel.png" width="792" alt="GPU and VRAM chart, CPU and RAM meters, and download and upload speeds">
+  </picture>
+</p>
+
+This screenshot uses simulated data. [Browse the widgets and KDE settings](docs/screenshots/README.md)
+or [try the standalone preview](#standalone-preview).
+
 This development snapshot supports horizontal and vertical panels. The widgets
 follow KDE language preferences with Simplified Chinese translations and an
 English fallback. Testing has focused on Plasma 6.6.7 with AMDGPU.

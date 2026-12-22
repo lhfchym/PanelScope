@@ -10,6 +10,15 @@
 适用于 Linux 上 KDE Plasma 6 横向和竖向面板的资源监控组件。CPU、内存、网络和 GPU
 可以分别添加，共用一个用户级采集服务。点击组件可查看最近一段时间的变化和进程排行。
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/zh-CN/panel-dark.png">
+    <img src="docs/screenshots/zh-CN/panel.png" width="792" alt="GPU 核心与显存双折线、CPU 和内存单柱、网络下载与上传速度">
+  </picture>
+</p>
+
+图中读数为模拟数据。[查看组件详情和 KDE 配置截图](docs/screenshots/README.zh-CN.md)，或[打开独立预览](#独立预览)体验交互。
+
 当前为开发版，组件跟随 KDE 语言设置，支持简体中文，其他语言回退到英文。主要测试环境为 Plasma 6.6.7 和 AMDGPU。
 
 ## 许可证
