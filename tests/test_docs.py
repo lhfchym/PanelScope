@@ -6,6 +6,8 @@ import re
 import unittest
 from urllib.parse import unquote, urlsplit
 
+from backend import __version__
+
 
 def documentation():
     for directory in (".", "artwork", "docs", "docs/screenshots"):
@@ -13,6 +15,17 @@ def documentation():
 
 
 class DocumentationLinks(unittest.TestCase):
+    def test_release_notes_match_the_package(self):
+        commands = []
+        for language in ("", ".zh-CN"):
+            notes = Path(f"RELEASE-NOTES{language}.md").read_text()
+            changes = Path(f"CHANGELOG{language}.md").read_text()
+            self.assertEqual(notes.splitlines()[0], f"# PanelScope {__version__}")
+            self.assertIn(f"## {__version__}\n", changes)
+            commands.append(re.findall(r"```sh\n(.*?)```", notes, re.S))
+            self.assertIn(f"tar -xzf PanelScope-{__version__}.tar.gz\n", commands[-1][0])
+        self.assertEqual(*commands)
+
     def test_embedded_readmes_use_markdown_for_relative_links(self):
         # Forgejo rewrites Markdown links for branch and directory views, but
         # the browser resolves raw HTML hrefs against the slashless page URL.

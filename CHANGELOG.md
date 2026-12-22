@@ -2,10 +2,9 @@
 
 [简体中文](CHANGELOG.zh-CN.md) · [README](README.md)
 
-## Unreleased
+## 0.1.0-rc.1
 
-PanelScope is preparing its first public release. Use `./dev.sh --version`
-and the Git commit ID to identify a development build.
+[Release notes and known limits](RELEASE-NOTES.md)
 
 ### Added
 
@@ -25,6 +24,15 @@ and the Git commit ID to identify a development build.
 
 ### Fixed
 
+- Correct readings when CPU or GPU devices change.
+- Clear stale readings on sampling errors and correct history and Intel
+  usage at half-second refresh intervals.
+- Keep rankings stable when expanding a group, allow scrolling in tall
+  popups and retain network units on narrow panels.
+- Check for a creatable KI18n translation context before installation.
+  Preserve the inventory so an interrupted uninstall can be retried.
+- Clean up failed settings, diagnostic and recording writes and preserve
+  existing files.
 - Diagnostics and installation checks now find Qt 6 tools outside the default
   `PATH` on Arch Linux. The report includes the Qt version again.
 - The standalone preview initializes KDE translation support on the GUI
@@ -39,7 +47,5 @@ and the Git commit ID to identify a development build.
   on conflicting edits. Uninstalling keeps traffic history.
 - The collector backs up malformed traffic data before replacing it. If a
   backup cannot be written, it continues sampling in memory.
-- Fixed incomplete history at half-second refresh, stale process rankings
-  after errors and incorrect readings when CPU or GPU devices change.
 - GPU recording format 2 preserves process groups. Format 1 recordings
   still replay as individual processes.

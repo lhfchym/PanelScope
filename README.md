@@ -65,7 +65,8 @@ shareable screenshots. [Live mode](docs/guide.md#standalone-preview) can show re
 
 ## Install for the current user
 
-This is a **release candidate**. On a Linux desktop running Plasma 6, use
+This is a **release candidate**. Read the [release notes and known limits](RELEASE-NOTES.md).
+On a Linux desktop running Plasma 6, use
 your regular account and run commands from the repository root.
 
 - **Desktop** — A systemd user session, Qt 6 Quick and the Plasma QML modules,
