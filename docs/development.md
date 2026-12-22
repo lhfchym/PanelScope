@@ -6,6 +6,9 @@
 
 ## Build and test
 
+See the [compatibility results](compatibility.md) for the tested distributions,
+software versions and checks that still need physical hardware.
+
 Run `./dev.sh --version` to identify the checkout. Change the product version
 only in [backend/__init__.py](../backend/__init__.py). Staging, the installation
 check and diagnostics use that value. Settings, GPU recordings and diagnostics

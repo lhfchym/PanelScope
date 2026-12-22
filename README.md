@@ -92,9 +92,9 @@ stop the installer.
 
 ### Packages by distribution
 
-These commands cover the gaps we found on three Plasma 6 desktops. Use the
-row for your system if the check reports the listed items. Other installations
-may have a different set of packages. Skip the last column for normal panel use.
+Use the row for your system if the check reports the listed items. Preinstalled
+packages vary by desktop image. See the [compatibility results](docs/compatibility.md)
+for the exact environments we tested. Skip the last column for normal panel use.
 
 | Desktop | Missing in our test | Install missing dependencies | Optional standalone preview |
 | --- | --- | --- | --- |
