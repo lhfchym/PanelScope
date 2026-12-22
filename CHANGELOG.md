@@ -6,32 +6,38 @@
 
 [Release notes and known limits](RELEASE-NOTES.md)
 
-## 0.1.0-rc.2
+This first stable release brings together the features and fixes from RC1
+and RC2. You can [upgrade in place](#upgrading-from-a-development-build-or-release-candidate).
 
-- The network popup now shows **Unattributed** download and upload rates
-  when KDE reports an unknown PID or the process name is unavailable.
-  The extra row leaves all ranking slots available for named processes.
-
-## 0.1.0-rc.1
-
-### Added
+### Panel and monitoring
 
 - Four independent Plasma 6 widgets for CPU, memory, network and GPU, with
   one shared user service. Click a widget to see recent history and processes.
-- Configurable readings, graphs and load thresholds, horizontal and vertical
-  panels, light and dark themes, and English and Simplified Chinese text.
+- CPU and memory support bars, line charts and rings. Bars and line charts
+  offer four reading layouts. Set separate alert thresholds for CPU, memory,
+  GPU core and VRAM.
+- Horizontal and vertical panels, light and dark themes, and English and
+  Simplified Chinese text.
 - Per-interface speeds, link speed, boot, daily and monthly traffic totals,
   and per-process traffic when the KDE helper is available.
 - GPU and memory trends, per-engine activity and device selection. AMDGPU
   has been tested on a Radeon RX 7800 XT. NVIDIA NVML and Intel i915/Xe
   support remain experimental and need hardware testing.
-- Per-widget settings import and export, local diagnostics, a standalone
-  preview, an isolated KDE desktop and GPU recording and replay.
-- A blue P with a copper wave identifies PanelScope in the README and
-  standalone preview. The four Plasma widgets keep their individual icons.
 
-### Fixed
+### Settings and tools
 
+- Import or export settings for individual widgets. Developer tools include
+  local diagnostics and an isolated KDE test desktop.
+- Try all four widgets with simulated data in the standalone preview or replay
+  a recording of GPU activity.
+
+### Fixes during testing
+
+- RC2 fixed a gap in RC1's network table for some incoming connections.
+  When KDE reports an unknown PID or PanelScope cannot read the process name,
+  an [Unattributed row](docs/guide.md#unattributed-traffic) shows download and
+  upload rates separately. It preserves all ranking slots and leaves interface
+  totals unchanged.
 - Correct readings when CPU or GPU devices change.
 - Clear stale readings on sampling errors and correct history and Intel
   usage at half-second refresh intervals.
@@ -48,11 +54,12 @@
 - English and Chinese README links now open the correct guides, screenshots
   and full-size images from branch and directory pages on Forgejo.
 
-### Upgrading development builds
+### Upgrading from a development build or release candidate
 
-- Old ring displays and GPU readout choices survive upgrades. Keep the
-  original XDG directories. Installation checks file ownership and stops
-  on conflicting edits. Uninstalling keeps traffic history.
+- Run `./install.sh` from the new source directory using the same account and
+  XDG directories. You can keep the existing installation. The installer preserves
+  ring layouts and GPU readout choices and stops on [conflicting edits](docs/guide.md#updates-and-file-conflicts).
+  Uninstalling retains traffic history.
 - The collector backs up malformed traffic data before replacing it. If a
   backup cannot be written, it continues sampling in memory.
 - GPU recording format 2 preserves process groups. Format 1 recordings
