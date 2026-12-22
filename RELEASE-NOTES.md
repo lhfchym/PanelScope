@@ -1,10 +1,17 @@
-# PanelScope 0.1.0-rc.1
+# PanelScope 0.1.0-rc.2
 
 [简体中文](RELEASE-NOTES.zh-CN.md)
 
-This first release candidate is for testing on Linux with KDE Plasma 6.
+This second release candidate is for testing on Linux with KDE Plasma 6.
 Add any combination of GPU, CPU, memory and network widgets. They share one
 user service. Click a reading to see recent activity and the busiest processes.
+
+## Changes in RC2
+
+The network popup now shows an **Unattributed** row below the process ranking.
+It includes download and upload rates when KDE cannot identify the PID or a
+process has already exited. The row leaves all ranking slots available for
+named processes and does not add traffic to interface totals a second time.
 
 ## Try the candidate
 
@@ -14,8 +21,8 @@ fails. The preview uses simulated data and requires PyQt6 and dbus-run-session.
 
 ```sh
 sha256sum --check SHA256SUMS
-tar -xzf PanelScope-0.1.0-rc.1.tar.gz
-cd PanelScope-0.1.0-rc.1
+tar -xzf PanelScope-0.1.0-rc.2.tar.gz
+cd PanelScope-0.1.0-rc.2
 ./dev.sh --version
 ./install.sh --check
 ./dev.sh preview all --mock --expand
@@ -30,6 +37,9 @@ your panel and run `./uninstall.sh`. Traffic history is retained.
 
 ## What to test
 
+- With incoming connections, check that any unattributed traffic stays below
+  the ranked processes when you change the sort order. The row should disappear
+  when there is no more unattributed traffic.
 - Switch between bars, charts and rings, try a vertical panel and expand
   grouped processes while the pointer holds the ranking order.
 - Compare GPU core and VRAM alerts. Change the network interface and switch
@@ -44,12 +54,10 @@ your panel and run `./uninstall.sh`. Traffic history is retained.
   and per-process counters depend on drivers and permissions. The other
   widgets work without a supported GPU.
 - Per-process traffic needs KDE's `ksgrd_network_helper`. Rankings cover
-  the whole machine even when a single interface is selected. KDE can report
-  incoming traffic without identifying a process. In the original RC1 archive
-  these transfers count toward interface totals but are missing from the table.
-  The development build after RC1 shows them separately as **Unattributed**.
-- Some virtual interfaces report no link speed. Regression testing on
-  Kubuntu, Fedora and Arch is complete. Endurance testing is still pending.
+  the whole machine even when a single interface is selected.
+  Some virtual interfaces report no link speed.
+- RC1 was tested on Kubuntu, Fedora and Arch. The network fix was retested
+  on Kubuntu and Arch. RC2 still needs endurance testing.
 
 For feedback, include the version, archive checksum, distribution, Plasma
 version and steps to reproduce. Review diagnostic files before sharing.
