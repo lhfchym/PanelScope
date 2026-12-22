@@ -59,10 +59,14 @@ class Nvidia(unittest.TestCase):
         saved = self.api.values.copy()
         self.api.values.update(ProcessUtilization=Error(4))
         self.assertEqual(detail()["rows"][0], ("7", 7, None, 120))
-        self.api.values.update(GraphicsRunningProcesses=Error(4), ComputeRunningProcesses=Error(4))
+        self.api.values.update(GraphicsRunningProcesses=Error(4), ComputeRunningProcesses=Error(4),
+                               PowerManagementLimit=120000, FanSpeedRPM=1530)
+        self.pool.tick()
         denied = detail()
         self.assertEqual((denied["issue"], denied["rows"], denied["usage"]), ("gpu-permission", [], 35))
         self.assertFalse(denied["ready"])
+        self.assertEqual((denied["engines"], denied["fan"], denied["cap"], denied["coreMHz"]),
+                         ([("enc", 75)], 1530, 120, 1900))
         self.api.values.update(GraphicsRunningProcesses=[], ComputeRunningProcesses=[],
                                ProcessUtilization=Error(6))
         self.assertEqual(detail()["rows"], [])

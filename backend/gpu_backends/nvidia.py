@@ -201,7 +201,11 @@ class Nvidia:
             if result and number(result[0], 100) is not None:
                 engines.append((key, result[0]))
         sensors = self.panel_sensors()
-        return Details(rows=self.processes(process_name), ready=True, engines=engines,
+        try:
+            rows, issue = self.processes(process_name), ""
+        except PermissionError:
+            rows, issue = [], "gpu-permission"
+        return Details(rows=rows, ready=not issue, issue=issue, engines=engines,
                        cap=watts(self.query("PowerManagementLimit")), fan=sensors.fan,
                        core_mhz=sensors.core_mhz,
                        mem_mhz=number(self.query("ClockInfo", self.nv.NVML_CLOCK_MEM), 100000))
