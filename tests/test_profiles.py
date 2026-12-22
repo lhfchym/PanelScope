@@ -1,17 +1,30 @@
 # SPDX-FileCopyrightText: 2026 PanelScope contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import errno
 import json
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from backend.profiles import OPTIONS, defaults, transfer
 
 
 class Profiles(unittest.TestCase):
+    def test_filesystems_without_hard_links_still_never_replace(self):
+        path = self.folder/"external.panelscope.json"
+        args = ("export", "gpu", path.as_uri(), json.dumps(defaults("gpu")))
+        with patch("backend.output.os.link", side_effect=OSError(errno.EOPNOTSUPP, "no links")):
+            self.assertEqual(transfer(*args), {"saved": True})
+            self.assertEqual(transfer("import", "gpu", path.as_uri(), "")["settings"], defaults("gpu"))
+            path.write_text("preserved")
+            self.assertEqual(transfer(*args), {"error": "exists"})
+            self.assertEqual(path.read_text(), "preserved")
+        self.assertEqual(list(self.folder.iterdir()), [path])
+
     def test_failed_publication_leaves_no_partial_file(self):
         # A file size limit exercises buffered write/close errors. Confine
         # the resource limit to a disposable interpreter.
