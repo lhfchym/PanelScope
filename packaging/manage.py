@@ -122,6 +122,9 @@ def inventory(install):
         require(record["roots"] == roots(), "use the original installation directories")
         owned = {Path(key): value for key, value in record["files"].items()}
         pending = {Path(k): v for k, v in record.get("pending", {}).items()}
+        if record.get("removing") is True and not UNIT.exists():
+            # A retry after removing the unit must never disable a replacement.
+            owned.pop(UNIT, None)
     else:
         owned = legacy_inventory(install)
     for path in owned.keys() | pending.keys():
@@ -149,8 +152,10 @@ def write(path, content, mode=0o644):
         tmp.unlink(missing_ok=True)
 
 
-def save_inventory(owned, pending=None):
+def save_inventory(owned, pending=None, *, removing=False):
     record = dict(roots=roots(), files={str(k): v for k, v in owned.items()})
+    if removing:
+        record["removing"] = True
     if pending:
         record["pending"] = {str(k): v for k, v in pending.items()}
     write(MARKER, json.dumps(record, sort_keys=True).encode(), 0o600)
@@ -209,17 +214,21 @@ def uninstall(owned):
     if UNIT in owned:
         require(UNIT.is_file(), UNIT)
         check_unit()
+    # Convert legacy markers before disabling the unit removes its enable link.
+    save_inventory(owned, removing=True)
+    if UNIT in owned:
         service("disable", "--now", UNIT.name)
     parents = set()
     for path in owned:
+        if path == UNIT:
+            continue
         path.unlink(missing_ok=True)
-        if path in (UNIT, CATALOG):
+        if path == CATALOG:
             continue
         for parent in path.parents:
             parents.add(parent)
             if parent in APPLETS or parent == LIB:
                 break
-    MARKER.unlink()
     for parent in sorted(parents | {LIB}, key=lambda p: len(p.parts), reverse=True):
         if parent == LIB or LIB in parent.parents:
             cache = parent/"__pycache__"
@@ -232,7 +241,13 @@ def uninstall(owned):
                     cache.rmdir()
         if parent.is_dir() and not any(parent.iterdir()):
             parent.rmdir()
+    if UNIT in owned:
+        require(digest(UNIT) == owned[UNIT], UNIT)
+        UNIT.unlink()
     service("daemon-reload")
+    MARKER.unlink()
+    if not any(LIB.iterdir()):
+        LIB.rmdir()
 
 
 if __name__ == "__main__":

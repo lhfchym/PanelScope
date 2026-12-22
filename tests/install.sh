@@ -24,6 +24,7 @@ if [[ "$2" == disable ]]; then
     if [[ -L $link ]]; then unlink "$link"; fi
 fi
 if [[ "$2" == restart && ${FAIL_RESTART:-} ]]; then exit 1; fi
+if [[ "$2" == daemon-reload && ${FAIL_RELOAD:-} ]]; then exit 1; fi
 STUB
 chmod +x "$tmp/bin/systemctl"
 ./install.sh --check
@@ -154,3 +155,24 @@ test ! -e "$HOME/.local/lib/panelscope/monitor.py"
 test ! -e "$XDG_CONFIG_HOME/systemd/user/panelscope.service"
 test "$(ls -A "$base")" = org.kde.netspeedWidget
 grep -qx original "$base/org.kde.netspeedWidget/sentinel"
+
+# Both a partially removed file tree and a missing unit after the final
+# daemon-reload failure must be recoverable, without touching an alien unit.
+mv "$extra" "$tmp/preserved-cache"
+rmdir "$HOME/.local/lib/panelscope/__pycache__" "$HOME/.local/lib/panelscope"
+./install.sh
+if [[ $EUID != 0 ]]; then
+    chmod 555 "$base/org.panelscope.cpu"
+    if ./uninstall.sh; then exit 1; fi
+    chmod 755 "$base/org.panelscope.cpu"
+    test -s "$unit"
+    if FRAGMENT="$other" ./uninstall.sh; then exit 1; fi
+fi
+if FAIL_RELOAD=1 ./uninstall.sh; then exit 1; fi
+test ! -e "$unit"
+test -s "$HOME/.local/lib/panelscope/.panelscope"
+rm "$HOME/disabled"
+FRAGMENT="$other" ./uninstall.sh
+test ! -e "$HOME/disabled"
+test ! -e "$HOME/.local/lib/panelscope/.panelscope"
+test -s "$other"
