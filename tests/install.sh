@@ -178,3 +178,30 @@ FRAGMENT="$other" ./uninstall.sh
 test ! -e "$HOME/disabled"
 test ! -e "$HOME/.local/lib/panelscope/.panelscope"
 test -s "$other"
+
+# Canonical and parent-relative spellings must share a safe inventory.
+mkdir "$tmp/aux"
+XDG_DATA_HOME="$tmp/aux/../data" XDG_CONFIG_HOME="$tmp/aux/../config" ./install.sh
+marker="$HOME/.local/lib/panelscope/.panelscope"
+if grep -Fq '/../' "$marker"; then exit 1; fi
+./install.sh
+# Simulate an old inventory that stored raw paths along with resolved roots.
+python3 - "$marker" "$tmp" <<'PY'
+from pathlib import Path
+import json, sys
+marker = Path(sys.argv[1])
+record = json.loads(marker.read_text())
+for key in list(record["files"]):
+    if key.startswith((sys.argv[2]+"/data/", sys.argv[2]+"/config/")):
+        record["files"][key.replace(sys.argv[2], sys.argv[2]+"/aux/..", 1)] = record["files"].pop(key)
+marker.write_text(json.dumps(record))
+PY
+cp "$marker" "$tmp/legacy-paths"
+sed -i 's|/contents/ui/main.qml|/contents/../contents/ui/main.qml|g' "$marker"
+if ./uninstall.sh; then exit 1; fi
+test -s "$unit"
+cp "$tmp/legacy-paths" "$marker"
+./install.sh
+XDG_DATA_HOME="$tmp/aux/../data" ./uninstall.sh
+test ! -e "$marker"
+test ! -e "$unit"

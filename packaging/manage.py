@@ -11,11 +11,18 @@ import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 
+def installation_root(path):
+    # Resolve parent components in the user-supplied root only. Never follow
+    # symlinks in the managed part of a file path to establish ownership.
+    return path.resolve() if path.is_absolute() and ".." in path.parts else path
+
+
 ROOT = Path(__file__).resolve().parents[1]
-LIB = Path.home()/".local/lib/panelscope"
+HOME = installation_root(Path.home())
+LIB = HOME/".local/lib/panelscope"
 MARKER = LIB/".panelscope"
-DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home()/".local/share")
-CONFIG = Path(os.getenv("XDG_CONFIG_HOME") or Path.home()/".config")
+DATA = installation_root(Path(os.getenv("XDG_DATA_HOME") or HOME/".local/share"))
+CONFIG = installation_root(Path(os.getenv("XDG_CONFIG_HOME") or HOME/".config"))
 UNIT = CONFIG/"systemd/user/panelscope.service"
 CATALOG = DATA/"locale/zh_CN/LC_MESSAGES/panelscope.mo"
 APPLETS = [DATA/"plasma/plasmoids"/("org.panelscope."+key)
@@ -106,6 +113,29 @@ def legacy_inventory(install):
     return owned
 
 
+def recorded_files(entries):
+    files = {}
+    for key, value in entries.items():
+        path = Path(key)
+        if ".." in path.parts:
+            # Older manifests stored the raw XDG prefix despite recording
+            # canonical roots. Only rebase a prefix matching the original root.
+            require(path.is_absolute(), path)
+            for parent in path.parents:
+                if ".." not in parent.parts:
+                    break
+                suffix = path.relative_to(parent)
+                if suffix.parts[0] not in ("plasma", "locale", "systemd", ".local"):
+                    continue
+                root = {"systemd": CONFIG, ".local": HOME}.get(suffix.parts[0], DATA)
+                if parent.resolve() == root.resolve():
+                    path = root/suffix
+                    break
+        require(path not in files, path)
+        files[path] = value
+    return files
+
+
 def inventory(install):
     require(all(p.is_absolute() for p in (LIB, CONFIG, DATA)), "XDG paths")
     for p in [LIB, *APPLETS, MARKER, UNIT, CATALOG]:
@@ -120,8 +150,8 @@ def inventory(install):
     if raw:
         record = json.loads(raw)
         require(record["roots"] == roots(), "use the original installation directories")
-        owned = {Path(key): value for key, value in record["files"].items()}
-        pending = {Path(k): v for k, v in record.get("pending", {}).items()}
+        owned = recorded_files(record["files"])
+        pending = recorded_files(record.get("pending", {}))
         if record.get("removing") is True and not UNIT.exists():
             # A retry after removing the unit must never disable a replacement.
             owned.pop(UNIT, None)
