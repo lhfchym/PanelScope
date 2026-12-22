@@ -152,10 +152,11 @@ class AMDGPU:
             name = process_name(pid)
             if name and (busy or mem):
                 rows.append((name, pid, busy, mem))
-        ready = bool(previous.keys() & current.keys())
+        # A completed empty scan needs no per-client delta to be meaningful.
+        has_delta = bool(previous.keys() & current.keys())
         sensors = self.panel_sensors()
         self.result = Details(
-            rows=rows, engines=self.engines(totals, ready), ready=ready,
+            rows=rows, engines=self.engines(totals, has_delta), ready=not current or has_delta,
             hot=sensors.hot, mem_temp=self.temperature("mem"),
             cap=number(self.hw / "power1_cap", 1_000_000),
             fan=sensors.fan, core_mhz=sensors.core_mhz,

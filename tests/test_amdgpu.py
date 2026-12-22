@@ -149,6 +149,25 @@ class Device(unittest.TestCase):
         (self.device / "driver").symlink_to(self.root / "other")
         self.assertIsNone(amdgpu.probe(self.root, self.ids))
 
+    def test_idle_scan_new_client_and_exit(self):
+        backend = amdgpu.probe(self.root, self.ids)
+        with (patch.object(amdgpu, "find_handles", return_value=[]) as scan,
+              patch.object(amdgpu, "collect_clients", return_value={}) as clients,
+              patch.object(amdgpu.time, "monotonic_ns") as clock):
+            for i in range(61):
+                clock.return_value = (i+1)*10**9
+                details = backend.details(str)
+                self.assertTrue(details.ready)
+                self.assertEqual(details.rows, [])
+                self.assertIsNone(dict(details.engines)["gfx"])
+            self.assertGreater(scan.call_count, 1)
+            for ns, ready in ((0, False), (100000000, True), (None, True)):
+                clock.return_value += 10**9
+                clients.return_value = {} if ns is None else {"x": (2, 12, {"gfx": ns})}
+                details = backend.details(str)
+                self.assertEqual(details.ready, ready)
+                self.assertEqual(details.rows, [] if ns is None else [("2", 2, 10 if ns else None, 12)])
+
     def test_new_process_has_no_rate_until_two_samples(self):
         backend = amdgpu.probe(self.root, self.ids)
         with (patch.object(amdgpu, "find_handles", return_value=[]),
