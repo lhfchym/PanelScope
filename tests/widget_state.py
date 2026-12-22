@@ -8,6 +8,8 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
+from tools.preview import preload_ki18n
+
 
 def load(engine, file):
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(Path(file).resolve())))
@@ -66,6 +68,7 @@ def ranking(engine):
 
 if __name__ == "__main__":
     app = QGuiApplication([])
+    preload_ki18n()
     engine = QQmlEngine()
     thresholds(engine)
     ranking(engine)

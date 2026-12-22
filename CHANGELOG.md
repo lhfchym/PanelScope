@@ -27,6 +27,8 @@ and the Git commit ID to identify a development build.
 
 - Diagnostics and installation checks now find Qt 6 tools outside the default
   `PATH` on Arch Linux. The report includes the Qt version again.
+- The standalone preview initializes KDE translation support on the GUI
+  thread, preventing a Qt event filter warning during offscreen rendering.
 
 ### Upgrading development builds
 

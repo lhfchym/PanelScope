@@ -5,10 +5,18 @@
 set -euo pipefail
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 export PYTHONPATH="$PWD"
-dbus-run-session -- /usr/bin/python3 tests/widget_state.py
-dbus-run-session -- /usr/bin/python3 tests/preview_ui.py
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+dbus-run-session -- /usr/bin/python3 tests/widget_state.py
+if ! dbus-run-session -- /usr/bin/python3 tests/preview_ui.py 2>"$tmp/preview.log"; then
+    cat "$tmp/preview.log" >&2
+    exit 1
+fi
+cat "$tmp/preview.log" >&2
+if grep -Fq 'Cannot filter events for objects in a different thread' "$tmp/preview.log"; then
+    echo "Preview installed an event filter on the wrong thread" >&2
+    exit 1
+fi
 ./dev.sh preview all --mock-gpu intel --scenario memory-full --panel-height 36 \
     --theme dark --expand --screenshot "$tmp/snapshot.png"
 test -s "$tmp/snapshot.png"

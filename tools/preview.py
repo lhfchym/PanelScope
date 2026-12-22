@@ -83,6 +83,16 @@ def collect(pipe, profile, scenario, device, state, replay):
     serve(PreviewSource())
 
 
+def preload_ki18n():
+    """Give KI18n's language-change watcher the GUI thread's affinity."""
+    from PyQt6.QtCore import QCoreApplication, QLibrary
+
+    # The library creates its watcher at load time. If the QML import thread
+    # loads it first, Qt refuses to install the watcher on the application.
+    # Leave module discovery and any missing-plugin diagnostics to QML.
+    QLibrary("KF6I18nQml", 6, QCoreApplication.instance()).load()
+
+
 def create_view(args, profile, sender, worker):
     from PyQt6.QtCore import QObject, QStandardPaths, QUrl, pyqtSlot
     from PyQt6.QtGui import QIcon
@@ -94,6 +104,7 @@ def create_view(args, profile, sender, worker):
             if profile is not None and worker.is_alive():
                 sender.send((name, scenario, device))
 
+    preload_ki18n()
     if not QIcon.themeName():
         # Qt's offscreen platform has no desktop theme or filesystem icon paths.
         roots = QStandardPaths.standardLocations(QStandardPaths.StandardLocation.GenericDataLocation)

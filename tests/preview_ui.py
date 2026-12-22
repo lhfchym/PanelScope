@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Run through tests/preview.sh in a private D-Bus session."""
+import locale
+import os
+
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickItem
@@ -11,6 +14,18 @@ from tools.preview import arguments, create_view, session
 
 
 def exercise():
+    # gettext ignores LANGUAGE in the C locale. Prefer a translated label
+    # when the test machine has a suitable locale, even on English desktops.
+    expected = "Variable load"
+    os.environ.update(LC_ALL="C.UTF-8", LANGUAGE="zh_CN")
+    for name in ("zh_CN.UTF-8", "en_US.UTF-8"):
+        try:
+            locale.setlocale(locale.LC_MESSAGES, name)
+        except locale.Error:
+            continue
+        os.environ["LC_ALL"] = name
+        expected = "动态负载"
+        break
     args = arguments(["all", "--mock", "--expand"])
     with session(args) as connection:
         app = QGuiApplication([])
@@ -44,6 +59,8 @@ def exercise():
 
         QTest.qWait(1600)
         assert root.property("ready")
+        scenario = root.findChild(QQuickItem, "scenario")
+        assert scenario.property("currentText") == expected, scenario.property("currentText")
         assert gpu()["name"].startswith("AMD")
         click(105, "cpu")
         click(170, "ram")

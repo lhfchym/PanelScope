@@ -10,6 +10,7 @@
 #include <QQmlEngine>
 #include <QFileInfo>
 #include <QImage>
+#include <QLibrary>
 
 // Repeater delegates live in the visual tree, not the QObject ownership tree.
 static QQuickItem *visualChild(QQuickItem *parent, const QString &name) {
@@ -22,6 +23,9 @@ static QQuickItem *visualChild(QQuickItem *parent, const QString &name) {
 
 int main(int argc,char **argv) {
     QGuiApplication app(argc,argv);
+    // Keep KI18n's language watcher on the GUI thread, as in tools/preview.py.
+    QLibrary ki18n("KF6I18nQml", 6);
+    ki18n.load();
     QQuickView view;
     if (QString(argv[2]).startsWith("trend") || QString(argv[2]).startsWith("meter"))
         view.setColor(QColor("#e6e6e6"));
