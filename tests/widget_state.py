@@ -4,7 +4,9 @@
 """Offscreen state transitions in the real shared QML controls."""
 from pathlib import Path
 
-from PyQt6.QtCore import QUrl
+from PyQt6.QtCore import QObject, QUrl
+from PyQt6.QtQuick import QQuickWindow
+from PyQt6.QtTest import QTest
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
@@ -78,9 +80,38 @@ def ranking(engine):
     print("Sparse and newly online CPU labels passed")
 
 
+def popup_height(engine):
+    window = QQuickWindow()
+    window.resize(500, 768)
+    window.show()
+    component = load(engine, "ui/ResourcePopup.qml")
+    for mode in ("cpu", "net"):
+        panel = component.createWithInitialProperties(
+            {"mode": mode, "opened": False, "availableHeight": 700, "limit": 15})
+        panel.setParentItem(window.contentItem())
+        feed = next(item for item in panel.children() if item.property("snapshot") is not None)
+        feed.setProperty("snapshot", {"cores": [50]*128, "virtual": {f"test{i}":[1,2] for i in range(20)},
+                                      "rows": [[str(i), i+1, 10, 0] for i in range(15)]})
+        panel.setProperty("extra", True)
+        QTest.qWait(60)
+        viewport = panel.findChild(QObject, "detailViewport")
+        assert panel.height() <= 700 and viewport.property("interactive")
+        bottom = viewport.property("contentHeight") - viewport.height()
+        assert bottom > 0
+        viewport.setProperty("contentY", bottom)
+        assert viewport.property("atYEnd")
+        panel.setProperty("extra", False)
+        QTest.qWait(60)
+        assert not viewport.property("interactive") and viewport.property("contentY") == 0
+        panel.setParentItem(None)
+    window.close()
+    print("Tall CPU and network popups fit the work area and scroll to the last row")
+
+
 if __name__ == "__main__":
     app = QGuiApplication([])
     preload_ki18n()
     engine = QQmlEngine()
     thresholds(engine)
     ranking(engine)
+    popup_height(engine)

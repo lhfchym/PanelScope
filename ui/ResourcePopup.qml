@@ -58,7 +58,8 @@ Rectangle {
     readonly property int col: Math.floor((width-20)*.26)
     readonly property int first: width-20-col*2
     readonly property int baseWidth: Math.max(352,Math.ceil(px*27.5))
-    readonly property int targetHeight: Math.ceil(body.height+14)
+    property int availableHeight: Screen.height
+    readonly property int targetHeight: Math.min(Math.ceil(body.height+14), Math.max(1, availableHeight-32))
     property bool dark: Kirigami.Theme.backgroundColor.hslLightness < .45
     readonly property color paper: dark ? "#232932" : "#ffffff"
     readonly property color textInk: dark ? "#edf0f4" : "#252932"
@@ -77,6 +78,7 @@ Rectangle {
     FontMetrics { id: metrics; font: Kirigami.Theme.defaultFont }
     Feed { id: feed; mode: panel.query; running: panel.opened; refreshMs: panel.refreshMs; detail: true }
     onOpenedChanged: {
+        if (viewport) viewport.contentY = 0
         if (opened && net) period = defaultPeriod
         if (opened && list) list.positionViewAtBeginning()
         resetRanking()
@@ -149,9 +151,25 @@ Rectangle {
             onClicked:panel.sortBy(hd.index===2)
         }
     }
+    Flickable {
+        id: viewport
+        objectName: "detailViewport"
+        anchors.fill: parent
+        contentHeight: Math.ceil(body.height+14)
+        contentWidth: width
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        onContentHeightChanged: if (contentY + height > contentHeight) contentY = Math.max(0, contentHeight-height)
+        Controls.ScrollBar.vertical: Controls.ScrollBar {
+            width: 7
+            policy: viewport.interactive ? Controls.ScrollBar.AlwaysOn : Controls.ScrollBar.AlwaysOff
+        }
+    }
     Column {
         id:body
-        width:parent.width-20
+        parent: viewport.contentItem
+        width:panel.width-20
         x:10
         y:7
         Item {
