@@ -3,7 +3,7 @@
 [简体中文](SECURITY.zh-CN.md) · [Non-security bugs](CONTRIBUTING.md)
 
 PanelScope is preparing its first public release. Please report issues
-affecting the current development version, including file loss during an
+affecting the current release candidate, including file loss during an
 upgrade, exposure of private data or unexpected access to the login session
 from the test desktop.
 

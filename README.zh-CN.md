@@ -60,7 +60,7 @@ CPU 与网络详情，使用模拟数据 · [KDE 配置界面](docs/screenshots/
 
 ## 安装与卸载
 
-当前为**开发版**。请在运行 Plasma 6 的 Linux 桌面上，使用普通用户账号进入仓库根目录。
+当前为**发布候选版**。请在运行 Plasma 6 的 Linux 桌面上，使用普通用户账号进入仓库根目录。
 
 - **桌面环境**需要 systemd 用户会话、Qt 6 Quick 和 Plasma QML 模块，包括 Kirigami、
   KI18n、KCMUtils、KQuickControls、Plasma5Support 和工作区 D-Bus 模块。

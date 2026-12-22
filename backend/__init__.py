@@ -5,5 +5,5 @@
 
 # Product version for the service, tools and Plasma packages. Data formats
 # (settings, diagnostics and GPU recordings) have independent schema versions.
-__version__ = "0.1.0-dev"
+__version__ = "0.1.0-rc.1"
 __license__ = "GPL-3.0-or-later"
