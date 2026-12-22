@@ -9,7 +9,7 @@ import unittest
 from xml.etree import ElementTree as ET
 
 from backend import __version__
-from stage import prepare
+from stage import APPLETS, prepare
 
 
 class ReleaseMetadata(unittest.TestCase):
@@ -62,3 +62,11 @@ class Upgrade(unittest.TestCase):
                               for entry in xml.findall(".//{*}entry")}
                     self.assertEqual(values["systemStyle"], "0" if legacy else "2")
                     self.assertEqual(values["readoutLayout"], "-1" if legacy else "2")
+                    if legacy:
+                        config = dest/plugin/"contents/ui/config"
+                        page = APPLETS[plugin.split(".")[-1]].page
+                        reset = (config/(page+"Page.qml")).read_text()
+                        transfer = (config/"ConfigTransferPage.qml").read_text()
+                        defaults = json.loads(transfer.split("defaults: (")[1].split(")\n")[0])
+                        for field in ("systemStyle", "readoutLayout"):
+                            self.assertIn(f"cfg_{field} = {defaults[field]}\n", reset)

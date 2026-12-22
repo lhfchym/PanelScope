@@ -96,7 +96,9 @@ def write_config(folder, key, legacy=False):
         wrapper.append("    function restoreDefaults() {")
         for field in own:
             default = f"cfg_{field}Default"
-            if legacy and field == "readoutLayout":
+            # Migration-only defaults preserve existing implicit choices.
+            # Explicit resets always use the same values as Restore all.
+            if legacy and field in ("readoutLayout", "systemStyle"):
                 default = str(OPTIONS[key][field])
             wrapper.append(f"        cfg_{field} = {default}")
         wrapper.extend(["    }", "}", ""])
