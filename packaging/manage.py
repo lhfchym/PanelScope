@@ -94,6 +94,9 @@ def legacy_inventory(install):
             marker = folder/".panelscope"
             require(marker.is_file(), marker)
             adopt(marker, [sha256(b"").hexdigest()])
+    if not install and not any(folder/".panelscope" in owned for folder in APPLETS):
+        raise SystemExit("Cannot verify legacy widgets. Use the original XDG_DATA_HOME "
+                         "or repair an interrupted installation there before uninstalling.")
     for key, hashes in known.items():
         if key.startswith("lib/"):
             adopt(LIB/key[4:], hashes)

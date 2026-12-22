@@ -112,6 +112,11 @@ cp "$unit" "$HOME/.config/systemd/user/"
 if XDG_CONFIG_HOME="$HOME/.config" ./uninstall.sh; then exit 1; fi
 if XDG_CONFIG_HOME="$tmp/empty" FRAGMENT="$unit" ./uninstall.sh; then exit 1; fi
 if XDG_CONFIG_HOME="$tmp/empty" ./uninstall.sh; then exit 1; fi
+if XDG_DATA_HOME="$tmp/empty-data" ./uninstall.sh; then exit 1; fi
+test -s "$unit"
+test -s "$catalog"
+test -s "$base/org.panelscope.cpu/metadata.json"
+test -f "$HOME/.local/lib/panelscope/.panelscope"
 test -s "$HOME/.local/lib/panelscope/monitor.py"
 test -s "$HOME/.config/systemd/user/panelscope.service"
 test ! -e "$HOME/disabled"
