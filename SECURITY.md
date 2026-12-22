@@ -11,8 +11,9 @@ on your working desktop.
 
 ## Contact the maintainers privately
 
-1. Use the repository's private vulnerability reporting option if it is
-   available. Check that the report is private before including details.
+1. Sign in to GitHub and open [PanelScope's security advisories](https://github.com/lhfchym/PanelScope/security/advisories).
+   Select **Report a vulnerability**. Confirm that you are sending a private
+   report to the maintainers before including any details.
 2. Otherwise, use an existing private channel with a project maintainer.
    PanelScope has no dedicated security email address at present.
 3. If neither is available, open a public issue with only a request for

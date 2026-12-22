@@ -59,7 +59,8 @@ This uses simulated data and also needs PyQt6 and `dbus-run-session`.
 - **From RC1 or RC2**, keep your widgets on the panel. Run the check and
   installer from the new source directory using the same account and XDG
   directories. Back up any local edits if the installer reports a conflict.
-  The change from RC2 to 0.1.0 covers version metadata and documentation.
+  Changes since RC2 cover version metadata, documentation, packaging and
+  repository checks. Widget behavior and settings formats are unchanged.
 - **To uninstall**, remove the widgets from the panel and run `./uninstall.sh`
   from the source directory. Saved traffic totals are retained.
 
@@ -80,7 +81,8 @@ collector restarts. See `docs/compatibility.md` in the archive for details.
 
 ## Feedback and license
 
-For help, see `CONTRIBUTING.md` in the archive. Follow `SECURITY.md` for
-private reports. Review diagnostic files before sharing them.
+Use the [issue forms](https://github.com/lhfchym/PanelScope/issues/new/choose)
+for bugs and hardware reports. Follow the [security policy](https://github.com/lhfchym/PanelScope/security/policy)
+for private reports. Review diagnostic files before sharing them.
 
 PanelScope is distributed under GPL-3.0-or-later. See `LICENSE` in the archive.

@@ -53,7 +53,7 @@ dbus-python、PyGObject 和 GNU gettext。各发行版的补装命令见解压�
 
 - **从 RC1 或 RC2 升级**时，保留面板上的组件。沿用原账号和原 XDG 目录，
   在新版本源码目录中运行检查和安装脚本。遇到文件冲突时请先备份本地修改。
-  从 RC2 到 0.1.0 的变化仅涉及版本信息和文档。
+  相比 RC2，正式版更新了版本信息、文档、打包工具和仓库检查，组件行为和设置格式保持不变。
 - **卸载**时，先从面板移除组件，再在源码目录执行 `./uninstall.sh`。已保存的累计流量会保留。
 
 ## 验证范围与已知限制
@@ -69,7 +69,8 @@ RC1 已在 Kubuntu 26.04.1 LTS、搭载 KDE 的 Fedora 45 和 Arch Linux 上测�
 
 ## 反馈与许可证
 
-普通问题反馈见压缩包内的 `CONTRIBUTING.zh-CN.md`，私下报告安全问题请参阅
-`SECURITY.zh-CN.md`。分享诊断文件前请先检查内容。
+普通问题和硬件实测结果可通过[议题表单](https://github.com/lhfchym/PanelScope/issues/new/choose)
+反馈，安全问题请按[安全报告指引](https://github.com/lhfchym/PanelScope/security/policy)
+私下报告。分享诊断文件前请先检查内容。
 
 PanelScope 采用 GPL-3.0-or-later 许可证，全文见压缩包内的 `LICENSE`。
