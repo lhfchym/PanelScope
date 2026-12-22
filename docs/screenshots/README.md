@@ -26,8 +26,9 @@ video and copy activity on the simulated Radeon.
 ## Network
 
 Select a panel arrow to sort by download or upload. Here the two Firefox
-processes share a row that expands to show each PID. The totals below the
-2.5 Gbps link speed are for today. Click them to change the period.
+processes share a row that expands to show each PID. The
+[Unattributed row](../guide.md#unattributed-traffic) shows 623.5 KiB/s down
+and 56.3 KiB/s up. Click today's totals below the 2.5 Gbps link speed to change the period.
 
 <div align="center">
 

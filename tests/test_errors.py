@@ -32,7 +32,7 @@ class Availability(unittest.TestCase):
                           (OSError, "helper-failed")]:
             source = ProcessNetwork()
             with patch("backend.network.subprocess.Popen", side_effect=exc) as start:
-                self.assertEqual(source.snapshot(), [])
+                self.assertEqual(source.snapshot(), ([], [0, 0]))
                 self.assertEqual(source.issue, code)
                 source.snapshot()
                 start.assert_called_once()

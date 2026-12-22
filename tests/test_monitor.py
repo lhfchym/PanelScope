@@ -2,14 +2,57 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from datetime import datetime
+from io import BytesIO
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from backend.network import Network, Traffic, delta, interfaces
+from backend.network import Network, ProcessNetwork, Traffic, delta, interfaces
 from backend.system import usage, mem_info
+
+
+class ProcessTraffic(unittest.TestCase):
+    def setUp(self):
+        self.source = ProcessNetwork()
+        activate = patch.object(self.source, "activate")
+        activate.start()
+        self.addCleanup(activate.stop)
+        timer = patch("backend.network.time.monotonic", return_value=100)
+        self.clock = timer.start()
+        self.addCleanup(timer.stop)
+
+    def feed(self, data):
+        self.assertTrue(self.source.consume(BytesIO(data), 0))
+
+    def test_unattributed_is_separate_from_named_processes(self):
+        # Mixed and server-only intervals from the RC1 regression.
+        self.feed(b"12:04:06|PID|-1|IN|658080|OUT|658080\n12:04:06|PID|4866|IN|133")
+        self.feed(b"196|OUT|133128\n")
+        with patch("backend.network.process_name", return_value="server") as lookup:
+            self.assertEqual(self.source.snapshot(), ([["server", 4866, 133196, 133128]], [658080, 658080]))
+            self.feed(b"12:04:07|PID|-1|IN|1316160|OUT|1316160\n12:04:07|PID|4866|IN|0|OUT|0\n")
+            self.assertEqual(self.source.snapshot(), ([], [1316160, 1316160]))
+            lookup.assert_called_once_with(4866)
+
+    def test_unresolved_and_nonpositive_pids_add_once_per_direction(self):
+        self.feed(b"12:05:01|PID|-1|IN|10|OUT|0\n12:05:01|PID|0|IN|0|OUT|3\n"
+                  b"12:05:01|PID|31|IN|7|OUT|5\n12:05:01|PID|-1|IN|10|OUT|0\n"
+                  b"12:05:01|PID|32|IN|bad|OUT|7\n12:05:01|PID|33|IN|-8|OUT|0\n")
+        with patch("backend.network.process_name", return_value="") as lookup:
+            self.assertEqual(self.source.snapshot(), ([], [17, 8]))
+            lookup.assert_called_once_with(31)
+
+    def test_unattributed_clears_on_idle_new_interval_and_timeout(self):
+        self.feed(b"12:05:01|PID|-1|IN|30|OUT|10\n12:05:02\n")
+        self.assertEqual(self.source.snapshot(), ([], [0, 0]))
+        self.feed(b"12:05:03|PID|-1|IN|2|OUT|1\n12:05:04|PID|1|IN|0|OUT|0\n")
+        self.assertEqual(self.source.snapshot(), ([], [0, 0]))
+        self.feed(b"12:05:05|PID|-1|IN|0|OUT|22\n")
+        self.assertEqual(self.source.snapshot(), ([], [0, 22]))
+        self.clock.return_value += 3
+        self.assertEqual(self.source.snapshot(), ([], [0, 0]))
 
 
 class Counters(unittest.TestCase):
@@ -113,13 +156,15 @@ class Counters(unittest.TestCase):
             self.assertEqual(len(net.history), 1)
             discover.return_value = {"eth0": [54, 28], "br0": [120, 14]}
             net.tick(2, .5)
-            with patch.object(net.processes, "snapshot", return_value=[]) as processes:
+            with patch.object(net.processes, "snapshot", return_value=([], [1200, 40])) as processes:
                 self.assertEqual(net.snapshot("if:br0", True), dict(down=20, up=4))
                 self.assertEqual(net.snapshot("all", True), dict(down=24, up=12))
                 self.assertEqual(len(net.catalog()["devices"]), 2)
                 self.assertTrue(net.snapshot("if:../absent")["unavailable"])
                 processes.assert_not_called()
                 self.assertEqual(net.snapshot()["speed"], 2500)
+                for scope in ("", "all", "if:br0"):
+                    self.assertEqual(net.snapshot(scope)["unattributed"], [1200, 40])
                 self.assertEqual(net.snapshot("if:br0")["history"], [[0, 0], [20, 4]])
                 self.assertEqual(net.snapshot("all")["totals"], [174, 42])
                 self.assertEqual(net.snapshot("all")["today"], [24, 12])

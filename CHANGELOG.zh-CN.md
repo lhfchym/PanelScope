@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) · [项目说明](README.zh-CN.md)
 
+## 尚未发布
+
+- 当 KDE 无法确定进程号或 PanelScope 读不到进程名称时，网络详情会在排行下方
+  单独显示「未归属流量」的下载和上传速率，保留原有的进程名额。
+
 ## 0.1.0-rc.1
 
 [发布说明与已知限制](RELEASE-NOTES.zh-CN.md)

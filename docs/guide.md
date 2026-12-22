@@ -26,6 +26,20 @@
   demand. Daily and monthly totals start with the first sample and are saved in
   `$XDG_STATE_HOME/panelscope/traffic.json`, normally `~/.local/state/panelscope/traffic.json`.
 
+### Unattributed traffic
+
+When you open the network popup, KDE's `ksgrd_network_helper` reports traffic
+by process. It may return an unknown PID for an incoming connection. A process
+can also exit before PanelScope reads its name. The **Unattributed** row below
+the ranking shows separate download and upload rates for this traffic. It appears
+only when either rate is positive and uses the same units as the table.
+Sorting, grouping and the process limit apply only to the named rows.
+
+Both the ranking and this row cover the whole machine, even when you select
+one interface. PanelScope uses the helper's measurements directly. It never
+subtracts the visible rows from the interface speed or adds these rates to
+the boot, daily or monthly counters.
+
 ## Native widget settings
 
 Right-click a widget and open **Configure**. Each instance has its own settings.

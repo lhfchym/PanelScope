@@ -47,6 +47,8 @@ Rectangle {
     onSourceFailedChanged: if (sourceFailed) resetRanking()
     onQueryChanged: resetRanking()
     readonly property var rows: sourceFailed ? [] : Rank.group(d.rows || [], sortable && upload, hold, expandedName, gpu, limit, merge)
+    readonly property bool showUnattributed: net && !sourceFailed
+        && (d.unattributed?.[0] > 0 || d.unattributed?.[1] > 0)
     readonly property real relativePeak: sortable ? 0 : rows.reduce((peak, r) => r.pid ? peak : Math.max(peak, r.a), 0)
     readonly property var totals: [d.totals,d.today,d.month][period] || [undefined,undefined]
     readonly property var cores: d.cores || []
@@ -120,6 +122,15 @@ Rectangle {
         height: panel.rh
         Label { id: left; height: parent.height; width: parent.width-right.width-4 }
         Label { id: right; height: parent.height; anchors.right: parent.right; font.bold:true }
+    }
+    component TableValue: Label {
+        property bool second: false
+        height:parent.height
+        x:panel.first + (second ? panel.col : 0)
+        width:panel.col-8
+        horizontalAlignment:Text.AlignRight
+        fontSizeMode:Text.HorizontalFit
+        minimumPixelSize:10
     }
     component Heading: Rectangle {
         id: hd
@@ -239,7 +250,7 @@ Rectangle {
         Rectangle {
             id: listBox
             width:parent.width
-            height:panel.rh+2+list.height+2
+            height:head.height+list.height+unattributedRow.height+2
             color:panel.paper
             Row {
                 id:head
@@ -252,7 +263,7 @@ Rectangle {
                 objectName:"processRanking"
                 y:head.height
                 width:parent.width
-                height:panel.rh*Math.min(12,Math.max(5,panel.rows.length))
+                height:panel.rh*Math.min(12,Math.max(panel.showUnattributed ? 4 : 5,panel.rows.length))
                 clip:true
                 boundsBehavior:Flickable.StopAtBounds
                 model:panel.rows.length
@@ -265,12 +276,14 @@ Rectangle {
                 onPointerInsideChanged: panel.hold = pointerInside && panel.freeze && !panel.sourceFailed
                     && (!panel.gpu || d.ready) ? panel.rows.filter(r=>!r.pid).map(r=>r.key) : []
                 Label {
+                    objectName:"rankingStatus"
                     anchors.centerIn:parent
                     visible:!panel.rows.length || feed.failed
                     width: parent.width-12
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     text:feed.failed ? Tr.i18n("Check panelscope.service") : d.issue ? Tr.issue(d.issue) : d.error ? Tr.i18n("Process network statistics unavailable") :
+                        panel.showUnattributed ? Tr.i18n("No identified processes") :
                         panel.net ? (d.unavailable ? Tr.i18n("Selected interface unavailable") : Tr.i18n("Waiting for process traffic…")) : panel.gpu && d.history && d.ready ? Tr.i18n("No GPU processes visible") : Tr.i18n("Sampling…")
                 }
                 delegate: Rectangle {
@@ -296,22 +309,15 @@ Rectangle {
                         color:row.hot ? "white" : panel.textInk
                         text:row.r.name+(row.r.processId ? "  ["+row.r.processId+"]" : "")+(row.count>1 ? "  ×"+row.count : "")
                     }
-                    Label {
-                        height:parent.height; x:panel.first; width:panel.col-8
-                        horizontalAlignment:Text.AlignRight
-                        fontSizeMode:Text.HorizontalFit
-                        minimumPixelSize:10
+                    TableValue {
                         color:row.hot ? "white" : panel.textInk
                         text:panel.gpu ? (d.ready ? panel.gpuPercent(row.r.a) : "—")
                             : panel.net ? Rank.rate(row.r.a, panel.rateUnit, panel.digits, true)
                             : panel.cpu ? Rank.cpuPercent(row.r.a, panel.cores.length, panel.perCore) : Rank.bytes(row.r.a)
                     }
-                    Label {
+                    TableValue {
                         visible:panel.sortable
-                        height:parent.height; x:panel.first+panel.col; width:panel.col-8
-                        horizontalAlignment:Text.AlignRight
-                        fontSizeMode:Text.HorizontalFit
-                        minimumPixelSize:10
+                        second:true
                         color:row.hot ? "white" : panel.textInk
                         text:panel.gpu ? Rank.bytes(row.r.b) : Rank.rate(row.r.b, panel.rateUnit, panel.digits, true)
                     }
@@ -343,6 +349,26 @@ Rectangle {
                         Controls.ToolTip.text:row.r.name+(row.r.children?.length===1 ? "  PID "+row.r.children[0].pid : row.r.children?.length>1 ? "  "+Tr.i18n("Click to see individual processes") : "")
                     }
                 }
+            }
+            Rectangle {
+                id:unattributedRow
+                objectName:"unattributedRow"
+                visible:panel.showUnattributed
+                y:list.y+list.height
+                height:panel.showUnattributed ? panel.rh : 0
+                width:parent.width
+                color:panel.color
+                Rectangle { width:parent.width; height:1; color:"#999" }
+                Label {
+                    x:6; width:panel.first-x-2; height:parent.height
+                    text:Tr.i18n("Unattributed")
+                }
+                TableValue { text:Rank.rate(d.unattributed?.[0], panel.rateUnit, panel.digits, true) }
+                TableValue { second:true; text:Rank.rate(d.unattributed?.[1], panel.rateUnit, panel.digits, true) }
+                HoverHandler { id:unattributedHover }
+                Controls.ToolTip.visible:unattributedHover.hovered
+                Controls.ToolTip.delay:500
+                Controls.ToolTip.text:Tr.i18n("System-wide traffic that could not be matched to a process.")
             }
             Rectangle { anchors.fill:parent; border.color:"#959595"; color:"transparent" }
         }

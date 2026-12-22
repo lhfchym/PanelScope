@@ -66,6 +66,10 @@ def exercise():
         click(170, "ram")
         click(240, "net")
         assert not root.property("uploading")
+        footer = popup.property("item").findChild(QQuickItem, "unattributedRow")
+        assert footer.isVisible()
+        label = "Unattributed" if expected == "Variable load" else "未归属流量"
+        assert any(item.property("text") == label for item in footer.childItems())
         click(400, "net")
         assert root.property("uploading")
         click(400, "")

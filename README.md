@@ -42,6 +42,8 @@ Plasma's light or dark theme and display English or Simplified Chinese.
 **Find a busy process.** In the example above, two Firefox processes are
 downloading data. Click **↓** to sort by download speed or **↑** to sort by upload
 speed. Hover over the list to hold its order and click **+** to see each process.
+The [**Unattributed** row](docs/guide.md#unattributed-traffic) shows download and
+upload rates for traffic that PanelScope could not match to a process.
 
 **Customize the readings.** Right-click a widget and choose **Configure**.
 CPU and memory offer a bar, line chart or ring. Bars and line charts support

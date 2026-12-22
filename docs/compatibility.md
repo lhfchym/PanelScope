@@ -45,6 +45,19 @@ package selections may have different prerequisites.
 These follow-up runs covered the fixes. The full installation cycle above
 was run on `ab8898b`.
 
+## RC1 network traffic
+
+During the `0.1.0-rc.1` regression, incoming TCP connections on Kubuntu and
+Arch sometimes appeared in the interface totals without a matching process
+in the ranking. On Kubuntu, KDE's `ksgrd_network_helper` reported PID `-1`.
+
+The development build after RC1 displays these rates in the
+[Unattributed row](guide.md#unattributed-traffic). In a follow-up test, Kubuntu
+and Arch took turns accepting TCP connections. On both systems the client
+appeared by name and the server's unmatched traffic appeared below the ranking.
+The row disappeared after the transfer. The interface counters counted the
+transfer once.
+
 ## Hardware coverage
 
 The guests showed the unavailable state for unsupported graphics and kept

@@ -136,7 +136,7 @@ class Snapshots(unittest.TestCase):
                         self.assertEqual(source.snapshot("compact")["down"], 2048)
                         self.assertEqual(source.snapshot("compact")["cpu"], 100)
                 self.assertEqual(source.snapshot("cpuSummary")["history"], [[0], [50], [80], [0]])
-                with patch.object(source.network.processes, "snapshot", return_value=[]):
+                with patch.object(source.network.processes, "snapshot", return_value=([], [0, 0])):
                     for mode in ("net", "net:all", "net:if:eth0"):
                         self.assertEqual(source.snapshot(mode)["history"],
                                          [[0, 0], [1024, 0], [1024, 0], [256, 0]])

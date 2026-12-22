@@ -7,6 +7,7 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 from tempfile import NamedTemporaryFile
 import time
@@ -184,13 +185,24 @@ class ProcessNetwork:
             *lines,self.buffer = (self.buffer+data).split(b"\n")
             for line in lines:
                 fields = line.split(b"|")
-                if len(fields)==7 and fields[1:6:2]==[b"PID",b"IN",b"OUT"]:
-                    if self.stamp != fields[0]:
-                        self.rows = {}
-                        self.stamp = fields[0]
-                    pid,rx,tx = map(int,fields[2::2])
-                    self.rows[pid] = [rx,tx]
-                    self.updated = time.monotonic()
+                # KDE emits just the timestamp for an idle interval.
+                if len(fields) == 1 and re.fullmatch(rb"\d\d:\d\d:\d\d", line):
+                    self.rows.clear()
+                    self.stamp = line
+                    continue
+                if len(fields) != 7 or fields[1:6:2] != [b"PID", b"IN", b"OUT"]:
+                    continue
+                try:
+                    pid, rx, tx = map(int, fields[2::2])
+                except ValueError:
+                    continue
+                if rx < 0 or tx < 0:
+                    continue
+                if self.stamp != fields[0]:
+                    self.rows.clear()
+                    self.stamp = fields[0]
+                self.rows[pid] = [rx, tx]
+                self.updated = time.monotonic()
             return True
         if data is None and not event & (GLib.IO_HUP | GLib.IO_ERR):
             return True
@@ -216,16 +228,21 @@ class ProcessNetwork:
 
     def snapshot(self):
         self.activate()
-        if time.monotonic()-self.updated > 2.5:
-            return []
         result = []
+        unattributed = [0, 0]
+        if time.monotonic()-self.updated > 2.5:
+            return result, unattributed
         for pid,(rx,tx) in self.rows.items():
-            if pid <= 0 or not (rx or tx):
+            if not (rx or tx):
                 continue
-            name = process_name(pid)
+            # KDE can report PID -1, and named processes may exit before
+            # we read /proc. Keep both outside the sortable process rows.
+            name = process_name(pid) if pid > 0 else ""
             if name:
                 result.append([name,pid,rx,tx])
-        return result
+            else:
+                unattributed = add(unattributed, (rx, tx))
+        return result, unattributed
 
 
 class Network:
@@ -288,7 +305,8 @@ class Network:
                      and r[0] in names), next(iter(names), ""))
         nic = SYS / name
         speed = read(nic / "speed")
-        data = dict(rows=self.processes.snapshot(), error=bool(self.processes.issue),
+        rows, unattributed = self.processes.snapshot()
+        data = dict(rows=rows, unattributed=unattributed, error=bool(self.processes.issue),
                     issue=self.processes.issue,
                     nic=name, count=len(names), speed=int(speed) if speed.isdecimal() else 0,
                     duplex=read(nic / "duplex"), connected=read(nic / "operstate") == "up",

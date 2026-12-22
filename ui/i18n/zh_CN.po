@@ -4,8 +4,13 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PanelScope\n"
+"PO-Revision-Date: 2026-12-22 12:34+0800\n"
+"Last-Translator: PanelScope contributors\n"
+"Language-Team: Simplified Chinese\n"
 "Language: zh_CN\n"
+"MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 msgid "%1 (unavailable)"
@@ -568,6 +573,15 @@ msgstr "虚拟网卡 (%1)"
 
 msgid "Waiting for GPU data"
 msgstr "正在等待显卡数据"
+
+msgid "No identified processes"
+msgstr "未能识别流量所属进程"
+
+msgid "Unattributed"
+msgstr "未归属流量"
+
+msgid "System-wide traffic that could not be matched to a process."
+msgstr "整机范围内无法确定所属进程的流量。"
 
 msgid "Waiting for process traffic…"
 msgstr "等待进程流量…"

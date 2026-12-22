@@ -142,12 +142,13 @@ class MockCollector:
             if kind == "netSummary":
                 return dict(down=rates[0], up=rates[1])
             totals = [n*factor//8 for n in self.totals]
+            unattributed = [down//16, up//8]
             return dict(nic="br0" if bridge else "eth0", count=2 if scope == "all" else 1,
                         speed=0 if bridge else 2500, duplex="full", connected=True,
                         virtual={"br0": [n//8 for n in self.totals]}, rates=rates, totals=totals,
                         today=[n//4 for n in totals], month=[n*3 for n in totals],
                         history=[[n*factor//8 for n in r[2:]] for r in self.history],
-                        rows=processes(down, up))
+                        unattributed=unattributed, rows=processes(down-unattributed[0], up-unattributed[1]))
         return {}
 
     def close(self):

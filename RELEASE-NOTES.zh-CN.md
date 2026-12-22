@@ -35,9 +35,9 @@ cd PanelScope-0.1.0-rc.1
 - 开发版曾在 Radeon RX 7800 XT 实机上测试。NVIDIA NVML 和 Intel i915/Xe 仍为实验性支持，
   仅通过模拟测试。传感器和进程计数器受驱动及权限限制。没有受支持的 GPU 时，其余组件仍可使用。
 - 进程流量需要 KDE 的 `ksgrd_network_helper`。即使只选一张网卡，进程排行仍按整机统计。
-  部分虚拟网卡不提供协商速率。
-- `docs/compatibility.zh-CN.md` 中的 Kubuntu、Fedora 和 Arch 记录来自较早的开发版。
-  本候选版的完整发行版回归与长时间稳定性测试尚待进行。
+  KDE 有时无法识别入站连接所属的进程。原始 RC1 压缩包中，这部分流量计入网卡总量，
+  但不会出现在表格中。RC1 之后的开发版将其单列为「未归属流量」。
+- 部分虚拟网卡不提供协商速率。Kubuntu、Fedora 和 Arch 回归测试已完成，长时间稳定性测试尚待进行。
 
 反馈时请附上版本号、压缩包校验值、发行版、Plasma 版本和复现步骤。分享诊断文件前请检查内容。
 普通问题反馈见 `CONTRIBUTING.zh-CN.md`，私下报告安全问题见 `SECURITY.zh-CN.md`。

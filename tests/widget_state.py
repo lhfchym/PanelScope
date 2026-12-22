@@ -80,6 +80,44 @@ def ranking(engine):
     print("Sparse and newly online CPU labels passed")
 
 
+def unattributed_traffic(engine):
+    panel = load(engine, "ui/ResourcePopup.qml").createWithInitialProperties(
+        {"mode": "net", "opened": False, "limit": 5})
+    feed = next(item for item in panel.children() if item.property("snapshot") is not None)
+    footer = panel.findChild(QObject, "unattributedRow")
+    status = panel.findChild(QObject, "rankingStatus")
+    listing = panel.findChild(QObject, "processRanking")
+    def values():
+        return [item.property("text") for item in footer.childItems() if item.property("text")][-2:]
+
+    rows = [[str(i), i, i*1024, (7-i)*1024] for i in range(1, 7)]
+    feed.setProperty("snapshot", {"rows": rows, "unattributed": [1048576, 125000]})
+    assert footer.isVisible() and footer.y() == listing.y() + listing.height()
+    assert values() == ["1024.0", "122.1"]
+    for up, first in ((False, "6"), (True, "1")):
+        panel.setProperty("upload", up)
+        groups = panel.property("rows").toVariant()
+        assert len(groups) == 5 and groups[0]["name"] == first
+        assert values() == ["1024.0", "122.1"]
+    panel.setProperty("merge", False)
+    panel.setProperty("rateUnit", 3)
+    panel.setProperty("digits", 2)
+    assert values() == ["8.39", "1.00"]
+    feed.setProperty("snapshot", {"rows": [], "unattributed": [0, 125000]})
+    assert status.isVisible() and footer.isVisible() and values() == ["0", "1.00"]
+    only_unknown = status.property("text")
+    feed.setProperty("snapshot", {"rows": [], "unattributed": [0, 0]})
+    assert not footer.isVisible() and status.property("text") != only_unknown
+    for empty in ({"rows": rows}, {"error": True, "unattributed": [10, 20]}, {"unavailable": True}):
+        feed.setProperty("snapshot", empty)
+        assert not footer.isVisible() and footer.height() == 0
+    feed.setProperty("snapshot", {"unattributed": [42, 0]})
+    assert footer.isVisible()
+    panel.setProperty("query", "net:if:eth0")
+    assert not footer.isVisible()
+    print("Unattributed traffic stays separate from rankings and follows units, availability and scope changes")
+
+
 def vertical_rates(engine):
     component = load(engine, "ui/NetworkSpeed.qml")
     speeds = component.createWithInitialProperties({"vertical": True})
@@ -176,6 +214,7 @@ if __name__ == "__main__":
     engine = QQmlEngine()
     thresholds(engine)
     ranking(engine)
+    unattributed_traffic(engine)
     popup_height(engine)
     vertical_rates(engine)
     device_title(engine)

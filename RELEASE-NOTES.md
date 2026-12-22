@@ -44,11 +44,12 @@ your panel and run `./uninstall.sh`. Traffic history is retained.
   and per-process counters depend on drivers and permissions. The other
   widgets work without a supported GPU.
 - Per-process traffic needs KDE's `ksgrd_network_helper`. Rankings cover
-  the whole machine even when a single interface is selected. Virtual
-  interfaces may have no reported link speed.
-- The Kubuntu, Fedora and Arch results in `docs/compatibility.md` describe
-  earlier builds. Full distribution and endurance testing of this candidate
-  is pending.
+  the whole machine even when a single interface is selected. KDE can report
+  incoming traffic without identifying a process. In the original RC1 archive
+  these transfers count toward interface totals but are missing from the table.
+  The development build after RC1 shows them separately as **Unattributed**.
+- Some virtual interfaces report no link speed. Regression testing on
+  Kubuntu, Fedora and Arch is complete. Endurance testing is still pending.
 
 For feedback, include the version, archive checksum, distribution, Plasma
 version and steps to reproduce. Review diagnostic files before sharing.
