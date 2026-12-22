@@ -5,6 +5,7 @@
 
 import argparse
 import gzip
+from hashlib import sha256
 import io
 from pathlib import Path
 import re
@@ -74,6 +75,11 @@ def build(root, commit, version):
 def package(root=ROOT):
     commit, version = candidate(root)
     artifacts = build(root, commit, version)
+    if artifacts != build(root, commit, version):
+        raise ValueError("Two builds of the same commit produced different files")
+    artifacts["SHA256SUMS"] = "".join(
+        f"{sha256(data).hexdigest()}  {name}\n" for name, data in sorted(artifacts.items())
+    ).encode()
     output = root / "build" / "release" / version / commit
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():

@@ -59,6 +59,12 @@ and copies both release notes from the archive. Untracked files stay local.
 If an existing output differs, inspect it before rebuilding. Packaging is
 local and creates no tag.
 
+The packager builds twice using the same commit and tools and compares the
+bytes before saving anything. Git supplies the commit time and file modes.
+The gzip header omits the build time and filename. To verify all three files
+with GNU coreutils, run `sha256sum --strict --check SHA256SUMS` in the output
+directory. Keep the archive checksum with your test results.
+
 ## Nested KDE test desktop
 
 On Wayland, open a separate KWin window with a Plasma desktop, a top panel

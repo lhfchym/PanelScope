@@ -3,9 +3,11 @@
 
 from pathlib import Path
 import shutil
+import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from tools import release
 
@@ -59,6 +61,31 @@ class SourcePackage(unittest.TestCase):
         self.commit()
         with self.assertRaisesRegex(ValueError, "execute permission"):
             release.package(self.root)
+
+    def test_rebuild_and_verify_all_downloads(self):
+        output = release.package(self.root)
+        self.assertEqual(release.package(self.root), output)
+        checksums = (output / "SHA256SUMS").read_text().splitlines()
+        names = {line.split("  ")[1] for line in checksums}
+        self.assertEqual(names, {*release.NOTES, f"PanelScope-{output.parent.name}.tar.gz"})
+        verify = ["sha256sum", "--strict", "--check", "SHA256SUMS"]
+        subprocess.run(verify, cwd=output, capture_output=True, check=True)
+        for name in names:
+            with self.subTest(name=name):
+                path = output / name
+                original = path.read_bytes()
+                path.write_bytes(b"changed")
+                self.assertNotEqual(subprocess.run(verify, cwd=output, capture_output=True).returncode, 0)
+                with self.assertRaisesRegex(ValueError, "Existing release differs"):
+                    release.package(self.root)
+                self.assertEqual(path.read_bytes(), b"changed")
+                path.write_bytes(original)
+
+    def test_inconsistent_builds_do_not_create_a_release(self):
+        with patch.object(release, "build", side_effect=[{"file": b"a"}, {"file": b"b"}]):
+            with self.assertRaisesRegex(ValueError, "different files"):
+                release.package(self.root)
+        self.assertFalse((self.root / "build/release").exists())
 
     def test_rejects_mismatched_notes_and_links(self):
         notes = self.root / release.NOTES[0]
