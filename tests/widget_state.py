@@ -4,7 +4,7 @@
 """Offscreen state transitions in the real shared QML controls."""
 from pathlib import Path
 
-from PyQt6.QtCore import QObject, QUrl
+from PyQt6.QtCore import QObject, QPointF, QUrl
 from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtTest import QTest
 from PyQt6.QtGui import QGuiApplication
@@ -129,6 +129,21 @@ def popup_height(engine):
     print("Tall CPU and network popups fit the work area and scroll to the last row")
 
 
+def device_title(engine):
+    component = load(engine, "ui/ResourcePopup.qml")
+    for mode, name in (("net", "enp0s31f6"), ("net", "enx001122334455"), ("gpu", "Radeon " * 10)):
+        panel = component.createWithInitialProperties({"mode": mode, "opened": False})
+        feed = next(item for item in panel.children() if item.property("snapshot") is not None)
+        feed.setProperty("snapshot", {"count": 2, "nic": name, "name": name})
+        QTest.qWait(25)
+        label = panel.findChild(QObject, "deviceTitle")
+        assert name in label.property("text")
+        assert label.mapToItem(panel, QPointF(label.width(), 0)).x() <= panel.width()-10
+        if mode == "gpu":
+            assert label.property("truncated")
+    print("Long interface and GPU names stay within the popup header")
+
+
 if __name__ == "__main__":
     app = QGuiApplication([])
     preload_ki18n()
@@ -137,3 +152,4 @@ if __name__ == "__main__":
     ranking(engine)
     popup_height(engine)
     vertical_rates(engine)
+    device_title(engine)

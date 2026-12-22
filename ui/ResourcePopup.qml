@@ -185,17 +185,26 @@ Rectangle {
             Column {
                 x:44; width:parent.width-44
                 Row {
+                    width:parent.width
                     spacing:10
                     Label {
+                        id:heading
+                        width:Math.min(implicitWidth, parent.width-parent.spacing)
                         height: panel.rh
                         font.pixelSize:panel.px+2
                         text:panel.gpu ? "GPU" : panel.net ? Tr.i18n("Network usage") : panel.cpu ? Tr.i18n("CPU usage") : Tr.i18n("Memory usage")
                         color:panel.textInk
                     }
                     Label {
+                        objectName:"deviceTitle"
+                        width:Math.max(0, parent.width-heading.width-parent.spacing)
                         height:panel.rh; font.bold:true
                         text:panel.gpu ? (d.name || "") : panel.net ? (d.count>1 ? Tr.i18n("%1 and others (%2 total)", d.nic, d.count) : d.nic || "")
                             : panel.cpu ? Tr.i18n("Logical CPUs %1", cores.length) : Tr.i18n("Total %1", Rank.bytes(d.total))
+                        HoverHandler { id:titleHover }
+                        Controls.ToolTip.visible: truncated && titleHover.hovered
+                        Controls.ToolTip.delay: 500
+                        Controls.ToolTip.text: text
                     }
                 }
                 Row {
