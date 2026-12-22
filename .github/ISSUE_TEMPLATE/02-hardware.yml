@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Hardware compatibility / 硬件兼容性
+description: Share real GPU or network device results, including successful tests. / 反馈显卡或网卡实测结果，欢迎报告正常工作的设备。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share observations only. Leave out raw logs, captures, hostnames, PCI addresses, IPs, MACs and serial numbers.
+        请只描述实测现象，勿粘贴原始日志、录制、主机名、PCI 地址、IP、MAC 或序列号。
+        [Private security reports / 私密安全报告](https://github.com/lhfchym/PanelScope/security/policy)
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device / 设备
+      options:
+        - AMD GPU
+        - Intel GPU
+        - NVIDIA GPU
+        - Network adapter / 网卡
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Device model and driver version / 设备型号和驱动版本
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: PanelScope, distribution, kernel and Plasma versions / 项目、发行版、内核及 Plasma 版本
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: Workload, working readings and missing data / 测试负载、正常读数与缺失项目
+      description: Distinguish zero from unavailable. Include the comparison tool if used. / 请区分零值和不可用的指标，可注明对照工具。
+    validations:
+      required: true

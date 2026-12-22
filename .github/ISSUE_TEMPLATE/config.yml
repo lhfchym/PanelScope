@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+blank_issues_enabled: true
+contact_links:
+  - name: Security and privacy / 安全与隐私
+    url: https://github.com/lhfchym/PanelScope/security/policy
+    about: Read how to contact the maintainers privately before sharing details. / 请先查看私密报告方式，勿公开漏洞细节。
+  - name: User guide / 使用指南
+    url: https://github.com/lhfchym/PanelScope/blob/main/docs/guide.md
+    about: Read about settings, missing metrics and troubleshooting. / 查看设置、缺失读数和故障排查说明。

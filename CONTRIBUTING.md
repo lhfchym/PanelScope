@@ -7,7 +7,8 @@
 For security concerns, data loss or possible exposure of personal information,
 [contact the maintainers privately](SECURITY.md#contact-the-maintainers-privately).
 For a display or installation problem, check the [known limits](RELEASE-NOTES.md#test-coverage-and-known-limits)
-and search existing issues first. If you open a new issue, include the following details.
+and search existing issues first. Use the [issue forms](https://github.com/lhfchym/PanelScope/issues/new/choose)
+for bugs, hardware results and feature requests. For a bug report, include the following details.
 
 - **Build.** Run `./dev.sh --version` in the source directory. For a release,
   include the archive name and its SHA-256 from `SHA256SUMS`. For a Git

@@ -6,7 +6,8 @@
 
 涉及安全、数据丢失或隐私泄露的问题，请[私下联系维护者](SECURITY.zh-CN.md#私下联系维护者)。
 遇到显示或安装问题时，请先阅读[已知限制](RELEASE-NOTES.zh-CN.md#验证范围与已知限制)，
-再搜索已有议题。提交新议题时，请尽量提供以下信息。
+再搜索已有议题。[新建议题](https://github.com/lhfchym/PanelScope/issues/new/choose)时可选择问题反馈、
+硬件兼容性或功能建议。报告问题时，请尽量提供以下信息。
 
 - **版本来源。** 在源码目录运行 `./dev.sh --version`。使用发布包时，附上包名和
   `SHA256SUMS` 中对应的 SHA-256。使用 Git 仓库时，附上 `git rev-parse --short HEAD` 的输出。

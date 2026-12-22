@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Feature request / 功能建议
+description: Suggest a change to PanelScope. / 提出改进建议。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use mock data in examples. / 示例请使用模拟数据。
+        [Private security reports / 私密安全报告](https://github.com/lhfchym/PanelScope/security/policy)
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What do you want to do? / 你想完成什么操作？
+      description: Which widget do you use and where do you run into difficulty? / 请说明使用的组件和遇到的困难。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested behavior / 期望的操作和显示效果
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have tried / 已尝试的其他方法

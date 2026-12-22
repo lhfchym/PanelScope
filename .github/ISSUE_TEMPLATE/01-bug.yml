@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Bug report / 问题反馈
+description: Report a reproducible problem with a widget, installation or preview. / 报告组件、安装或预览中的可复现问题。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. For security, privacy or data loss, [contact us privately](https://github.com/lhfchym/PanelScope/security/policy).
+        议题公开可见。涉及安全、隐私或数据丢失时请[私下报告](https://github.com/lhfchym/PanelScope/security/policy)。
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area / 受影响的功能
+      options:
+        - CPU
+        - Memory / 内存
+        - GPU
+        - Network / 网络
+        - Settings / 配置
+        - Installation or upgrade / 安装或升级
+        - Preview or test desktop / 预览或测试桌面
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PanelScope version or commit / 版本或提交号
+      description: Run `./dev.sh --version` in the source folder. / 在源码目录运行 `./dev.sh --version`。
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Distribution, Plasma version and session / 发行版、Plasma 版本和会话类型
+      placeholder: Fedora 45, Plasma 6.x, Wayland
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Include relevant settings and panel size or orientation. / 请注明相关设置、面板尺寸或方向。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results / 预期和实际表现
+      description: Remove usernames, paths, process names and identifiers from examples. / 请隐去用户名、路径、进程名和设备标识。
+    validations:
+      required: true
