@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
+from backend.output import write_new
 from .mock import MockCollector, PROFILES, SCENARIOS
 
 MODES = {"all": "all", "cpu": "cpu", "memory": "ram", "network": "net", "gpu": "gpu"}
@@ -153,9 +154,15 @@ def launch(args, profile, sender, worker):
                 print("Preview data unavailable", file=sys.stderr)
                 app.exit(1)
                 return
-            args.screenshot.parent.mkdir(parents=True, exist_ok=True)
-            if not view.grabWindow().save(str(args.screenshot), "PNG"):
-                print("Could not save screenshot", file=sys.stderr)
+            from PyQt6.QtCore import QBuffer, QIODevice
+            buffer = QBuffer()
+            try:
+                args.screenshot.parent.mkdir(parents=True, exist_ok=True)
+                if not buffer.open(QIODevice.OpenModeFlag.WriteOnly) or not view.grabWindow().save(buffer, "PNG"):
+                    raise OSError("PNG encoding failed")
+                write_new(args.screenshot, bytes(buffer.data()))
+            except OSError as exc:
+                print("Could not save screenshot:", exc, file=sys.stderr)
                 app.exit(1)
                 return
             app.quit()
