@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 PanelScope contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: PanelScope CI
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests and source package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install system Python bindings and gettext
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gettext python3-dbus python3-gi gir1.2-glib-2.0
+
+      - name: Check shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 -n 1 bash -n
+
+      - name: Build twice, verify checksums and extract
+        run: |
+          release=$(./dev.sh package)
+          mkdir "$RUNNER_TEMP/panelscope"
+          cd "$release"
+          sha256sum --strict --check SHA256SUMS
+          tar -xzf PanelScope-*.tar.gz --strip-components=1 -C "$RUNNER_TEMP/panelscope"
+
+      - name: Test the extracted sources
+        run: |
+          cd "$RUNNER_TEMP/panelscope"
+          ./dev.sh --version
+          /usr/bin/python3 -m unittest discover -s tests
+          node tests/ranking.cjs

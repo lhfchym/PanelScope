@@ -8,6 +8,10 @@
 
 [兼容性测试记录](compatibility.zh-CN.md)列出了实测发行版、软件版本和仍需实机验证的项目。
 
+向 `main` 推送或提交合并请求时，[GitHub Actions](../.github/workflows/ci.yml)
+会检查 Shell 脚本语法，构建两次源码包并验证校验和，再从全新解压的目录运行 Python 和
+JavaScript 测试。发布前还需在本地检查安装流程和桌面交互。
+
 运行 `./dev.sh --version` 查看当前源码的版本号。发布时只需在
 [backend/__init__.py](../backend/__init__.py) 更新项目版本，打包、安装检查和诊断报告
 都会使用该值。配置文件、GPU 录制和诊断报告各自的格式版本只在格式变更时调整。

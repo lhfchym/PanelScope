@@ -32,6 +32,11 @@ bash tests/check.sh
 bash tests/load.sh
 ```
 
+[GitHub Actions](../.github/workflows/ci.yml) checks shell syntax, builds the
+source package twice, verifies checksums and runs the Python and JavaScript
+tests from a fresh extraction on pushes and pull requests to `main`.
+Run the installation and desktop checks locally before a release.
+
 The Qt checks use Qt 6 Quick and Test development packages, pkg-config and g++.
 The load test needs the [nested desktop](#nested-kde-test-desktop) dependencies. It creates a
 temporary checkout to verify polling, reload, persistence and reset without
