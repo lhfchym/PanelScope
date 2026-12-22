@@ -28,19 +28,23 @@ Item {
     Layout.maximumWidth: vertical ? Infinity : implicitWidth
     Layout.preferredWidth: implicitWidth
     FontMetrics { id: smallest; font.pixelSize: 7 }
+    function verticalUnit(unit) {
+        return smallest.advanceWidth(unit) <= width - 1 ? unit : unit.replace("bit/s", "b/s")
+    }
     function verticalRate(value) {
         if (!Number.isFinite(value)) return "—"
         // Prefer the requested unit. Drop decimal places before switching
         // to a larger, explicitly labelled unit on narrow panels.
         for (let precision = digits; precision >= 0; --precision) {
             const parts = Rank.rate(value, rateUnit, precision).split(" ")
+            parts[1] = verticalUnit(parts[1])
             if (parts.every(s => smallest.advanceWidth(s) <= width - 1))
                 return parts.join("\n")
         }
         if (rateUnit === 3 && value >= 125000000) {
             const tera = value >= 125000000000
             return (value / (tera ? 125000000000 : 125000000)).toFixed(0)
-                + (tera ? "\nTbit/s" : "\nGbit/s")
+                + "\n" + verticalUnit(tera ? "Tbit/s" : "Gbit/s")
         }
         return Rank.rate(value, 0, 0).replace(" ", "\n")
     }
@@ -63,7 +67,8 @@ Item {
             color: speeds.foreground
             font.pixelSize: speeds.stacked ? 12 : 20
             fontSizeMode: Text.Fit
-            minimumPixelSize: speeds.vertical ? smallest.font.pixelSize : 9
+            // Leave room for a wide system font after the compact fallback.
+            minimumPixelSize: speeds.vertical ? 5 : 9
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
             MouseArea {

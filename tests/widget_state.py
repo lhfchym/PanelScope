@@ -7,7 +7,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QPointF, QUrl
 from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtTest import QTest
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtGui import QFont, QGuiApplication
 from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
 from tools.preview import preload_ki18n
@@ -83,13 +83,13 @@ def ranking(engine):
 def vertical_rates(engine):
     component = load(engine, "ui/NetworkSpeed.qml")
     speeds = component.createWithInitialProperties({"vertical": True})
-    for width in (24, 30, 46):
+    for width in (20, 24, 30, 46):
         speeds.setWidth(width)
         for unit in range(4):
             speeds.setProperty("rateUnit", unit)
             for precision in range(3):
                 speeds.setProperty("digits", precision)
-                for value in (1, 110000000, 1250000000, 125000000000):
+                for value in (1, 110000000, 125000000, 1250000000, 125000000000):
                     speeds.setProperty("sample", {"down": value, "up": value})
                     QGuiApplication.processEvents()
                     labels = [item for item in speeds.childItems() if item.property("text")]
@@ -98,7 +98,7 @@ def vertical_rates(engine):
                         text = label.property("text")
                         assert text.endswith("/s") and text.count("\n") == 2, text
                         assert label.property("contentWidth") <= width, (width, text, label.property("contentWidth"))
-    print("Vertical rates fit at 24, 30 and 46 pixels in all units and precisions")
+    print("Vertical rates fit at 20, 24, 30 and 46 pixels in all units and precisions")
 
 
 def popup_height(engine):
@@ -153,3 +153,5 @@ if __name__ == "__main__":
     popup_height(engine)
     vertical_rates(engine)
     device_title(engine)
+    app.setFont(QFont("Noto Sans Mono", 10))
+    vertical_rates(engine)
