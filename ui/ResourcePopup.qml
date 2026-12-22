@@ -249,6 +249,7 @@ Rectangle {
             }
             ListView {
                 id:list
+                objectName:"processRanking"
                 y:head.height
                 width:parent.width
                 height:panel.rh*Math.min(12,Math.max(5,panel.rows.length))
@@ -256,9 +257,13 @@ Rectangle {
                 boundsBehavior:Flickable.StopAtBounds
                 model:panel.rows.length
                 Controls.ScrollBar.vertical: Controls.ScrollBar { width:6; policy: list.contentHeight>list.height ? Controls.ScrollBar.AsNeeded : Controls.ScrollBar.AlwaysOff }
-                HoverHandler {
-                    onHoveredChanged: panel.hold = hovered && panel.freeze && !panel.sourceFailed && (!panel.gpu || d.ready) ? panel.rows.filter(r=>!r.pid).map(r=>r.key) : []
-                }
+                // A delegate can take the hover grab on press. Keep the
+                // order stable while the pointer is still on that row.
+                HoverHandler { id:rankingHover }
+                readonly property bool pointerInside: rankingHover.hovered
+                    || contentItem.children.some(item => item.hot === true)
+                onPointerInsideChanged: panel.hold = pointerInside && panel.freeze && !panel.sourceFailed
+                    && (!panel.gpu || d.ready) ? panel.rows.filter(r=>!r.pid).map(r=>r.key) : []
                 Label {
                     anchors.centerIn:parent
                     visible:!panel.rows.length || feed.failed

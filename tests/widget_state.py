@@ -4,7 +4,7 @@
 """Offscreen state transitions in the real shared QML controls."""
 from pathlib import Path
 
-from PyQt6.QtCore import QObject, QPointF, QUrl
+from PyQt6.QtCore import QObject, QPoint, QPointF, Qt, QUrl
 from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtTest import QTest
 from PyQt6.QtGui import QFont, QGuiApplication
@@ -129,6 +129,32 @@ def popup_height(engine):
     print("Tall CPU and network popups fit the work area and scroll to the last row")
 
 
+def expand_frozen_group(engine):
+    window = QQuickWindow()
+    window.resize(500, 768)
+    window.show()
+    component = load(engine, "ui/ResourcePopup.qml")
+    panel = component.createWithInitialProperties({"mode": "cpu", "opened": False})
+    panel.setParentItem(window.contentItem())
+    feed = next(item for item in panel.children() if item.property("snapshot") is not None)
+    feed.setProperty("snapshot", {"rows": [["A",1,50,0], ["B",2,1,0], ["B",3,1,0]]})
+    QTest.qWait(60)
+    ranking = panel.findChild(QObject, "processRanking")
+    point = ranking.mapToScene(QPointF(60, panel.property("rh")*1.5)).toPoint()
+    QTest.mouseMove(window, point)
+    QTest.qWait(60)
+    feed.setProperty("snapshot", {"rows": [["A",1,1,0], ["B",2,30,0], ["B",3,20,0]]})
+    QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+    QTest.qWait(100)
+    assert [r["name"] for r in panel.property("rows").toVariant()] == ["A","B","PID 2","PID 3"]
+    QTest.mouseMove(window, QPoint(450, 20))
+    QTest.qWait(60)
+    assert not panel.property("hold").toVariant()
+    assert panel.property("rows").toVariant()[0]["name"] == "B"
+    window.close()
+    print("Expanding a group keeps hover order until the pointer leaves")
+
+
 def device_title(engine):
     component = load(engine, "ui/ResourcePopup.qml")
     for mode, name in (("net", "enp0s31f6"), ("net", "enx001122334455"), ("gpu", "Radeon " * 10)):
@@ -153,5 +179,6 @@ if __name__ == "__main__":
     popup_height(engine)
     vertical_rates(engine)
     device_title(engine)
+    expand_frozen_group(engine)
     app.setFont(QFont("Noto Sans Mono", 10))
     vertical_rates(engine)
